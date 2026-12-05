@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TDK / InvenSense MPU-6050 Register Bitfield Calculator, Pinout &amp; KiCad Symbol — SiliconLens</title>
+  <meta name="description" content="Free offline-deterministic TDK / InvenSense MPU-6050 datasheet tool: 78 registers (74 bitfield tables), 0 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 47-page official PDF." />
+  <meta name="keywords" content="MPU6050 PWR_MGMT_1 0x6B calculator, MPU6050 GYRO_CONFIG 0x1B, MPU6050 ACCEL_CONFIG 0x1C, MPU6050 C header" />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 42px 0 34px; border-bottom: 1px solid var(--line); }
+    .crumb { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-bottom: 10px; }
+    .crumb a { color: inherit; text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; font-weight: 400; margin: 0 0 12px; }
+    .lead { color: var(--ink-dim); font-size: 16px; max-width: 760px; margin: 0 0 22px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .stat { background: var(--paper); padding: 13px 16px; }
+    .stat-v { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .stat-k { font-size: 12px; color: var(--ink-dim); }
+
+    section.band { padding: 38px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 18px; font-size: 14.5px; }
+
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-sel { background: #191d21; color: #e6eaee; border: 1px solid #303740; font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 2px; max-width: 100%; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 145px; border-radius: 2px; }
+    .calc-dec button, .btn-mini { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-mini.ghost { background: transparent; color: #c7d0d9; border: 1px solid #39424d; font-weight: 500; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; word-break: break-word; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; padding: 8px 14px 0; }
+    pre.demo-code { margin: 0; padding: 14px 16px 18px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; }
+
+    .filter-input { width: 100%; max-width: 340px; padding: 8px 11px; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 13px; border-radius: 3px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid #ece6da; vertical-align: top; }
+    th { background: var(--paper-2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-dim); }
+    .mono { font-family: var(--mono); }
+    .strong { font-weight: 700; }
+    .dim { color: var(--ink-dim); font-size: 12px; }
+
+    .cta-box { background: var(--paper-2); border: 1px solid var(--gold); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cta-box h3 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin: 0 0 6px; }
+    .cta-box p { margin: 0; color: var(--ink-dim); font-size: 14px; max-width: 600px; }
+    .btn { display: inline-block; padding: 11px 18px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .chip-link { display: block; border: 1px solid var(--line); background: #fff; padding: 14px; text-decoration: none; color: inherit; }
+    .chip-link:hover { border-color: var(--gold); }
+    .chip-link-title { font-family: var(--mono); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .chip-link-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 24px 0 38px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="../index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        <a href="#calculator">Bitfield Calculator</a>
+        <a href="#exports">C / SVD / KiCad Exports</a>
+        
+        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / MPU-6050</div>
+        <h1>TDK / InvenSense MPU-6050 — Register Bitfield Calculator &amp; KiCad / SVD Preview</h1>
+        <p class="lead">6-Axis MEMS Gyroscope + Accelerometer I2C Register Map &amp; Bitfield Calculator (8-bit Registers). Parsed locally from the official 47-page datasheet PDF (invensense_mpu6050.pdf) in 183 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <div class="stats">
+          <div class="stat"><div class="stat-v">47 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
+          <div class="stat"><div class="stat-v">78</div><div class="stat-k">Registers (74 bitfield tables)</div></div>
+          <div class="stat"><div class="stat-v">0</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">0</div><div class="stat-k">Electrical limits indexed</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="band">
+      <div class="wrap">
+        <h2>Interactive MPU-6050 Bitfield Calculator</h2>
+        <p class="sec-sub">Paste a raw hex reading from your logic analyzer or JTAG debugger to decode every bitfield, or edit field values to generate exact hex, grouped binary, and a ready-to-paste C expression.</p>
+        <div class="calc-panel">
+          <div class="calc-top">
+            <select id="regSelect" class="calc-sel" aria-label="Select register"></select>
+            <div class="calc-dec">
+              <input id="hexInput" type="text" placeholder="0x0000" aria-label="Hex value to decode" />
+              <button id="btnDecode" type="button">Decode Hex</button>
+            </div>
+          </div>
+          <div id="regDesc" class="dim" style="color:#9aa4af;margin-bottom:12px;"></div>
+          <div class="calc-fields" id="calcFields"></div>
+          <div class="calc-res">
+            <div class="calc-res-hex" id="outHex">0x0000</div>
+            <div class="calc-res-bin" id="outBin"></div>
+            <div class="calc-res-c" id="outC"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exports" class="band">
+      <div class="wrap">
+        <h2>Real Generated Outputs (MPU-6050)</h2>
+        <p class="sec-sub">Direct untouched output from SiliconLens v0.4 local exporters. Copy or download directly into your firmware or KiCad 7/8 schematic library.</p>
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs" id="expTabs">
+              <button class="dtab active" data-key="cheader" type="button">C Header (.h)</button><button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button>
+            </div>
+            <div class="demo-actions">
+              <button id="btnCopyExp" class="btn-mini ghost" type="button">Copy</button>
+              <button id="btnDlExp" class="btn-mini" type="button">Download</button>
+            </div>
+          </div>
+          <div class="demo-meta" id="expMeta"></div>
+          <pre class="demo-code" id="expCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    
+
+    <section id="registers" class="band">
+      <div class="wrap">
+        <h2>MPU-6050 Register Map Preview (40 of 78)</h2>
+        <p class="sec-sub">Extracted register addresses, bit widths, reset defaults, and bitfield slices with source datasheet page citations.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Offset</th><th>Register</th><th>Width</th><th>Reset</th><th>Bitfields / Summary</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">0x6c</td>
+      <td class="mono strong">PWR_MGMT_2</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">LP_WAKE_CTRL[7:6], STBY_XA[5], STBY_YA[4], STBY_ZA[3], STBY_XG[2]</td>
+      <td class="mono">p.8</td>
+    </tr>
+<tr>
+      <td class="mono">0x1c</td>
+      <td class="mono strong">ACCEL_CONFIG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">XA_ST[4], YA_ST[3], ZA_ST[2], AFS_SEL[1:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x6b</td>
+      <td class="mono strong">PWR_MGMT_1</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">SLEEP[6], CYCLE[5], TEMP_DIS[3], CLKSEL[2:0]</td>
+      <td class="mono">p.8</td>
+    </tr>
+<tr>
+      <td class="mono">0x1a</td>
+      <td class="mono strong">CONFIG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">EXT_SYNC_SET[5:3], DLPF_CFG[2:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x37</td>
+      <td class="mono strong">INT_PIN_CFG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">INT_LEVEL[7], INT_OPEN[6]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x19</td>
+      <td class="mono strong">SMPLRT_DIV</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">SMPLRT_DIV[7:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x1b</td>
+      <td class="mono strong">GYRO_CONFIG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">FS_SEL[4:3]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x1f</td>
+      <td class="mono strong">MOT_THR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">MOT_THR[7:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x24</td>
+      <td class="mono strong">I2C_MST_CTRL</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_MST_CLK[3:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x25</td>
+      <td class="mono strong">I2C_SLV0_ADDR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV0_ADDR[6:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x26</td>
+      <td class="mono strong">I2C_SLV0_REG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV0_REG[7:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x27</td>
+      <td class="mono strong">I2C_SLV0_CTRL</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV0_LEN[3:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x28</td>
+      <td class="mono strong">I2C_SLV1_ADDR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV1_ADDR[6:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x29</td>
+      <td class="mono strong">I2C_SLV1_REG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV1_REG[7:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x2a</td>
+      <td class="mono strong">I2C_SLV1_CTRL</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV1_LEN[3:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x2b</td>
+      <td class="mono strong">I2C_SLV2_ADDR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV2_ADDR[6:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x2c</td>
+      <td class="mono strong">I2C_SLV2_REG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV2_REG[7:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x2e</td>
+      <td class="mono strong">I2C_SLV3_ADDR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV3_ADDR[6:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x2f</td>
+      <td class="mono strong">I2C_SLV3_REG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV3_REG[7:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x30</td>
+      <td class="mono strong">I2C_SLV3_CTRL</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV3_LEN[3:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x31</td>
+      <td class="mono strong">I2C_SLV4_ADDR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV4_ADDR[6:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x33</td>
+      <td class="mono strong">I2C_SLV4_DO</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV4_DO[7:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x34</td>
+      <td class="mono strong">I2C_SLV4_CTRL</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_MST_DLY[4:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x35</td>
+      <td class="mono strong">I2C_SLV4_DI</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">I2C_SLV4_DI[7:0]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x38</td>
+      <td class="mono strong">INT_ENABLE</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">MOT_EN[6]</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">0x3a</td>
+      <td class="mono strong">INT_STATUS</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">MOT_INT[6]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x3b</td>
+      <td class="mono strong">ACCEL_XOUT_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">ACCEL_XOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x3c</td>
+      <td class="mono strong">ACCEL_XOUT_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">ACCEL_XOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x3d</td>
+      <td class="mono strong">ACCEL_YOUT_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">ACCEL_YOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x3e</td>
+      <td class="mono strong">ACCEL_YOUT_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">ACCEL_YOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x3f</td>
+      <td class="mono strong">ACCEL_ZOUT_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">ACCEL_ZOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x40</td>
+      <td class="mono strong">ACCEL_ZOUT_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">ACCEL_ZOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x41</td>
+      <td class="mono strong">TEMP_OUT_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">TEMP_OUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x42</td>
+      <td class="mono strong">TEMP_OUT_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">TEMP_OUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x43</td>
+      <td class="mono strong">GYRO_XOUT_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">GYRO_XOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x44</td>
+      <td class="mono strong">GYRO_XOUT_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">GYRO_XOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x45</td>
+      <td class="mono strong">GYRO_YOUT_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">GYRO_YOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x46</td>
+      <td class="mono strong">GYRO_YOUT_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">GYRO_YOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x47</td>
+      <td class="mono strong">GYRO_ZOUT_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">GYRO_ZOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">0x48</td>
+      <td class="mono strong">GYRO_ZOUT_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">GYRO_ZOUT[7:0]</td>
+      <td class="mono">p.7</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+          </div>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <div class="chip-grid"><a class="chip-link" href="./adi-adxl345.html">
+      <div class="chip-link-title">Analog Devices ADXL345</div>
+      <div class="chip-link-meta">30 regs · 1 pins · 36p PDF</div>
+    </a>
+<a class="chip-link" href="./bosch-bme280.html">
+      <div class="chip-link-title">Bosch Sensortec BME280</div>
+      <div class="chip-link-meta">13 regs · 8 pins · 60p PDF</div>
+    </a>
+<a class="chip-link" href="./esp32-c3.html">
+      <div class="chip-link-title">Espressif ESP32-C3</div>
+      <div class="chip-link-meta">0 regs · 46 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./maxim-ds3231.html">
+      <div class="chip-link-title">Maxim Integrated DS3231</div>
+      <div class="chip-link-meta">13 regs · 0 pins · 20p PDF</div>
+    </a>
+<a class="chip-link" href="./microchip-mcp23017.html">
+      <div class="chip-link-title">Microchip MCP23017</div>
+      <div class="chip-link-meta">21 regs · 28 pins · 42p PDF</div>
+    </a>
+<a class="chip-link" href="./nordic-nrf24l01p.html">
+      <div class="chip-link-title">Nordic Semiconductor nRF24L01+</div>
+      <div class="chip-link-meta">14 regs · 10 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./nxp-pca9685.html">
+      <div class="chip-link-title">NXP PCA9685</div>
+      <div class="chip-link-meta">75 regs · 27 pins · 52p PDF</div>
+    </a>
+<a class="chip-link" href="./rp2040.html">
+      <div class="chip-link-title">Raspberry Pi RP2040</div>
+      <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ads1115.html">
+      <div class="chip-link-title">Texas Instruments ADS1115</div>
+      <div class="chip-link-meta">4 regs · 2 pins · 57p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina219.html">
+      <div class="chip-link-title">Texas Instruments INA219</div>
+      <div class="chip-link-meta">6 regs · 7 pins · 38p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina226.html">
+      <div class="chip-link-title">Texas Instruments INA226</div>
+      <div class="chip-link-meta">10 regs · 10 pins · 41p PDF</div>
+    </a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>Generated locally by SiliconLens v0.4 · Zero cloud upload</span>
+      <span><a href="../index.html" style="color:inherit;">Back to SiliconLens Home</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const CALC_REGS = [{"name":"PWR_MGMT_1","peripheral":"","offset":"0x6b","bitWidth":8,"reset":"","page":8,"description":"PWR_MGMT_1 (8-bit register)","fields":[{"name":"SLEEP","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"SLEEP [bit 6]"},{"name":"CYCLE","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"CYCLE [bit 5]"},{"name":"TEMP_DIS","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"TEMP_DIS [bit 3]"},{"name":"CLKSEL","bits":"2:0","lsb":0,"width":3,"reset":"","access":"RW","description":"CLKSEL[2:0] [2:0]"}]},{"name":"PWR_MGMT_2","peripheral":"","offset":"0x6c","bitWidth":8,"reset":"","page":8,"description":"PWR_MGMT_2 (8-bit register)","fields":[{"name":"LP_WAKE_CTRL","bits":"7:6","lsb":6,"width":2,"reset":"","access":"RW","description":"LP_WAKE_CTRL[1:0] [7:6]"},{"name":"STBY_XA","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"STBY_XA [bit 5]"},{"name":"STBY_YA","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"STBY_YA [bit 4]"},{"name":"STBY_ZA","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"STBY_ZA [bit 3]"},{"name":"STBY_XG","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"STBY_XG [bit 2]"},{"name":"STBY_YG","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"STBY_YG [bit 1]"},{"name":"STBY_ZG","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"STBY_ZG [bit 0]"}]},{"name":"ACCEL_CONFIG","peripheral":"","offset":"0x1c","bitWidth":8,"reset":"","page":6,"description":"ACCEL_CONFIG (8-bit register)","fields":[{"name":"XA_ST","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"XA_ST [bit 4]"},{"name":"YA_ST","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"YA_ST [bit 3]"},{"name":"ZA_ST","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"ZA_ST [bit 2]"},{"name":"AFS_SEL","bits":"1:0","lsb":0,"width":2,"reset":"","access":"RW","description":"AFS_SEL[1:0] [1:0]"}]},{"name":"CONFIG","peripheral":"","offset":"0x1a","bitWidth":8,"reset":"","page":6,"description":"CONFIG (8-bit register)","fields":[{"name":"EXT_SYNC_SET","bits":"5:3","lsb":3,"width":3,"reset":"","access":"RW","description":"EXT_SYNC_SET[2:0] [5:3]"},{"name":"DLPF_CFG","bits":"2:0","lsb":0,"width":3,"reset":"","access":"RW","description":"DLPF_CFG[2:0] [2:0]"}]},{"name":"INT_PIN_CFG","peripheral":"","offset":"0x37","bitWidth":8,"reset":"","page":6,"description":"INT_PIN_CFG (8-bit register)","fields":[{"name":"INT_LEVEL","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"INT_LEVEL [bit 7]"},{"name":"INT_OPEN","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"INT_OPEN [bit 6]"}]}];
+    const DEFAULT_HEX = "0x01";
+    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"invensense-mpu6050_regs.h","meta":"TDK / InvenSense MPU-6050 · 30 of 78 registers shown","code":"/* Auto-generated by SiliconLens v0.2 (100% local, zero-upload) */\n/* Source: MPU-6000 and MPU-6050 (47 pages) */\n#ifndef MPU_6000_AND_MPU_6050_REGS_H\n#define MPU_6000_AND_MPU_6050_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* PWR_MGMT_2 (8-bit) - PWR_MGMT_2 (8-bit register) [Datasheet p.8] */\n#define PWR_MGMT_2_OFFSET    (0x6cu)\n#define PWR_MGMT_2_LP_WAKE_CTRL_POS   (6u)\n#define PWR_MGMT_2_LP_WAKE_CTRL_MASK  (0x3u)\n#define PWR_MGMT_2_LP_WAKE_CTRL_BITS  ((0x3u) << 6u) /* [7:6] RW  */\n#define PWR_MGMT_2_LP_WAKE_CTRL(v)    SL_FIELD_PREP(PWR_MGMT_2_LP_WAKE_CTRL_MASK, PWR_MGMT_2_LP_WAKE_CTRL_POS, (v))\n#define PWR_MGMT_2_STBY_XA_POS   (5u)\n#define PWR_MGMT_2_STBY_XA_MASK  (0x1u)\n#define PWR_MGMT_2_STBY_XA_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define PWR_MGMT_2_STBY_XA(v)    SL_FIELD_PREP(PWR_MGMT_2_STBY_XA_MASK, PWR_MGMT_2_STBY_XA_POS, (v))\n#define PWR_MGMT_2_STBY_YA_POS   (4u)\n#define PWR_MGMT_2_STBY_YA_MASK  (0x1u)\n#define PWR_MGMT_2_STBY_YA_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define PWR_MGMT_2_STBY_YA(v)    SL_FIELD_PREP(PWR_MGMT_2_STBY_YA_MASK, PWR_MGMT_2_STBY_YA_POS, (v))\n#define PWR_MGMT_2_STBY_ZA_POS   (3u)\n#define PWR_MGMT_2_STBY_ZA_MASK  (0x1u)\n#define PWR_MGMT_2_STBY_ZA_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define PWR_MGMT_2_STBY_ZA(v)    SL_FIELD_PREP(PWR_MGMT_2_STBY_ZA_MASK, PWR_MGMT_2_STBY_ZA_POS, (v))\n#define PWR_MGMT_2_STBY_XG_POS   (2u)\n#define PWR_MGMT_2_STBY_XG_MASK  (0x1u)\n#define PWR_MGMT_2_STBY_XG_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define PWR_MGMT_2_STBY_XG(v)    SL_FIELD_PREP(PWR_MGMT_2_STBY_XG_MASK, PWR_MGMT_2_STBY_XG_POS, (v))\n#define PWR_MGMT_2_STBY_YG_POS   (1u)\n#define PWR_MGMT_2_STBY_YG_MASK  (0x1u)\n#define PWR_MGMT_2_STBY_YG_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define PWR_MGMT_2_STBY_YG(v)    SL_FIELD_PREP(PWR_MGMT_2_STBY_YG_MASK, PWR_MGMT_2_STBY_YG_POS, (v))\n#define PWR_MGMT_2_STBY_ZG_POS   (0u)\n#define PWR_MGMT_2_STBY_ZG_MASK  (0x1u)\n#define PWR_MGMT_2_STBY_ZG_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define PWR_MGMT_2_STBY_ZG(v)    SL_FIELD_PREP(PWR_MGMT_2_STBY_ZG_MASK, PWR_MGMT_2_STBY_ZG_POS, (v))\n\n/* ACCEL_CONFIG (8-bit) - ACCEL_CONFIG (8-bit register) [Datasheet p.6] */\n#define ACCEL_CONFIG_OFFSET    (0x1cu)\n#define ACCEL_CONFIG_XA_ST_POS   (4u)\n#define ACCEL_CONFIG_XA_ST_MASK  (0x1u)\n#define ACCEL_CONFIG_XA_ST_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define ACCEL_CONFIG_XA_ST(v)    SL_FIELD_PREP(ACCEL_CONFIG_XA_ST_MASK, ACCEL_CONFIG_XA_ST_POS, (v))\n#define ACCEL_CONFIG_YA_ST_POS   (3u)\n#define ACCEL_CONFIG_YA_ST_MASK  (0x1u)\n#define ACCEL_CONFIG_YA_ST_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define ACCEL_CONFIG_YA_ST(v)    SL_FIELD_PREP(ACCEL_CONFIG_YA_ST_MASK, ACCEL_CONFIG_YA_ST_POS, (v))\n#define ACCEL_CONFIG_ZA_ST_POS   (2u)\n#define ACCEL_CONFIG_ZA_ST_MASK  (0x1u)\n#define ACCEL_CONFIG_ZA_ST_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define ACCEL_CONFIG_ZA_ST(v)    SL_FIELD_PREP(ACCEL_CONFIG_ZA_ST_MASK, ACCEL_CONFIG_ZA_ST_POS, (v))\n#define ACCEL_CONFIG_AFS_SEL_POS   (0u)\n#define ACCEL_CONFIG_AFS_SEL_MASK  (0x3u)\n#define ACCEL_CONFIG_AFS_SEL_BITS  ((0x3u) << 0u) /* [1:0] RW  */\n#define ACCEL_CONFIG_AFS_SEL(v)    SL_FIELD_PREP(ACCEL_CONFIG_AFS_SEL_MASK, ACCEL_CONFIG_AFS_SEL_POS, (v))\n\n/* PWR_MGMT_1 (8-bit) - PWR_MGMT_1 (8-bit register) [Datasheet p.8] */\n#define PWR_MGMT_1_OFFSET    (0x6bu)\n#define PWR_MGMT_1_SLEEP_POS   (6u)\n#define PWR_MGMT_1_SLEEP_MASK  (0x1u)\n#define PWR_MGMT_1_SLEEP_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define PWR_MGMT_1_SLEEP(v)    SL_FIELD_PREP(PWR_MGMT_1_SLEEP_MASK, PWR_MGMT_1_SLEEP_POS, (v))\n#define PWR_MGMT_1_CYCLE_POS   (5u)\n#define PWR_MGMT_1_CYCLE_MASK  (0x1u)\n#define PWR_MGMT_1_CYCLE_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define PWR_MGMT_1_CYCLE(v)    SL_FIELD_PREP(PWR_MGMT_1_CYCLE_MASK, PWR_MGMT_1_CYCLE_POS, (v))\n#define PWR_MGMT_1_TEMP_DIS_POS   (3u)\n#define PWR_MGMT_1_TEMP_DIS_MASK  (0x1u)\n#define PWR_MGMT_1_TEMP_DIS_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define PWR_MGMT_1_TEMP_DIS(v)    SL_FIELD_PREP(PWR_MGMT_1_TEMP_DIS_MASK, PWR_MGMT_1_TEMP_DIS_POS, (v))\n#define PWR_MGMT_1_CLKSEL_POS   (0u)\n#define PWR_MGMT_1_CLKSEL_MASK  (0x7u)\n#define PWR_MGMT_1_CLKSEL_BITS  ((0x7u) << 0u) /* [2:0] RW  */\n#define PWR_MGMT_1_CLKSEL(v)    SL_FIELD_PREP(PWR_MGMT_1_CLKSEL_MASK, PWR_MGMT_1_CLKSEL_POS, (v))\n\n/* CONFIG (8-bit) - CONFIG (8-bit register) [Datasheet p.6] */\n#define CONFIG_OFFSET    (0x1au)\n#define CONFIG_EXT_SYNC_SET_POS   (3u)\n#define CONFIG_EXT_SYNC_SET_MASK  (0x7u)\n#define CONFIG_EXT_SYNC_SET_BITS  ((0x7u) << 3u) /* [5:3] RW  */\n#define CONFIG_EXT_SYNC_SET(v)    SL_FIELD_PREP(CONFIG_EXT_SYNC_SET_MASK, CONFIG_EXT_SYNC_SET_POS, (v))\n#define CONFIG_DLPF_CFG_POS   (0u)\n#define CONFIG_DLPF_CFG_MASK  (0x7u)\n#define CONFIG_DLPF_CFG_BITS  ((0x7u) << 0u) /* [2:0] RW  */\n#define CONFIG_DLPF_CFG(v)    SL_FIELD_PREP(CONFIG_DLPF_CFG_MASK, CONFIG_DLPF_CFG_POS, (v))\n\n/* INT_PIN_CFG (8-bit) - INT_PIN_CFG (8-bit register) [Datasheet p.6] */\n#define INT_PIN_CFG_OFFSET    (0x37u)\n#define INT_PIN_CFG_INT_LEVEL_POS   (7u)\n#define INT_PIN_CFG_INT_LEVEL_MASK  (0x1u)\n#define INT_PIN_CFG_INT_LEVEL_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define INT_PIN_CFG_INT_LEVEL(v)    SL_FIELD_PREP(INT_PIN_CFG_INT_LEVEL_MASK, INT_PIN_CFG_INT_LEVEL_POS, (v))\n#define INT_PIN_CFG_INT_OPEN_POS   (6u)\n#define INT_PIN_CFG_INT_OPEN_MASK  (0x1u)\n#define INT_PIN_CFG_INT_OPEN_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define INT_PIN_CFG_INT_OPEN(v)    SL_FIELD_PREP(INT_PIN_CFG_INT_OPEN_MASK, INT_PIN_CFG_INT_OPEN_POS, (v))\n\n/* SMPLRT_DIV (8-bit) - SMPLRT_DIV (8-bit register) [Datasheet p.6] */\n#define SMPLRT_DIV_OFFSET    (0x19u)\n#define SMPLRT_DIV_SMPLRT_DIV_POS   (0u)\n#define SMPLRT_DIV_SMPLRT_DIV_MASK  (0xFFu)\n#define SMPLRT_DIV_SMPLRT_DIV_BITS  ((0xFFu) << 0u) /* [7:0] RW  */\n#define SMPLRT_DIV_SMPLRT_DIV(v)    SL_FIELD_PREP(SMPLRT_DIV_SMPLRT_DIV_MASK, SMPLRT_DIV_SMPLRT_DIV_POS, (v))\n\n/* GYRO_CONFIG (8-bit) - GYRO_CONFIG (8-bit register) [Datasheet p.6] */\n#define GYRO_CONFIG_OFFSET    (0x1bu)\n#define GYRO_CONFIG_FS_SEL_POS   (3u)\n#define GYRO_CONFIG_FS_SEL_MASK  (0x3u)\n#define GYRO_CONFIG_FS_SEL_BITS  ((0x3u) << 3u) /* [4:3] RW  */\n#define GYRO_CONFIG_FS_SEL(v)    SL_FIELD_PREP(GYRO_CONFIG_FS_SEL_MASK, GYRO_CONFIG_FS_SEL_POS, (v))\n\n/* MOT_THR (8-bit) - MOT_THR (8-bit register) [Datasheet p.6] */\n#define MOT_THR_OFFSET    (0x1fu)\n#define MOT_THR_MOT_THR_POS   (0u)\n#define MOT_THR_MOT_THR_MASK  (0xFFu)\n#define MOT_THR_MOT_THR_BITS  ((0xFFu) << 0u) /* [7:0] RW  */\n#define MOT_THR_MOT_THR(v)    SL_FIELD_PREP(MOT_THR_MOT_THR_MASK, MOT_THR_MOT_THR_POS, (v))\n\n/* I2C_MST_CTRL (8-bit) - I2C_MST_CTRL (8-bit register) [Datasheet p.6] */\n#define I2C_MST_CTRL_OFFSET    (0x24u)\n#define I2C_MST_CTRL_I2C_MST_CLK_POS   (0u)\n#define I2C_MST_CTRL_I2C_MST_CLK_MASK  (0xFu)\n#define I2C_MST_CTRL_I2C_MST_CLK_BITS  ((0xFu) << 0u) /* [3:0] RW  */\n#define I2C_MST_CTRL_I2C_MST_CLK(v)    SL_FIELD_PREP(I2C_MST_CTRL_I2C_MST_CLK_MASK, I2C_MST_CTRL_I2C_MST_CLK_POS, (v))\n\n/* I2C_SLV0_ADDR (8-bit) - I2C_SLV0_ADDR (8-bit register) [Datasheet p.6] */\n#define I2C_SLV0_ADDR_OFFSET    (0x25u)\n#define I2C_SLV0_ADDR_I2C_SLV0_ADDR_POS   (0u)\n#define I2C_SLV0_ADDR_I2C_SLV0_ADDR_MASK  (0x7Fu)\n#define I2C_SLV0_ADDR_I2C_SLV0_ADDR_BITS  ((0x7Fu) << 0u) /* [6:0] RW  */\n#define I2C_SLV0_ADDR_I2C_SLV0_ADDR(v)    SL_FIELD_PREP(I2C_SLV0_ADDR_I2C_SLV0_ADDR_MASK, I2C_SLV0_ADDR_I2C_SLV0_ADDR_POS, (v))\n\n/* I2C_SLV0_REG (8-bit) - I2C_SLV0_REG (8-bit register) [Datasheet p.6] */\n#define I2C_SLV0_REG_OFFSET    (0x26u)\n#define I2C_SLV0_REG_I2C_SLV0_REG_POS   (0u)\n#define I2C_SLV0_REG_I2C_SLV0_REG_MASK  (0xFFu)\n#define I2C_SLV0_REG_I2C_SLV0_REG_BITS  ((0xFFu) << 0u) /* [7:0] RW  */\n#define I2C_SLV0_REG_I2C_SLV0_REG(v)    SL_FIELD_PREP(I2C_SLV0_REG_I2C_SLV0_REG_MASK, I2C_SLV0_REG_I2C_SLV0_REG_POS, (v))\n\n/* I2C_SLV0_CTRL (8-bit) - I2C_SLV0_CTRL (8-bit register) [Datasheet p.6] */\n#define I2C_SLV0_CTRL_OFFSET    (0x27u)\n#define I2C_SLV0_CTRL_I2C_SLV0_LEN_POS   (0u)\n#define I2C_SLV0_CTRL_I2C_SLV0_LEN_MASK  (0xFu)\n#define I2C_SLV0_CTRL_I2C_SLV0_LEN_BITS  ((0xFu) << 0u) /* [3:0] RW  */\n#define I2C_SLV0_CTRL_I2C_SLV0_LEN(v)    SL_FIELD_PREP(I2C_SLV0_CTRL_I2C_SLV0_LEN_MASK, I2C_SLV0_CTRL_I2C_SLV0_LEN_POS, (v))\n\n/* I2C_SLV1_ADDR (8-bit) - I2C_SLV1_ADDR (8-bit register) [Datasheet p.6] */\n#define I2C_SLV1_ADDR_OFFSET    (0x28u)\n#define I2C_SLV1_ADDR_I2C_SLV1_ADDR_POS   (0u)\n#define I2C_SLV1_ADDR_I2C_SLV1_ADDR_MASK  (0x7Fu)\n#define I2C_SLV1_ADDR_I2C_SLV1_ADDR_BITS  ((0x7Fu) << 0u) /* [6:0] RW  */\n#define I2C_SLV1_ADDR_I2C_SLV1_ADDR(v)    SL_FIELD_PREP(I2C_SLV1_ADDR_I2C_SLV1_ADDR_MASK, I2C_SLV1_ADDR_I2C_SLV1_ADDR_POS, (v))\n\n/* I2C_SLV1_REG (8-bit) - I2C_SLV1_REG (8-bit register) [Datasheet p.6] */\n#define I2C_SLV1_REG_OFFSET    (0x29u)\n#define I2C_SLV1_REG_I2C_SLV1_REG_POS   (0u)\n#define I2C_SLV1_REG_I2C_SLV1_REG_MASK  (0xFFu)\n#define I2C_SLV1_REG_I2C_SLV1_REG_BITS  ((0xFFu) << 0u) /* [7:0] RW  */\n#define I2C_SLV1_REG_I2C_SLV1_REG(v)    SL_FIELD_PREP(I2C_SLV1_REG_I2C_SLV1_REG_MASK, I2C_SLV1_REG_I2C_SLV1_REG_POS, (v))\n\n/* I2C_SLV1_CTRL (8-bit) - I2C_SLV1_CTRL (8-bit register) [Datasheet p.6] */\n#define I2C_SLV1_CTRL_OFFSET    (0x2au)\n#define I2C_SLV1_CTRL_I2C_SLV1_LEN_POS   (0u)\n#define I2C_SLV1_CTRL_I2C_SLV1_LEN_MASK  (0xFu)\n#define I2C_SLV1_CTRL_I2C_SLV1_LEN_BITS  ((0xFu) << 0u) /* [3:0] RW  */\n#define I2C_SLV1_CTRL_I2C_SLV1_LEN(v)    SL_FIELD_PREP(I2C_SLV1_CTRL_I2C_SLV1_LEN_MASK, I2C_SLV1_CTRL_I2C_SLV1_LEN_POS, (v))\n\n/* I2C_SLV2_ADDR (8-bit) - I2C_SLV2_ADDR (8-bit register) [Datasheet p.6] */\n#define I2C_SLV2_ADDR_OFFSET    (0x2bu)\n#define I2C_SLV2_ADDR_I2C_SLV2_ADDR_POS   (0u)\n#define I2C_SLV2_ADDR_I2C_SLV2_ADDR_MASK  (0x7Fu)\n#define I2C_SLV2_ADDR_I2C_SLV2_ADDR_BITS  ((0x7Fu) << 0u) /* [6:0] RW  */\n#define I2C_SLV2_ADDR_I2C_SLV2_ADDR(v)    SL_FIELD_PREP(I2C_SLV2_ADDR_I2C_SLV2_ADDR_MASK, I2C_SLV2_ADDR_I2C_SLV2_ADDR_POS, (v))\n\n/* I2C_SLV2_REG (8-bit) - I2C_SLV2_REG (8-bit register) [Datasheet p.6] */\n#define I2C_SLV2_REG_OFFSET    (0x2cu)\n#define I2C_SLV2_REG_I2C_SLV2_REG_POS   (0u)\n#define I2C_SLV2_REG_I2C_SLV2_REG_MASK  (0xFFu)\n#define I2C_SLV2_REG_I2C_SLV2_REG_BITS  ((0xFFu) << 0u) /* [7:0] RW  */\n#define I2C_SLV2_REG_I2C_SLV2_REG(v)    SL_FIELD_PREP(I2C_SLV2_REG_I2C_SLV2_REG_MASK, I2C_SLV2_REG_I2C_SLV2_REG_POS, (v))\n\n/* I2C_SLV3_ADDR (8-bit) - I2C_SLV3_ADDR (8-bit register) [Datasheet p.6] */\n#define I2C_SLV3_ADDR_OFFSET    (0x2eu)\n#define I2C_SLV3_ADDR_I2C_SLV3_ADDR_POS   (0u)\n#define I2C_SLV3_ADDR_I2C_SLV3_ADDR_MASK  (0x7Fu)\n#define I2C_SLV3_ADDR_I2C_SLV3_ADDR_BITS  ((0x7Fu) << 0u) /* [6:0] RW  */\n#define I2C_SLV3_ADDR_I2C_SLV3_ADDR(v)    SL_FIELD_PREP(I2C_SLV3_ADDR_I2C_SLV3_ADDR_MASK, I2C_SLV3_ADDR_I2C_SLV3_ADDR_POS, (v))\n\n/* I2C_SLV3_REG (8-bit) - I2C_SLV3_REG (8-bit register) [Datasheet p.6] */\n#define I2C_SLV3_REG_OFFSET    (0x2fu)\n#define I2C_SLV3_REG_I2C_SLV3_REG_POS   (0u)\n#define I2C_SLV3_REG_I2C_SLV3_REG_MASK  (0xFFu)\n#define I2C_SLV3_REG_I2C_SLV3_REG_BITS  ((0xFFu) << 0u) /* [7:0] RW  */\n#define I2C_SLV3_REG_I2C_SLV3_REG(v)    SL_FIELD_PREP(I2C_SLV3_REG_I2C_SLV3_REG_MASK, I2C_SLV3_REG_I2C_SLV3_REG_POS, (v))\n\n/* I2C_SLV3_CTRL (8-bit) - I2C_SLV3_CTRL (8-bit register) [Datasheet p.6] */\n#define I2C_SLV3_CTRL_OFFSET    (0x30u)\n#define I2C_SLV3_CTRL_I2C_SLV3_LEN_POS   (0u)\n#define I2C_SLV3_CTRL_I2C_SLV3_LEN_MASK  (0xFu)\n#define I2C_SLV3_CTRL_I2C_SLV3_LEN_BITS  ((0xFu) << 0u) /* [3:0] RW  */\n#define I2C_SLV3_CTRL_I2C_SLV3_LEN(v)    SL_FIELD_PREP(I2C_SLV3_CTRL_I2C_SLV3_LEN_MASK, I2C_SLV3_CTRL_I2C_SLV3_LEN_POS, (v))\n\n/* I2C_SLV4_ADDR (8-bit) - I2C_SLV4_ADDR (8-bit register) [Datasheet p.6] */\n#define I2C_SLV4_ADDR_OFFSET    (0x31u)\n#define I2C_SLV4_ADDR_I2C_SLV4_ADDR_POS   (0u)\n#define I2C_SLV4_ADDR_I2C_SLV4_ADDR_MASK  (0x7Fu)\n#define I2C_SLV4_ADDR_I2C_SLV4_ADDR_BITS  ((0x7Fu) << 0u) /* [6:0] RW  */\n#define I2C_SLV4_ADDR_I2C_SLV4_ADDR(v)    SL_FIELD_PREP(I2C_SLV4_ADDR_I2C_SLV4_ADDR_MASK, I2C_SLV4_ADDR_I2C_SLV4_ADDR_POS, (v))\n\n/* I2C_SLV4_DO (8-bit) - I2C_SLV4_DO (8-bit register) [Datasheet p.6] */\n#define I2C_SLV4_DO_OFFSET    (0x33u)\n#define I2C_SLV4_DO_I2C_SLV4_DO_POS   (0u)\n#define I2C_SLV4_DO_I2C_SLV4_DO_MASK  (0xFFu)\n#define I2C_SLV4_DO_I2C_SLV4_DO_BITS  ((0xFFu) << 0u) /* [7:0] RW  */\n#define I2C_SLV4_DO_I2C_SLV4_DO(v)    SL_FIELD_PREP(I2C_SLV4_DO_I2C_SLV4_DO_MASK, I2C_SLV4_DO_I2C_SLV4_DO_POS, (v))\n\n/* I2C_SLV4_CTRL (8-bit) - I2C_SLV4_CTRL (8-bit register) [Datasheet p.6] */\n#define I2C_SLV4_CTRL_OFFSET    (0x34u)\n#define I2C_SLV4_CTRL_I2C_MST_DLY_POS   (0u)\n#define I2C_SLV4_CTRL_I2C_MST_DLY_MASK  (0x1Fu)\n#define I2C_SLV4_CTRL_I2C_MST_DLY_BITS  ((0x1Fu) << 0u) /* [4:0] RW  */\n#define I2C_SLV4_CTRL_I2C_MST_DLY(v)    SL_FIELD_PREP(I2C_SLV4_CTRL_I2C_MST_DLY_MASK, I2C_SLV4_CTRL_I2C_MST_DLY_POS, (v))\n\n/* I2C_SLV4_DI (8-bit) - I2C_SLV4_DI (8-bit register) [Datasheet p.6] */\n#define I2C_SLV4_DI_OFFSET    (0x35u)\n#define I2C_SLV4_DI_I2C_SLV4_DI_POS   (0u)\n#define I2C_SLV4_DI_I2C_SLV4_DI_MASK  (0xFFu)\n#define I2C_SLV4_DI_I2C_SLV4_DI_BITS  ((0xFFu) << 0u) /* [7:0] R  */\n#define I2C_SLV4_DI_I2C_SLV4_DI(v)    SL_FIELD_PREP(I2C_SLV4_DI_I2C_SLV4_DI_MASK, I2C_SLV4_DI_I2C_SLV4_DI_POS, (v))\n\n/* INT_ENABLE (8-bit) - INT_ENABLE (8-bit register) [Datasheet p.6] */\n#define INT_ENABLE_OFFSET    (0x38u)\n#define INT_ENABLE_MOT_EN_POS   (6u)\n#define INT_ENABLE_MOT_EN_MASK  (0x1u)\n#define INT_ENABLE_MOT_EN_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define INT_ENABLE_MOT_EN(v)    SL_FIELD_PREP(INT_ENABLE_MOT_EN_MASK, INT_ENABLE_MOT_EN_POS, (v))\n\n/* INT_STATUS (8-bit) - INT_STATUS (8-bit register) [Datasheet p.7] */\n#define INT_STATUS_OFFSET    (0x3au)\n#define INT_STATUS_MOT_INT_POS   (6u)\n#define INT_STATUS_MOT_INT_MASK  (0x1u)\n#define INT_STATUS_MOT_INT_BITS  ((0x1u) << 6u) /* [6] R  */\n#define INT_STATUS_MOT_INT(v)    SL_FIELD_PREP(INT_STATUS_MOT_INT_MASK, INT_STATUS_MOT_INT_POS, (v))\n\n/* ACCEL_XOUT_H (8-bit) - ACCEL_XOUT_H (8-bit register) [Datasheet p.7] */\n#define ACCEL_XOUT_H_OFFSET    (0x3bu)\n#define ACCEL_XOUT_H_ACCEL_XOUT_POS   (0u)\n#define ACCEL_XOUT_H_ACCEL_XOUT_MASK  (0xFFu)\n#defin"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"invensense-mpu6050.svd","meta":"Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<device schemaVersion=\"1.3\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>MPU_6000_AND_MPU_6050<\/name>\n  <version>0.4<\/version>\n  <description>Locally extracted from MPU-6000 and MPU-6050 (47 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>8<\/width>\n  <size>8<\/size>\n  <resetValue>0x00000000<\/resetValue>\n  <resetMask>0xFFFFFFFF<\/resetMask>\n  <peripherals>\n    <peripheral>\n      <name>MPU_6000_AND_MPU_6050<\/name>\n      <description>MPU_6000_AND_MPU_6050 register block<\/description>\n      <baseAddress>0x00000000<\/baseAddress>\n      <registers>\n        <register>\n          <name>PWR_MGMT_2<\/name>\n          <description>PWR_MGMT_2 (8-bit register) (Datasheet p.8)<\/description>\n          <addressOffset>0x6c<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>LP_WAKE_CTRL<\/name>\n              <description>LP_WAKE_CTRL[1:0] [7:6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>STBY_XA<\/name>\n              <description>STBY_XA [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>STBY_YA<\/name>\n              <description>STBY_YA [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>STBY_ZA<\/name>\n              <description>STBY_ZA [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>STBY_XG<\/name>\n              <description>STBY_XG [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>STBY_YG<\/name>\n              <description>STBY_YG [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>STBY_ZG<\/name>\n              <description>STBY_ZG [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>ACCEL_CONFIG<\/name>\n          <description>ACCEL_CONFIG (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x1c<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>XA_ST<\/name>\n              <description>XA_ST [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>YA_ST<\/name>\n              <description>YA_ST [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ZA_ST<\/name>\n              <description>ZA_ST [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>AFS_SEL<\/name>\n              <description>AFS_SEL[1:0] [1:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>PWR_MGMT_1<\/name>\n          <description>PWR_MGMT_1 (8-bit register) (Datasheet p.8)<\/description>\n          <addressOffset>0x6b<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>SLEEP<\/name>\n              <description>SLEEP [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>CYCLE<\/name>\n              <description>CYCLE [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>TEMP_DIS<\/name>\n              <description>TEMP_DIS [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>CLKSEL<\/name>\n              <description>CLKSEL[2:0] [2:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>CONFIG<\/name>\n          <description>CONFIG (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x1a<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>EXT_SYNC_SET<\/name>\n              <description>EXT_SYNC_SET[2:0] [5:3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DLPF_CFG<\/name>\n              <description>DLPF_CFG[2:0] [2:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>INT_PIN_CFG<\/name>\n          <description>INT_PIN_CFG (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x37<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>INT_LEVEL<\/name>\n              <description>INT_LEVEL [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>INT_OPEN<\/name>\n              <description>INT_OPEN [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>SMPLRT_DIV<\/name>\n          <description>SMPLRT_DIV (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x19<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>SMPLRT_DIV<\/name>\n              <description>SMPLRT_DIV[7:0] [7:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>8<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>GYRO_CONFIG<\/name>\n          <description>GYRO_CONFIG (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x1b<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>FS_SEL<\/name>\n              <description>FS_SEL[1:0] [4:3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>MOT_THR<\/name>\n          <description>MOT_THR (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x1f<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>MOT_THR<\/name>\n              <description>MOT_THR[7:0] [7:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>8<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>I2C_MST_CTRL<\/name>\n          <description>I2C_MST_CTRL (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x24<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>I2C_MST_CLK<\/name>\n              <description>I2C_MST_CLK[3:0] [3:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>4<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>I2C_SLV0_ADDR<\/name>\n          <description>I2C_SLV0_ADDR (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x25<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>I2C_SLV0_ADDR<\/name>\n              <description>I2C_SLV0_ADDR[6:0] [6:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>7<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>I2C_SLV0_REG<\/name>\n          <description>I2C_SLV0_REG (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x26<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>I2C_SLV0_REG<\/name>\n              <description>I2C_SLV0_REG[7:0] [7:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>8<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>I2C_SLV0_CTRL<\/name>\n          <description>I2C_SLV0_CTRL (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x27<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>I2C_SLV0_LEN<\/name>\n              <description>I2C_SLV0_LEN[3:0] [3:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>4<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>I2C_SLV1_ADDR<\/name>\n          <description>I2C_SLV1_ADDR (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x28<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>I2C_SLV1_ADDR<\/name>\n              <description>I2C_SLV1_ADDR[6:0] [6:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>7<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>I2C_SLV1_REG<\/name>\n          <description>I2C_SLV1_REG (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x29<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>I2C_SLV1_REG<\/name>\n              <description>I2C_SLV1_REG[7:0] [7:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>8<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>I2C_SLV1_CTRL<\/name>\n          <description>I2C_SLV1_CTRL (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x2a<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>I2C_SLV1_LEN<\/name>\n              <description>I2C_SLV1_LEN[3:0] [3:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>4<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>I2C_SLV2_ADDR<\/name>\n          <description>I2C_SLV2_ADDR (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x2b<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>I2C_SLV2_ADDR<\/name>\n              <description>I2C_SLV2_ADDR[6:0] [6:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>7<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>I2C_SLV2_REG<\/name>\n          <description>I2C_SLV2_REG (8-bit register) (Datasheet p.6)<\/description>\n          <addressOffset>0x2c<\/a"}};
+
+    function cIdent(s) {
+      return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
+    }
+
+    if (CALC_REGS.length) {
+      const sel = document.getElementById("regSelect");
+      const fieldsHost = document.getElementById("calcFields");
+      const hexIn = document.getElementById("hexInput");
+      const regDesc = document.getElementById("regDesc");
+      let activeReg = CALC_REGS[0];
+      let state = {};
+      let inputMap = {};
+
+      CALC_REGS.forEach((r, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const full = r.peripheral ? r.peripheral + "_" + r.name : r.name;
+        opt.textContent = full + " (" + r.offset + " · " + r.bitWidth + "-bit · p." + r.page + ")";
+        sel.appendChild(opt);
+      });
+
+      function renderCalcOutput() {
+        const width = activeReg.bitWidth || 32;
+        const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let acc = 0n;
+        const parts = [];
+        for (const f of activeReg.fields) {
+          const maxV = (1n << BigInt(f.width)) - 1n;
+          let v = 0n;
+          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          if (v < 0n) v = 0n;
+          if (v > maxV) v = maxV;
+          state[f.name] = Number(v);
+          if (inputMap[f.name]) inputMap[f.name].value = String(v);
+          acc |= (v & maxV) << BigInt(f.lsb);
+          if (v !== 0n) {
+            parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
+          }
+        }
+        const hexDigits = Math.ceil(width / 4);
+        const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
+        const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
+        const cType = width <= 8 ? "uint8_t" : width <= 16 ? "uint16_t" : "uint32_t";
+        document.getElementById("outHex").textContent = hex + "  (" + width + "-bit)";
+        document.getElementById("outBin").textContent = "BIN: " + bin;
+        document.getElementById("outC").textContent = parts.length
+          ? cType + " val = " + parts.join(" | ") + "; /* " + hex + " */"
+          : cType + " val = " + hex + "u;";
+      }
+
+      function decodeHexString(raw) {
+        const s = String(raw || "").trim().replace(/_/g, "");
+        if (!s) return;
+        let num = 0n;
+        try {
+          num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
+        } catch { return; }
+        for (const f of activeReg.fields) {
+          const mask = (1n << BigInt(f.width)) - 1n;
+          state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
+        }
+        renderCalcOutput();
+      }
+
+      function mountReg(idx, initialHex) {
+        activeReg = CALC_REGS[idx];
+        state = {};
+        inputMap = {};
+        fieldsHost.innerHTML = "";
+        regDesc.textContent = (activeReg.description ? activeReg.description + " · " : "") + "Datasheet p." + activeReg.page + (activeReg.reset ? " · Reset " + activeReg.reset : "");
+        for (const f of activeReg.fields) {
+          state[f.name] = 0;
+          const box = document.createElement("div");
+          box.className = "cf";
+          const maxV = Math.pow(2, f.width) - 1;
+          box.innerHTML = '<div class="cf-bits">[' + f.bits + '] · max ' + maxV + '</div><div class="cf-name">' + f.name + '</div>';
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = "0";
+          inp.max = String(maxV);
+          inp.value = "0";
+          inp.addEventListener("input", () => { state[f.name] = Number(inp.value) || 0; renderCalcOutput(); });
+          inputMap[f.name] = inp;
+          box.appendChild(inp);
+          fieldsHost.appendChild(box);
+        }
+        const seed = initialHex || activeReg.reset || "";
+        hexIn.value = seed;
+        if (seed && /^0x[0-9a-f]+$/i.test(seed)) decodeHexString(seed);
+        else renderCalcOutput();
+      }
+
+      sel.addEventListener("change", () => mountReg(Number(sel.value), ""));
+      document.getElementById("btnDecode").addEventListener("click", () => decodeHexString(hexIn.value));
+      mountReg(0, DEFAULT_HEX);
+    }
+
+    const expKeys = Object.keys(EXPORTS);
+    if (expKeys.length) {
+      let curKey = expKeys[0];
+      const codeEl = document.getElementById("expCode");
+      const metaEl = document.getElementById("expMeta");
+      function setExpTab(k) {
+        curKey = k;
+        document.querySelectorAll("#expTabs .dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+        codeEl.textContent = EXPORTS[k].code;
+        metaEl.textContent = EXPORTS[k].meta;
+      }
+      document.querySelectorAll("#expTabs .dtab").forEach((b) => b.addEventListener("click", () => setExpTab(b.dataset.key)));
+      document.getElementById("btnCopyExp").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(EXPORTS[curKey].code);
+          e.target.textContent = "Copied";
+          setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+        } catch {}
+      });
+      document.getElementById("btnDlExp").addEventListener("click", () => {
+        const item = EXPORTS[curKey];
+        const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      setExpTab(curKey);
+    }
+
+    const pinFilter = document.getElementById("pinFilter");
+    if (pinFilter) {
+      pinFilter.addEventListener("input", () => {
+        const q = pinFilter.value.trim().toLowerCase();
+        document.querySelectorAll("#pinTable tbody tr").forEach((tr) => {
+          tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+      });
+    }
+  </script>
+</body>
+</html>

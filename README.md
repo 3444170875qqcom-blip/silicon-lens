@@ -1,9 +1,14 @@
-# SiliconLens (v0.4.0)
+# SiliconLens (v0.5.0)
 
-**Zero-upload Chrome Side Panel & local parser for semiconductor PDF datasheets.**  
-Turn peripheral IC and MCU datasheets directly into width-aware **C register headers (`.h`)**, **ARM CMSIS-SVD (`.svd`)**, **KiCad 7/8 schematic symbols (`.kicad_sym`)**, **KiCad/Altium Pinout CSV**, and interactive **bidirectional hex bitfield calculations** — 100% locally in the browser with zero cloud upload.
+[![CI — Multi-Vendor Datasheet Regression Suite](https://github.com/3444170875qqcom-blip/silicon-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/3444170875qqcom-blip/silicon-lens/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-- **Live Online Chip Calculators & KiCad/SVD Previews**: https://3444170875qqcom-blip.github.io/silicon-lens/
+**Zero-upload Chrome Side Panel, CLI & local parser for semiconductor PDF datasheets.**  
+Turn peripheral IC and MCU datasheets directly into width-aware **C register headers (`.h`)**, **ARM CMSIS-SVD (`.svd`)**, **KiCad 7/8 schematic symbols (`.kicad_sym`)**, **KiCad/Altium Pinout CSV**, and interactive **bidirectional hex bitfield calculations** — 100% locally in the browser or terminal with zero cloud upload.
+
+- **Live Online Chip Calculators (12 Chips, 10 Vendors)**: https://3444170875qqcom-blip.github.io/silicon-lens/
+- **Direct Extension Download (ZIP)**: https://github.com/3444170875qqcom-blip/silicon-lens/releases/latest
+- **Demo Video (92s)**: https://youtu.be/2lfaJVnIv8s
 
 ![SiliconLens Live Demo](demo/siliconlens_demo.gif)
 
@@ -13,21 +18,34 @@ Turn peripheral IC and MCU datasheets directly into width-aware **C register hea
 - **NDA-safe & deterministic**: Runs entirely offline on bundled Mozilla `pdfjs-dist` `(x, y)` glyph coordinate reconstruction — zero bytes leave your machine, and zero LLM bit-shift hallucinations.
 - **Browser-native hardware workflow**: Auto-detects open PDF tabs, sniffs datasheet PDFs from DigiKey/TI/Mouser/ST product pages (`Parse / Sniff`), right-clicks any hex register value on GitHub or web logs to decode bitfields, and jumps directly to cited datasheet page numbers (`p.X`).
 
-## Real Vendor Benchmarks (`npm test` — 7 Vendors, 9 Official PDFs)
+## Real Vendor Benchmarks (`npm test` — 10 Vendors, 12 Official PDFs)
 
-Verified directly against 9 unmodified official vendor PDFs in [`samples/`](samples/):
+Verified directly in CI against 12 unmodified official vendor PDFs in [`samples/`](samples/):
 
 | Vendor & Part | PDF Pages | Parse Time | Extracted Output |
 | :--- | ---: | ---: | :--- |
 | **Texas Instruments INA226** (16-bit I2C) | 41 | ~8 ms | 10/10 registers (`0x00`–`0xFF`, 0 false positives), 18 bitfields, 10 pins, valid `.svd` + `.kicad_sym`, verified `0x4127` decode |
-| **Texas Instruments ADS1115** (16-bit I2C ADC) | 57 | ~10 ms | 4/4 registers (`CONFIG 0x01`, `0x8583` verified decode across all 9 bitfields `OS/MUX/PGA/MODE/DR/COMP_*`) |
+| **Texas Instruments ADS1115** (16-bit I2C ADC) | 57 | ~10 ms | 4/4 registers (`CONFIG 0x01`, `0x8583` verified decode across all 9 bitfields) |
 | **Texas Instruments INA219** (16-bit Current) | 38 | ~5 ms | 6/6 registers (`CONFIGURATION 0x00`, `0x399F` verified decode across 6 bitfields), 7 pins |
 | **Bosch Sensortec BME280** (8-bit I2C/SPI) | 60 | ~3 ms | 13 8-bit registers, `ctrl_meas (0xF4)` bitfields (`0x57` round-trip), 8 LGA pins, 16 specs |
-| **Analog Devices ADXL345** (8-bit MEMS Accel) | 36 | ~4 ms | 30/30 registers, 8 full bitfield tables (`DATA_FORMAT 0x31`, `POWER_CTL 0x2D`, `INT_ENABLE`, `INT_MAP`), verified `0x0B` decode |
+| **Analog Devices ADXL345** (8-bit MEMS Accel) | 36 | ~4 ms | 30/30 registers, 8 full bitfield tables (`DATA_FORMAT 0x31`, `POWER_CTL 0x2D`, `INT_ENABLE`), verified `0x0B` decode |
 | **Microchip MCP23017** (16-bit I2C GPIO) | 42 | ~5 ms | 21/21 registers (all 21 with full 8-bit bitfield maps including `IOCON`), 28 pins |
 | **NXP PCA9685** (16-Ch 12-bit PWM) | 52 | ~6 ms | 75/75 registers, exact 8/8 `MODE1 (0x00)` bitfields (`0x21` verified decode), 27 pins |
+| **TDK / InvenSense MPU-6050** (6-Axis IMU) | 47 | ~13 ms | 78 registers (74 with bitfields including `PWR_MGMT_1 0x6B`, `GYRO_CONFIG`, `ACCEL_CONFIG`), verified `0x01` decode |
+| **Nordic Semiconductor nRF24L01+** (2.4 GHz RF) | 78 | ~11 ms | Full SPI register map (`CONFIG 0x00` 7/7 bitfields, `EN_AA`, `RF_SETUP`, `STATUS`), verified `0x0E` decode, 10 pins |
+| **Maxim Integrated DS3231** (Precision I2C RTC) | 20 | ~4 ms | 13 registers, exact 8/8 `CONTROL (0x0E)` & 5/5 `CONTROL_STATUS (0x0F)` bitfields, verified `0x1C` decode |
 | **Espressif ESP32-C3** (RISC-V MCU) | 78 | ~10 ms | 46+ pins with inferred KiCad electrical types, 16 electrical limits |
 | **Raspberry Pi RP2040** (Cortex-M0+ MCU) | 615 | ~73 ms | 1,399 registers (476 with full bitfield tables), 48 pins, 17 specs |
+
+## Command-Line Interface (`bin/siliconlens.mjs`)
+
+```bash
+npm install
+node bin/siliconlens.mjs samples/ti_ina226.pdf --decode CONFIGURATION=0x4127
+node bin/siliconlens.mjs samples/ti_ina226.pdf --format svd --out ina226.svd
+node bin/siliconlens.mjs samples/microchip_mcp23017.pdf --format kicad --out mcp23017.kicad_sym
+node bin/siliconlens.mjs samples/invensense_mpu6050.pdf --format header --out mpu6050_regs.h
+```
 
 ## Quick Start (Chrome Manifest V3 Extension)
 

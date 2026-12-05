@@ -1,5 +1,5 @@
 // SiliconLens v0.5 — Multi-vendor pure client-side semiconductor datasheet parser
-// Verified on real official PDFs from 7 vendors: TI, Bosch, Espressif, Raspberry Pi, Analog Devices, Microchip, NXP.
+// Verified on real official PDFs from 10 vendors: TI, Bosch, Espressif, Raspberry Pi, Analog Devices, Microchip, NXP, InvenSense, Nordic, Maxim.
 
 const PERIPH_TAGS = [
   ["SPI", /\b(?:SPI\d*|QSPI|SPICLK|SPID|SPIQ|SPICS|MOSI|MISO|SCK|SDO|SDI|CSB|CSn?)\b/i],
@@ -143,7 +143,7 @@ function sanitizeIdentifier(str) {
 }
 
 function detectChipTitle(firstPages) {
-  const chipRe = /\b(?:STM32[A-Z0-9]*|ESP32[-A-Z0-9]*|RP2040|RP2350|nRF\d+|ATmega\d+|ATtiny\d+|MSP430[A-Z0-9]*|LPC\d+|SAM[DE]\d+|IMX\d+|GD32[A-Z0-9]*|CH32[A-Z0-9]*|TMS320[A-Z0-9]*|BME\d+|BMP\d+|BMI\d+|BNO\d+|MPU\d+|INA\d+|ADS\d+|TPS\d+|DRV\d+|LM\d+|ADXL\d+|AD[A-Z]*\d{3,4}|MAX\d+|MCP\d+|TCA\d+|PCA\d+|ST77\d+)\b/i;
+  const chipRe = /\b(?:STM32[A-Z0-9]*|ESP32[-A-Z0-9]*|RP2040|RP2350|nRF\d+[A-Z0-9+]*|ATmega\d+|ATtiny\d+|MSP430[A-Z0-9]*|LPC\d+|SAM[DE]\d+|IMX\d+|GD32[A-Z0-9]*|CH32[A-Z0-9]*|TMS320[A-Z0-9]*|BME\d+|BMP\d+|BMI\d+|BNO\d+|MPU[- ]?\d+|INA\d+|ADS\d+|TPS\d+|DRV\d+|LM\d+|ADXL\d+|AD[A-Z]*\d{3,4}|MAX\d+|DS\d{4}|MCP\d+|TCA\d+|PCA\d+|ST77\d+)\b/i;
   for (const pg of firstPages.slice(0, 2)) {
     for (const row of pg.rows.slice(0, 10)) {
       const text = row.cells.join(" ").replace(/\b(\w+)(\s+\1\b)+/gi, "$1").trim();
@@ -277,7 +277,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
     const pageBlob = rows.map((r) => r.line).join("\n");
     const isPinPage = /\b(?:Pin[\s-]+(?:Overview|Definitions|Layout|Functions|Assignments|Descriptions?|Multiplexing|Configuration|out)|Pinning|GPIO\s+Functions|IO\s+MUX|Alternate\s+Function|Pinout)\b/i.test(pageBlob);
     const isSpecPage = /\b(?:Absolute\s+Maximum\s+Ratings|Recommended\s+Operating\s+Conditions|Electrical\s+Characteristics|DC\s+Characteristics|Power\s+Supply|Power\s+Consumption|Thermal\s+Characteristics)\b/i.test(pageBlob);
-    const isRegMapPage = /\b(?:Register\s+(?:Maps?|Set|Summary|Description|Definitions)|Memory\s+map|List\s+of\s+Registers|Control\s+Register\s+Summary)\b/i.test(pageBlob);
+    const isRegMapPage = /\b(?:Register\s+(?:Maps?|Set|Summary|Description|Definitions)|Memory\s+map|List\s+of\s+Registers|Control\s+Register\s+Summary|Mnemonic)\b/i.test(pageBlob);
 
     inBitfieldTable = false;
 
@@ -544,6 +544,121 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
           isDetail: false,
         });
         continue;
+      }
+
+      // ── 2A0b. TDK/InvenSense MPU-6050 Register Map row: "6B | 107 | PWR_MGMT_1 | R/W | SLEEP | CYCLE | - | TEMP_DIS | CLKSEL[2:0]" ──
+      if (isRegMapPage && cells.length >= 5 && /^[0-9A-Fa-f]{2}$/.test(cells[0]) && /^\d{1,3}$/.test(cells[1]) && /^[A-Z][A-Z0-9_]{2,28}$/.test(cells[2]) && /^(?:R\/W|R|W)$/i.test(cells[3])) {
+        const reg = upsertRegister({
+          peripheral: "",
+          name: cells[2],
+          offset: "0x" + cells[0].toLowerCase(),
+          access: cells[3].replace("/", ""),
+          bitWidth: 8,
+          description: `${cells[2]} (8-bit register)`,
+          page: pno,
+          isDetail: false,
+        });
+        if (reg) {
+          const toks = cells.slice(4).map((t) => t.trim()).filter(Boolean);
+          const tokWidth = (t) => {
+            const m = t.match(/\[(\d+):(\d+)\]$/);
+            return m ? Math.abs(Number(m[1]) - Number(m[2])) + 1 : 1;
+          };
+          const totalW = toks.reduce((s, t) => s + tokWidth(t), 0);
+          const lastEndsAtZero = toks.length > 0 && /\[\d+:0\]$/.test(toks[toks.length - 1]);
+          let cursor = (totalW < 8 && lastEndsAtZero) ? totalW - 1 : 7;
+          for (const tok of toks) {
+            if (cursor < 0) break;
+            if (!tok || /^[-—–01]+$/.test(tok)) {
+              cursor -= 1;
+              continue;
+            }
+            const mSpan = tok.match(/^([A-Za-z][A-Za-z0-9_]*)\[(\d+):(\d+)\]$/);
+            if (mSpan) {
+              const spanW = Math.abs(Number(mSpan[2]) - Number(mSpan[3])) + 1;
+              const msb = cursor;
+              const lsb = Math.max(0, cursor - spanW + 1);
+              const w = msb - lsb + 1;
+              const mask = ((1 << w) - 1) >>> 0;
+              addFieldToReg(
+                reg,
+                { bitsLabel: msb === lsb ? `${msb}` : `${msb}:${lsb}`, msb, lsb, width: w, maskHex: "0x" + mask.toString(16).toUpperCase() },
+                mSpan[1],
+                `${tok} [${msb}:${lsb}]`,
+                reg.access || "RW",
+                ""
+              );
+              cursor = lsb - 1;
+            } else if (/^[A-Za-z][A-Za-z0-9_]{1,22}$/.test(tok)) {
+              addFieldToReg(
+                reg,
+                { bitsLabel: `${cursor}`, msb: cursor, lsb: cursor, width: 1, maskHex: "0x1" },
+                tok,
+                `${tok} [bit ${cursor}]`,
+                reg.access || "RW",
+                ""
+              );
+              cursor -= 1;
+            }
+          }
+        }
+        continue;
+      }
+
+      // ── 2A0c. Maxim 8-bit Register Summary row: "0Eh | EOSC | BBSQW | CONV | RS2 | RS1 | INTCN | A2IE | A1IE | Control | —" ──
+      const addrMaxim = parseHexAddr(cells[0]);
+      if (addrMaxim && cells.length >= 10 && /^[A-Za-z][A-Za-z0-9/\-\s]{2,28}$/.test(cells[9])) {
+        const bitCols = cells.slice(1, 9);
+        const looksLike8Bits = bitCols.every((c) => c.length <= 14 && (/^[A-Za-z0-9_/\-]+$/.test(c) || /^[—–01]$/.test(c)));
+        if (looksLike8Bits) {
+          const reg = upsertRegister({
+            peripheral: "",
+            name: cells[9].trim().replace(/[\s/]+/g, "_"),
+            offset: addrMaxim,
+            bitWidth: 8,
+            description: `${cells[9].trim()} Register`,
+            page: pno,
+            isDetail: true,
+          });
+          if (reg) {
+            for (let b = 0; b < 8; b++) {
+              const fname = bitCols[b].trim();
+              if (!fname || /^[01—–\-]+$/.test(fname)) continue;
+              const bitPos = 7 - b;
+              addFieldToReg(
+                reg,
+                { bitsLabel: `${bitPos}`, msb: bitPos, lsb: bitPos, width: 1, maskHex: "0x1" },
+                fname,
+                `${fname} [bit ${bitPos}]`,
+                "RW",
+                ""
+              );
+            }
+          }
+          continue;
+        }
+      }
+
+      // ── 2A0d. Nordic nRF24L01+ Register Table: heading "01 | EN_AA | Enable..." + field row "RF_CH | 6:0 | 0000010 | R/W | Sets..." ──
+      if (isRegMapPage && cells.length >= 3 && /^[0-9A-Fa-f]{2}$/.test(cells[0]) && /^[A-Z][A-Z0-9_]{2,20}$/.test(cells[1]) && cells[2].length >= 4 && !/^\d+$/.test(cells[2])) {
+        activeDetailReg = upsertRegister({
+          peripheral: "",
+          name: cells[1],
+          offset: "0x" + cells[0].toLowerCase(),
+          bitWidth: 8,
+          description: cells.slice(2).join(" ").slice(0, 140),
+          page: pno,
+          isDetail: true,
+        });
+        tiActiveReg = activeDetailReg;
+        continue;
+      }
+      if (isRegMapPage && activeDetailReg && cells.length >= 4 && /^[A-Za-z][A-Za-z0-9_]{1,20}$/.test(cells[0]) && /^\d(?::\d)?$/.test(cells[1]) && /^[01xX]+$/.test(cells[2]) && /^(?:R\/W|R|W)$/i.test(cells[3])) {
+        const br = parseBitRange(cells[1]);
+        if (br) {
+          addFieldToReg(activeDetailReg, br, cells[0], cells.slice(4).join(" ").slice(0, 140), cells[3].replace("/", ""), cells[2]);
+          continue;
+        }
       }
 
       // ── 2A1. Microchip 8-bit Register Summary row: "IOCON | 05 | BANK | MIRROR | SEQOP | DISSLW | HAEN | ODR | INTPOL | — | 0000 0000" ──

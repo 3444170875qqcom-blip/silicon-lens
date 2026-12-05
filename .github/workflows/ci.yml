@@ -1,0 +1,29 @@
+name: CI — Multi-Vendor Datasheet Regression Suite
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci
+      - name: Run multi-vendor datasheet parser & exporter tests
+        run: npm test
+      - name: Verify CLI bitfield decode & SVD/KiCad export
+        run: |
+          node bin/siliconlens.mjs samples/ti_ina226.pdf --decode CONFIGURATION=0x4127
+          node bin/siliconlens.mjs samples/ti_ads1115.pdf --decode CONFIG=0x8583
+          node bin/siliconlens.mjs samples/ti_ina226.pdf --format svd --out /tmp/ina226.svd
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('/tmp/ina226.svd'); print('CI_SVD_XML_OK')"

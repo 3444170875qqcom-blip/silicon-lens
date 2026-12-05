@@ -21,7 +21,22 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/invensense-mpu6050.html</loc>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/maxim-ds3231.html</loc>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/microchip-mcp23017.html</loc>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/nordic-nrf24l01p.html</loc>
     <lastmod>2026-12-05</lastmod>
     <priority>0.8</priority>
   </url>

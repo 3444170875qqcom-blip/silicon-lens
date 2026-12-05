@@ -163,4 +163,35 @@ const mode1Dec = decodeRegisterHex(mode1, "0x21");
 assert.equal(mode1Dec.AI, 1, "PCA9685 MODE1 0x21 AI[5] must be 1");
 assert.equal(mode1Dec.ALLCALL, 1, "PCA9685 MODE1 0x21 ALLCALL[0] must be 1");
 
-console.log("\nALL 7-VENDOR, 9-CHIP REAL DATASHEET & BITFIELD CALCULATOR TESTS PASSED!");
+// 10. TDK / InvenSense MPU-6050 (47p, 6-axis IMU)
+console.log("\n=== [10/12] TDK/InvenSense MPU-6050 (6-Axis I2C IMU) ===");
+const mpu = await parsePdfFile("samples/invensense_mpu6050.pdf");
+console.log("InvenSense MPU-6050 meta:", mpu.meta);
+assert.ok(mpu.meta.registerCount >= 60 && mpu.meta.bitfieldRegisterCount >= 50, "Expected >=60 MPU-6050 regs");
+const pwr1 = mpu.registers.find((r) => r.name === "PWR_MGMT_1" && r.offset === "0x6b");
+assert.ok(pwr1 && pwr1.fields.some((f) => f.name === "CLKSEL" && f.lsb === 0), "MPU-6050 PWR_MGMT_1 bitfields missing");
+const mpuDec = decodeRegisterHex(pwr1, "0x01");
+assert.equal(mpuDec.CLKSEL, 1, "MPU-6050 PWR_MGMT_1 0x01 CLKSEL must be 1");
+
+// 11. Nordic Semiconductor nRF24L01+ (78p, 2.4 GHz SPI RF Transceiver)
+console.log("\n=== [11/12] Nordic Semiconductor nRF24L01+ (2.4 GHz RF Transceiver) ===");
+const nrf = await parsePdfFile("samples/nordic_nrf24l01p.pdf");
+console.log("Nordic nRF24L01+ meta:", nrf.meta);
+assert.ok(nrf.meta.registerCount >= 10 && nrf.meta.bitfieldRegisterCount >= 10, `Expected >=10 nRF24L01+ regs, got ${nrf.meta.registerCount}`);
+const nrfCfg = nrf.registers.find((r) => r.name === "CONFIG" && r.offset === "0x00");
+assert.ok(nrfCfg && nrfCfg.fields.some((f) => f.name === "PWR_UP" && f.lsb === 1), "nRF24L01+ CONFIG bitfields missing");
+const nrfDec = decodeRegisterHex(nrfCfg, "0x0E");
+assert.equal(nrfDec.PWR_UP, 1, "nRF24L01+ CONFIG 0x0E PWR_UP[1] must be 1");
+assert.equal(nrfDec.EN_CRC, 1, "nRF24L01+ CONFIG 0x0E EN_CRC[3] must be 1");
+
+// 12. Maxim Integrated DS3231 (20p, I2C TCXO RTC)
+console.log("\n=== [12/12] Maxim Integrated DS3231 (Precision I2C RTC) ===");
+const ds = await parsePdfFile("samples/maxim_ds3231.pdf");
+console.log("Maxim DS3231 meta:", ds.meta);
+const dsCtrl = ds.registers.find((r) => r.name === "CONTROL" && r.offset === "0x0e");
+assert.ok(dsCtrl && dsCtrl.fields.length === 8, `Expected DS3231 CONTROL 0x0e with 8 fields, got ${dsCtrl?.fields?.length}`);
+const dsDec = decodeRegisterHex(dsCtrl, "0x1C");
+assert.equal(dsDec.RS2, 1, "DS3231 CONTROL 0x1C RS2[4] must be 1");
+assert.equal(dsDec.INTCN, 1, "DS3231 CONTROL 0x1C INTCN[2] must be 1");
+
+console.log("\nALL 10-VENDOR, 12-CHIP REAL DATASHEET & BITFIELD CALCULATOR TESTS PASSED!");

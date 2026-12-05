@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maxim Integrated DS3231 Register Bitfield Calculator, Pinout &amp; KiCad Symbol — SiliconLens</title>
+  <meta name="description" content="Free offline-deterministic Maxim Integrated DS3231 datasheet tool: 13 registers (5 bitfield tables), 0 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 20-page official PDF." />
+  <meta name="keywords" content="DS3231 Control 0x0E register calculator, DS3231 Status 0x0F OSF EN32kHz bitfields, DS3231 C header" />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 42px 0 34px; border-bottom: 1px solid var(--line); }
+    .crumb { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-bottom: 10px; }
+    .crumb a { color: inherit; text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; font-weight: 400; margin: 0 0 12px; }
+    .lead { color: var(--ink-dim); font-size: 16px; max-width: 760px; margin: 0 0 22px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .stat { background: var(--paper); padding: 13px 16px; }
+    .stat-v { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .stat-k { font-size: 12px; color: var(--ink-dim); }
+
+    section.band { padding: 38px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 18px; font-size: 14.5px; }
+
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-sel { background: #191d21; color: #e6eaee; border: 1px solid #303740; font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 2px; max-width: 100%; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 145px; border-radius: 2px; }
+    .calc-dec button, .btn-mini { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-mini.ghost { background: transparent; color: #c7d0d9; border: 1px solid #39424d; font-weight: 500; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; word-break: break-word; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; padding: 8px 14px 0; }
+    pre.demo-code { margin: 0; padding: 14px 16px 18px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; }
+
+    .filter-input { width: 100%; max-width: 340px; padding: 8px 11px; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 13px; border-radius: 3px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid #ece6da; vertical-align: top; }
+    th { background: var(--paper-2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-dim); }
+    .mono { font-family: var(--mono); }
+    .strong { font-weight: 700; }
+    .dim { color: var(--ink-dim); font-size: 12px; }
+
+    .cta-box { background: var(--paper-2); border: 1px solid var(--gold); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cta-box h3 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin: 0 0 6px; }
+    .cta-box p { margin: 0; color: var(--ink-dim); font-size: 14px; max-width: 600px; }
+    .btn { display: inline-block; padding: 11px 18px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .chip-link { display: block; border: 1px solid var(--line); background: #fff; padding: 14px; text-decoration: none; color: inherit; }
+    .chip-link:hover { border-color: var(--gold); }
+    .chip-link-title { font-family: var(--mono); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .chip-link-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 24px 0 38px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="../index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        <a href="#calculator">Bitfield Calculator</a>
+        <a href="#exports">C / SVD / KiCad Exports</a>
+        
+        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / DS3231</div>
+        <h1>Maxim Integrated DS3231 — Register Bitfield Calculator &amp; KiCad / SVD Preview</h1>
+        <p class="lead">Extremely Accurate I2C RTC with Integrated TCXO (Control 0x0E &amp; Status 0x0F Bitfield Calculator). Parsed locally from the official 20-page datasheet PDF (maxim_ds3231.pdf) in 144 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <div class="stats">
+          <div class="stat"><div class="stat-v">20 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
+          <div class="stat"><div class="stat-v">13</div><div class="stat-k">Registers (5 bitfield tables)</div></div>
+          <div class="stat"><div class="stat-v">0</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">20</div><div class="stat-k">Electrical limits indexed</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="band">
+      <div class="wrap">
+        <h2>Interactive DS3231 Bitfield Calculator</h2>
+        <p class="sec-sub">Paste a raw hex reading from your logic analyzer or JTAG debugger to decode every bitfield, or edit field values to generate exact hex, grouped binary, and a ready-to-paste C expression.</p>
+        <div class="calc-panel">
+          <div class="calc-top">
+            <select id="regSelect" class="calc-sel" aria-label="Select register"></select>
+            <div class="calc-dec">
+              <input id="hexInput" type="text" placeholder="0x0000" aria-label="Hex value to decode" />
+              <button id="btnDecode" type="button">Decode Hex</button>
+            </div>
+          </div>
+          <div id="regDesc" class="dim" style="color:#9aa4af;margin-bottom:12px;"></div>
+          <div class="calc-fields" id="calcFields"></div>
+          <div class="calc-res">
+            <div class="calc-res-hex" id="outHex">0x0000</div>
+            <div class="calc-res-bin" id="outBin"></div>
+            <div class="calc-res-c" id="outC"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exports" class="band">
+      <div class="wrap">
+        <h2>Real Generated Outputs (DS3231)</h2>
+        <p class="sec-sub">Direct untouched output from SiliconLens v0.4 local exporters. Copy or download directly into your firmware or KiCad 7/8 schematic library.</p>
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs" id="expTabs">
+              <button class="dtab active" data-key="cheader" type="button">C Header (.h)</button><button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button>
+            </div>
+            <div class="demo-actions">
+              <button id="btnCopyExp" class="btn-mini ghost" type="button">Copy</button>
+              <button id="btnDlExp" class="btn-mini" type="button">Download</button>
+            </div>
+          </div>
+          <div class="demo-meta" id="expMeta"></div>
+          <pre class="demo-code" id="expCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    
+
+    <section id="registers" class="band">
+      <div class="wrap">
+        <h2>DS3231 Register Map Preview (13 of 13)</h2>
+        <p class="sec-sub">Extracted register addresses, bit widths, reset defaults, and bitfield slices with source datasheet page citations.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Offset</th><th>Register</th><th>Width</th><th>Reset</th><th>Bitfields / Summary</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">0x10</td>
+      <td class="mono strong">AGING_OFFSET</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">SIGN[7], DATA[6], DATA[5], DATA[4], DATA[3]</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x11</td>
+      <td class="mono strong">MSB_OF_TEMP</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">SIGN[7], DATA[6], DATA[5], DATA[4], DATA[3]</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x0e</td>
+      <td class="mono strong">CONTROL</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">EOSC[7], BBSQW[6], CONV[5], RS2[4], RS1[3]</td>
+      <td class="mono">p.13</td>
+    </tr>
+<tr>
+      <td class="mono">0x0f</td>
+      <td class="mono strong">CONTROL_STATUS</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">OSF[7], EN32KHZ[3], BSY[2], A2F[1], A1F[0]</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x12</td>
+      <td class="mono strong">LSB_OF_TEMP</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">DATA[7], DATA[6]</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x07</td>
+      <td class="mono strong">A1M1</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">10 Seconds Seconds Alarm 1 Seconds 00–59</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x08</td>
+      <td class="mono strong">A1M2</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">10 Minutes Minutes Alarm 1 Minutes 00–59</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x09</td>
+      <td class="mono strong">A1M3</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">12/24 10 Hour Hour Alarm 1 Hours</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x0a</td>
+      <td class="mono strong">A1M4</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">DY/DT 10 Date</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x0b</td>
+      <td class="mono strong">A2M2</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">10 Minutes Minutes Alarm 2 Minutes 00–59</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x0c</td>
+      <td class="mono strong">A2M3</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">12/24 10 Hour Hour Alarm 2 Hours</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x0d</td>
+      <td class="mono strong">A2M4</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">DY/DT 10 Date</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x0f</td>
+      <td class="mono strong">STATUS</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">Status Register</td>
+      <td class="mono">p.14</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+          </div>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <div class="chip-grid"><a class="chip-link" href="./adi-adxl345.html">
+      <div class="chip-link-title">Analog Devices ADXL345</div>
+      <div class="chip-link-meta">30 regs · 1 pins · 36p PDF</div>
+    </a>
+<a class="chip-link" href="./bosch-bme280.html">
+      <div class="chip-link-title">Bosch Sensortec BME280</div>
+      <div class="chip-link-meta">13 regs · 8 pins · 60p PDF</div>
+    </a>
+<a class="chip-link" href="./esp32-c3.html">
+      <div class="chip-link-title">Espressif ESP32-C3</div>
+      <div class="chip-link-meta">0 regs · 46 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./invensense-mpu6050.html">
+      <div class="chip-link-title">TDK / InvenSense MPU-6050</div>
+      <div class="chip-link-meta">78 regs · 0 pins · 47p PDF</div>
+    </a>
+<a class="chip-link" href="./microchip-mcp23017.html">
+      <div class="chip-link-title">Microchip MCP23017</div>
+      <div class="chip-link-meta">21 regs · 28 pins · 42p PDF</div>
+    </a>
+<a class="chip-link" href="./nordic-nrf24l01p.html">
+      <div class="chip-link-title">Nordic Semiconductor nRF24L01+</div>
+      <div class="chip-link-meta">14 regs · 10 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./nxp-pca9685.html">
+      <div class="chip-link-title">NXP PCA9685</div>
+      <div class="chip-link-meta">75 regs · 27 pins · 52p PDF</div>
+    </a>
+<a class="chip-link" href="./rp2040.html">
+      <div class="chip-link-title">Raspberry Pi RP2040</div>
+      <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ads1115.html">
+      <div class="chip-link-title">Texas Instruments ADS1115</div>
+      <div class="chip-link-meta">4 regs · 2 pins · 57p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina219.html">
+      <div class="chip-link-title">Texas Instruments INA219</div>
+      <div class="chip-link-meta">6 regs · 7 pins · 38p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina226.html">
+      <div class="chip-link-title">Texas Instruments INA226</div>
+      <div class="chip-link-meta">10 regs · 10 pins · 41p PDF</div>
+    </a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>Generated locally by SiliconLens v0.4 · Zero cloud upload</span>
+      <span><a href="../index.html" style="color:inherit;">Back to SiliconLens Home</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const CALC_REGS = [{"name":"CONTROL","peripheral":"","offset":"0x0e","bitWidth":8,"reset":"","page":13,"description":"Control Register","fields":[{"name":"EOSC","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"EOSC [bit 7]"},{"name":"BBSQW","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"BBSQW [bit 6]"},{"name":"CONV","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"CONV [bit 5]"},{"name":"RS2","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"RS2 [bit 4]"},{"name":"RS1","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"RS1 [bit 3]"},{"name":"INTCN","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"INTCN [bit 2]"},{"name":"A2IE","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"A2IE [bit 1]"},{"name":"A1IE","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"A1IE [bit 0]"}]},{"name":"AGING_OFFSET","peripheral":"","offset":"0x10","bitWidth":8,"reset":"","page":11,"description":"Aging Offset Register","fields":[{"name":"SIGN","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"SIGN [bit 7]"},{"name":"DATA","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"DATA [bit 6]"},{"name":"DATA","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"DATA [bit 5]"},{"name":"DATA","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"DATA [bit 4]"},{"name":"DATA","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"DATA [bit 3]"},{"name":"DATA","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"DATA [bit 2]"},{"name":"DATA","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"DATA [bit 1]"},{"name":"DATA","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"DATA [bit 0]"}]},{"name":"MSB_OF_TEMP","peripheral":"","offset":"0x11","bitWidth":8,"reset":"","page":11,"description":"MSB of Temp Register","fields":[{"name":"SIGN","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"SIGN [bit 7]"},{"name":"DATA","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"DATA [bit 6]"},{"name":"DATA","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"DATA [bit 5]"},{"name":"DATA","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"DATA [bit 4]"},{"name":"DATA","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"DATA [bit 3]"},{"name":"DATA","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"DATA [bit 2]"},{"name":"DATA","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"DATA [bit 1]"},{"name":"DATA","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"DATA [bit 0]"}]},{"name":"CONTROL_STATUS","peripheral":"","offset":"0x0f","bitWidth":8,"reset":"","page":11,"description":"Control/Status Register","fields":[{"name":"OSF","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"OSF [bit 7]"},{"name":"EN32KHZ","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"EN32kHz [bit 3]"},{"name":"BSY","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"BSY [bit 2]"},{"name":"A2F","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"A2F [bit 1]"},{"name":"A1F","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"A1F [bit 0]"}]},{"name":"LSB_OF_TEMP","peripheral":"","offset":"0x12","bitWidth":8,"reset":"","page":11,"description":"LSB of Temp Register","fields":[{"name":"DATA","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"DATA [bit 7]"},{"name":"DATA","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"DATA [bit 6]"}]}];
+    const DEFAULT_HEX = "0x1C";
+    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"maxim-ds3231_regs.h","meta":"Maxim Integrated DS3231 · 13 of 13 registers shown","code":"/* Auto-generated by SiliconLens v0.2 (100% local, zero-upload) */\n/* Source: DS3231 Extremely Accurate I C-Integrated (20 pages) */\n#ifndef DS3231_EXTREMELY_ACCURATE_I_C_IN_REGS_H\n#define DS3231_EXTREMELY_ACCURATE_I_C_IN_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* AGING_OFFSET (8-bit) - Aging Offset Register [Datasheet p.11] */\n#define AGING_OFFSET_OFFSET    (0x10u)\n#define AGING_OFFSET_SIGN_POS   (7u)\n#define AGING_OFFSET_SIGN_MASK  (0x1u)\n#define AGING_OFFSET_SIGN_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define AGING_OFFSET_SIGN(v)    SL_FIELD_PREP(AGING_OFFSET_SIGN_MASK, AGING_OFFSET_SIGN_POS, (v))\n#define AGING_OFFSET_DATA_POS   (6u)\n#define AGING_OFFSET_DATA_MASK  (0x1u)\n#define AGING_OFFSET_DATA_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define AGING_OFFSET_DATA(v)    SL_FIELD_PREP(AGING_OFFSET_DATA_MASK, AGING_OFFSET_DATA_POS, (v))\n#define AGING_OFFSET_DATA_POS   (5u)\n#define AGING_OFFSET_DATA_MASK  (0x1u)\n#define AGING_OFFSET_DATA_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define AGING_OFFSET_DATA(v)    SL_FIELD_PREP(AGING_OFFSET_DATA_MASK, AGING_OFFSET_DATA_POS, (v))\n#define AGING_OFFSET_DATA_POS   (4u)\n#define AGING_OFFSET_DATA_MASK  (0x1u)\n#define AGING_OFFSET_DATA_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define AGING_OFFSET_DATA(v)    SL_FIELD_PREP(AGING_OFFSET_DATA_MASK, AGING_OFFSET_DATA_POS, (v))\n#define AGING_OFFSET_DATA_POS   (3u)\n#define AGING_OFFSET_DATA_MASK  (0x1u)\n#define AGING_OFFSET_DATA_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define AGING_OFFSET_DATA(v)    SL_FIELD_PREP(AGING_OFFSET_DATA_MASK, AGING_OFFSET_DATA_POS, (v))\n#define AGING_OFFSET_DATA_POS   (2u)\n#define AGING_OFFSET_DATA_MASK  (0x1u)\n#define AGING_OFFSET_DATA_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define AGING_OFFSET_DATA(v)    SL_FIELD_PREP(AGING_OFFSET_DATA_MASK, AGING_OFFSET_DATA_POS, (v))\n#define AGING_OFFSET_DATA_POS   (1u)\n#define AGING_OFFSET_DATA_MASK  (0x1u)\n#define AGING_OFFSET_DATA_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define AGING_OFFSET_DATA(v)    SL_FIELD_PREP(AGING_OFFSET_DATA_MASK, AGING_OFFSET_DATA_POS, (v))\n#define AGING_OFFSET_DATA_POS   (0u)\n#define AGING_OFFSET_DATA_MASK  (0x1u)\n#define AGING_OFFSET_DATA_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define AGING_OFFSET_DATA(v)    SL_FIELD_PREP(AGING_OFFSET_DATA_MASK, AGING_OFFSET_DATA_POS, (v))\n\n/* MSB_OF_TEMP (8-bit) - MSB of Temp Register [Datasheet p.11] */\n#define MSB_OF_TEMP_OFFSET    (0x11u)\n#define MSB_OF_TEMP_SIGN_POS   (7u)\n#define MSB_OF_TEMP_SIGN_MASK  (0x1u)\n#define MSB_OF_TEMP_SIGN_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define MSB_OF_TEMP_SIGN(v)    SL_FIELD_PREP(MSB_OF_TEMP_SIGN_MASK, MSB_OF_TEMP_SIGN_POS, (v))\n#define MSB_OF_TEMP_DATA_POS   (6u)\n#define MSB_OF_TEMP_DATA_MASK  (0x1u)\n#define MSB_OF_TEMP_DATA_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define MSB_OF_TEMP_DATA(v)    SL_FIELD_PREP(MSB_OF_TEMP_DATA_MASK, MSB_OF_TEMP_DATA_POS, (v))\n#define MSB_OF_TEMP_DATA_POS   (5u)\n#define MSB_OF_TEMP_DATA_MASK  (0x1u)\n#define MSB_OF_TEMP_DATA_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define MSB_OF_TEMP_DATA(v)    SL_FIELD_PREP(MSB_OF_TEMP_DATA_MASK, MSB_OF_TEMP_DATA_POS, (v))\n#define MSB_OF_TEMP_DATA_POS   (4u)\n#define MSB_OF_TEMP_DATA_MASK  (0x1u)\n#define MSB_OF_TEMP_DATA_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define MSB_OF_TEMP_DATA(v)    SL_FIELD_PREP(MSB_OF_TEMP_DATA_MASK, MSB_OF_TEMP_DATA_POS, (v))\n#define MSB_OF_TEMP_DATA_POS   (3u)\n#define MSB_OF_TEMP_DATA_MASK  (0x1u)\n#define MSB_OF_TEMP_DATA_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define MSB_OF_TEMP_DATA(v)    SL_FIELD_PREP(MSB_OF_TEMP_DATA_MASK, MSB_OF_TEMP_DATA_POS, (v))\n#define MSB_OF_TEMP_DATA_POS   (2u)\n#define MSB_OF_TEMP_DATA_MASK  (0x1u)\n#define MSB_OF_TEMP_DATA_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define MSB_OF_TEMP_DATA(v)    SL_FIELD_PREP(MSB_OF_TEMP_DATA_MASK, MSB_OF_TEMP_DATA_POS, (v))\n#define MSB_OF_TEMP_DATA_POS   (1u)\n#define MSB_OF_TEMP_DATA_MASK  (0x1u)\n#define MSB_OF_TEMP_DATA_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define MSB_OF_TEMP_DATA(v)    SL_FIELD_PREP(MSB_OF_TEMP_DATA_MASK, MSB_OF_TEMP_DATA_POS, (v))\n#define MSB_OF_TEMP_DATA_POS   (0u)\n#define MSB_OF_TEMP_DATA_MASK  (0x1u)\n#define MSB_OF_TEMP_DATA_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define MSB_OF_TEMP_DATA(v)    SL_FIELD_PREP(MSB_OF_TEMP_DATA_MASK, MSB_OF_TEMP_DATA_POS, (v))\n\n/* CONTROL (8-bit) - Control Register [Datasheet p.13] */\n#define CONTROL_OFFSET    (0x0eu)\n#define CONTROL_EOSC_POS   (7u)\n#define CONTROL_EOSC_MASK  (0x1u)\n#define CONTROL_EOSC_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define CONTROL_EOSC(v)    SL_FIELD_PREP(CONTROL_EOSC_MASK, CONTROL_EOSC_POS, (v))\n#define CONTROL_BBSQW_POS   (6u)\n#define CONTROL_BBSQW_MASK  (0x1u)\n#define CONTROL_BBSQW_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define CONTROL_BBSQW(v)    SL_FIELD_PREP(CONTROL_BBSQW_MASK, CONTROL_BBSQW_POS, (v))\n#define CONTROL_CONV_POS   (5u)\n#define CONTROL_CONV_MASK  (0x1u)\n#define CONTROL_CONV_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define CONTROL_CONV(v)    SL_FIELD_PREP(CONTROL_CONV_MASK, CONTROL_CONV_POS, (v))\n#define CONTROL_RS2_POS   (4u)\n#define CONTROL_RS2_MASK  (0x1u)\n#define CONTROL_RS2_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define CONTROL_RS2(v)    SL_FIELD_PREP(CONTROL_RS2_MASK, CONTROL_RS2_POS, (v))\n#define CONTROL_RS1_POS   (3u)\n#define CONTROL_RS1_MASK  (0x1u)\n#define CONTROL_RS1_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define CONTROL_RS1(v)    SL_FIELD_PREP(CONTROL_RS1_MASK, CONTROL_RS1_POS, (v))\n#define CONTROL_INTCN_POS   (2u)\n#define CONTROL_INTCN_MASK  (0x1u)\n#define CONTROL_INTCN_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define CONTROL_INTCN(v)    SL_FIELD_PREP(CONTROL_INTCN_MASK, CONTROL_INTCN_POS, (v))\n#define CONTROL_A2IE_POS   (1u)\n#define CONTROL_A2IE_MASK  (0x1u)\n#define CONTROL_A2IE_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define CONTROL_A2IE(v)    SL_FIELD_PREP(CONTROL_A2IE_MASK, CONTROL_A2IE_POS, (v))\n#define CONTROL_A1IE_POS   (0u)\n#define CONTROL_A1IE_MASK  (0x1u)\n#define CONTROL_A1IE_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define CONTROL_A1IE(v)    SL_FIELD_PREP(CONTROL_A1IE_MASK, CONTROL_A1IE_POS, (v))\n\n/* CONTROL_STATUS (8-bit) - Control/Status Register [Datasheet p.11] */\n#define CONTROL_STATUS_OFFSET    (0x0fu)\n#define CONTROL_STATUS_OSF_POS   (7u)\n#define CONTROL_STATUS_OSF_MASK  (0x1u)\n#define CONTROL_STATUS_OSF_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define CONTROL_STATUS_OSF(v)    SL_FIELD_PREP(CONTROL_STATUS_OSF_MASK, CONTROL_STATUS_OSF_POS, (v))\n#define CONTROL_STATUS_EN32KHZ_POS   (3u)\n#define CONTROL_STATUS_EN32KHZ_MASK  (0x1u)\n#define CONTROL_STATUS_EN32KHZ_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define CONTROL_STATUS_EN32KHZ(v)    SL_FIELD_PREP(CONTROL_STATUS_EN32KHZ_MASK, CONTROL_STATUS_EN32KHZ_POS, (v))\n#define CONTROL_STATUS_BSY_POS   (2u)\n#define CONTROL_STATUS_BSY_MASK  (0x1u)\n#define CONTROL_STATUS_BSY_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define CONTROL_STATUS_BSY(v)    SL_FIELD_PREP(CONTROL_STATUS_BSY_MASK, CONTROL_STATUS_BSY_POS, (v))\n#define CONTROL_STATUS_A2F_POS   (1u)\n#define CONTROL_STATUS_A2F_MASK  (0x1u)\n#define CONTROL_STATUS_A2F_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define CONTROL_STATUS_A2F(v)    SL_FIELD_PREP(CONTROL_STATUS_A2F_MASK, CONTROL_STATUS_A2F_POS, (v))\n#define CONTROL_STATUS_A1F_POS   (0u)\n#define CONTROL_STATUS_A1F_MASK  (0x1u)\n#define CONTROL_STATUS_A1F_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define CONTROL_STATUS_A1F(v)    SL_FIELD_PREP(CONTROL_STATUS_A1F_MASK, CONTROL_STATUS_A1F_POS, (v))\n\n/* LSB_OF_TEMP (8-bit) - LSB of Temp Register [Datasheet p.11] */\n#define LSB_OF_TEMP_OFFSET    (0x12u)\n#define LSB_OF_TEMP_DATA_POS   (7u)\n#define LSB_OF_TEMP_DATA_MASK  (0x1u)\n#define LSB_OF_TEMP_DATA_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define LSB_OF_TEMP_DATA(v)    SL_FIELD_PREP(LSB_OF_TEMP_DATA_MASK, LSB_OF_TEMP_DATA_POS, (v))\n#define LSB_OF_TEMP_DATA_POS   (6u)\n#define LSB_OF_TEMP_DATA_MASK  (0x1u)\n#define LSB_OF_TEMP_DATA_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define LSB_OF_TEMP_DATA(v)    SL_FIELD_PREP(LSB_OF_TEMP_DATA_MASK, LSB_OF_TEMP_DATA_POS, (v))\n\n/* A1M1 (32-bit) - 10 Seconds Seconds Alarm 1 Seconds 00–59 [Datasheet p.11] */\n#define A1M1_OFFSET    (0x07u)\n\n/* A1M2 (32-bit) - 10 Minutes Minutes Alarm 1 Minutes 00–59 [Datasheet p.11] */\n#define A1M2_OFFSET    (0x08u)\n\n/* A1M3 (32-bit) - 12/24 10 Hour Hour Alarm 1 Hours [Datasheet p.11] */\n#define A1M3_OFFSET    (0x09u)\n\n/* A1M4 (32-bit) - DY/DT 10 Date [Datasheet p.11] */\n#define A1M4_OFFSET    (0x0au)\n\n/* A2M2 (32-bit) - 10 Minutes Minutes Alarm 2 Minutes 00–59 [Datasheet p.11] */\n#define A2M2_OFFSET    (0x0bu)\n\n/* A2M3 (32-bit) - 12/24 10 Hour Hour Alarm 2 Hours [Datasheet p.11] */\n#define A2M3_OFFSET    (0x0cu)\n\n/* A2M4 (32-bit) - DY/DT 10 Date [Datasheet p.11] */\n#define A2M4_OFFSET    (0x0du)\n\n/* STATUS (32-bit) - Status Register [Datasheet p.14] */\n#define STATUS_OFFSET    (0x0fu)\n\n#endif /* DS3231_EXTREMELY_ACCURATE_I_C_IN_REGS_H */"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"maxim-ds3231.svd","meta":"Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<device schemaVersion=\"1.3\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>DS3231_EXTREMELY_ACCURATE_I_C_IN<\/name>\n  <version>0.4<\/version>\n  <description>Locally extracted from DS3231 Extremely Accurate I C-Integrated (20 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>8<\/width>\n  <size>8<\/size>\n  <resetValue>0x00000000<\/resetValue>\n  <resetMask>0xFFFFFFFF<\/resetMask>\n  <peripherals>\n    <peripheral>\n      <name>DS3231_EXTREMELY_ACCURATE_I_C_IN<\/name>\n      <description>DS3231_EXTREMELY_ACCURATE_I_C_IN register block<\/description>\n      <baseAddress>0x00000000<\/baseAddress>\n      <registers>\n        <register>\n          <name>AGING_OFFSET<\/name>\n          <description>Aging Offset Register (Datasheet p.11)<\/description>\n          <addressOffset>0x10<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>SIGN<\/name>\n              <description>SIGN [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA<\/name>\n              <description>DATA [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_2<\/name>\n              <description>DATA [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_3<\/name>\n              <description>DATA [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_4<\/name>\n              <description>DATA [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_5<\/name>\n              <description>DATA [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_6<\/name>\n              <description>DATA [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_7<\/name>\n              <description>DATA [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>MSB_OF_TEMP<\/name>\n          <description>MSB of Temp Register (Datasheet p.11)<\/description>\n          <addressOffset>0x11<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>SIGN<\/name>\n              <description>SIGN [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA<\/name>\n              <description>DATA [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_2<\/name>\n              <description>DATA [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_3<\/name>\n              <description>DATA [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_4<\/name>\n              <description>DATA [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_5<\/name>\n              <description>DATA [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_6<\/name>\n              <description>DATA [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_7<\/name>\n              <description>DATA [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>CONTROL<\/name>\n          <description>Control Register (Datasheet p.13)<\/description>\n          <addressOffset>0x0e<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>EOSC<\/name>\n              <description>EOSC [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>BBSQW<\/name>\n              <description>BBSQW [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>CONV<\/name>\n              <description>CONV [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RS2<\/name>\n              <description>RS2 [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RS1<\/name>\n              <description>RS1 [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>INTCN<\/name>\n              <description>INTCN [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>A2IE<\/name>\n              <description>A2IE [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>A1IE<\/name>\n              <description>A1IE [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>CONTROL_STATUS<\/name>\n          <description>Control/Status Register (Datasheet p.11)<\/description>\n          <addressOffset>0x0f<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>OSF<\/name>\n              <description>OSF [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>EN32KHZ<\/name>\n              <description>EN32kHz [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>BSY<\/name>\n              <description>BSY [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>A2F<\/name>\n              <description>A2F [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>A1F<\/name>\n              <description>A1F [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>LSB_OF_TEMP<\/name>\n          <description>LSB of Temp Register (Datasheet p.11)<\/description>\n          <addressOffset>0x12<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>DATA<\/name>\n              <description>DATA [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DATA_2<\/name>\n              <description>DATA [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>A1M1<\/name>\n          <description>10 Seconds Seconds Alarm 1 Seconds 00–59 (Datasheet p.11)<\/description>\n          <addressOffset>0x07<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>A1M2<\/name>\n          <description>10 Minutes Minutes Alarm 1 Minutes 00–59 (Datasheet p.11)<\/description>\n          <addressOffset>0x08<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>A1M3<\/name>\n          <description>12/24 10 Hour Hour Alarm 1 Hours (Datasheet p.11)<\/description>\n          <addressOffset>0x09<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>A1M4<\/name>\n          <description>DY/DT 10 Date (Datasheet p.11)<\/description>\n          <addressOffset>0x0a<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>A2M2<\/name>\n          <description>10 Minutes Minutes Alarm 2 Minutes 00–59 (Datasheet p.11)<\/description>\n          <addressOffset>0x0b<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>A2M3<\/name>\n          <description>12/24 10 Hour Hour Alarm 2 Hours (Datasheet p.11)<\/description>\n          <addressOffset>0x0c<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>A2M4<\/name>\n          <description>DY/DT 10 Date (Datasheet p.11)<\/description>\n          <addressOffset>0x0d<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>STATUS<\/name>\n          <description>Status Register (Datasheet p.14)<\/description>\n          <addressOffset>0x0f<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n      <\/registers>\n    <\/peripheral>\n  <\/peripherals>\n<\/device>\n"}};
+
+    function cIdent(s) {
+      return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
+    }
+
+    if (CALC_REGS.length) {
+      const sel = document.getElementById("regSelect");
+      const fieldsHost = document.getElementById("calcFields");
+      const hexIn = document.getElementById("hexInput");
+      const regDesc = document.getElementById("regDesc");
+      let activeReg = CALC_REGS[0];
+      let state = {};
+      let inputMap = {};
+
+      CALC_REGS.forEach((r, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const full = r.peripheral ? r.peripheral + "_" + r.name : r.name;
+        opt.textContent = full + " (" + r.offset + " · " + r.bitWidth + "-bit · p." + r.page + ")";
+        sel.appendChild(opt);
+      });
+
+      function renderCalcOutput() {
+        const width = activeReg.bitWidth || 32;
+        const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let acc = 0n;
+        const parts = [];
+        for (const f of activeReg.fields) {
+          const maxV = (1n << BigInt(f.width)) - 1n;
+          let v = 0n;
+          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          if (v < 0n) v = 0n;
+          if (v > maxV) v = maxV;
+          state[f.name] = Number(v);
+          if (inputMap[f.name]) inputMap[f.name].value = String(v);
+          acc |= (v & maxV) << BigInt(f.lsb);
+          if (v !== 0n) {
+            parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
+          }
+        }
+        const hexDigits = Math.ceil(width / 4);
+        const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
+        const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
+        const cType = width <= 8 ? "uint8_t" : width <= 16 ? "uint16_t" : "uint32_t";
+        document.getElementById("outHex").textContent = hex + "  (" + width + "-bit)";
+        document.getElementById("outBin").textContent = "BIN: " + bin;
+        document.getElementById("outC").textContent = parts.length
+          ? cType + " val = " + parts.join(" | ") + "; /* " + hex + " */"
+          : cType + " val = " + hex + "u;";
+      }
+
+      function decodeHexString(raw) {
+        const s = String(raw || "").trim().replace(/_/g, "");
+        if (!s) return;
+        let num = 0n;
+        try {
+          num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
+        } catch { return; }
+        for (const f of activeReg.fields) {
+          const mask = (1n << BigInt(f.width)) - 1n;
+          state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
+        }
+        renderCalcOutput();
+      }
+
+      function mountReg(idx, initialHex) {
+        activeReg = CALC_REGS[idx];
+        state = {};
+        inputMap = {};
+        fieldsHost.innerHTML = "";
+        regDesc.textContent = (activeReg.description ? activeReg.description + " · " : "") + "Datasheet p." + activeReg.page + (activeReg.reset ? " · Reset " + activeReg.reset : "");
+        for (const f of activeReg.fields) {
+          state[f.name] = 0;
+          const box = document.createElement("div");
+          box.className = "cf";
+          const maxV = Math.pow(2, f.width) - 1;
+          box.innerHTML = '<div class="cf-bits">[' + f.bits + '] · max ' + maxV + '</div><div class="cf-name">' + f.name + '</div>';
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = "0";
+          inp.max = String(maxV);
+          inp.value = "0";
+          inp.addEventListener("input", () => { state[f.name] = Number(inp.value) || 0; renderCalcOutput(); });
+          inputMap[f.name] = inp;
+          box.appendChild(inp);
+          fieldsHost.appendChild(box);
+        }
+        const seed = initialHex || activeReg.reset || "";
+        hexIn.value = seed;
+        if (seed && /^0x[0-9a-f]+$/i.test(seed)) decodeHexString(seed);
+        else renderCalcOutput();
+      }
+
+      sel.addEventListener("change", () => mountReg(Number(sel.value), ""));
+      document.getElementById("btnDecode").addEventListener("click", () => decodeHexString(hexIn.value));
+      mountReg(0, DEFAULT_HEX);
+    }
+
+    const expKeys = Object.keys(EXPORTS);
+    if (expKeys.length) {
+      let curKey = expKeys[0];
+      const codeEl = document.getElementById("expCode");
+      const metaEl = document.getElementById("expMeta");
+      function setExpTab(k) {
+        curKey = k;
+        document.querySelectorAll("#expTabs .dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+        codeEl.textContent = EXPORTS[k].code;
+        metaEl.textContent = EXPORTS[k].meta;
+      }
+      document.querySelectorAll("#expTabs .dtab").forEach((b) => b.addEventListener("click", () => setExpTab(b.dataset.key)));
+      document.getElementById("btnCopyExp").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(EXPORTS[curKey].code);
+          e.target.textContent = "Copied";
+          setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+        } catch {}
+      });
+      document.getElementById("btnDlExp").addEventListener("click", () => {
+        const item = EXPORTS[curKey];
+        const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      setExpTab(curKey);
+    }
+
+    const pinFilter = document.getElementById("pinFilter");
+    if (pinFilter) {
+      pinFilter.addEventListener("input", () => {
+        const q = pinFilter.value.trim().toLowerCase();
+        document.querySelectorAll("#pinTable tbody tr").forEach((tr) => {
+          tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nordic Semiconductor nRF24L01+ Register Bitfield Calculator, Pinout &amp; KiCad Symbol — SiliconLens</title>
+  <meta name="description" content="Free offline-deterministic Nordic Semiconductor nRF24L01+ datasheet tool: 14 registers (12 bitfield tables), 10 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 78-page official PDF." />
+  <meta name="keywords" content="nRF24L01+ CONFIG 0x00 calculator, nRF24L01+ RF_SETUP 0x06 bitfields, nRF24L01+ EN_AA, nRF24L01+ C header" />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 42px 0 34px; border-bottom: 1px solid var(--line); }
+    .crumb { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-bottom: 10px; }
+    .crumb a { color: inherit; text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; font-weight: 400; margin: 0 0 12px; }
+    .lead { color: var(--ink-dim); font-size: 16px; max-width: 760px; margin: 0 0 22px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .stat { background: var(--paper); padding: 13px 16px; }
+    .stat-v { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .stat-k { font-size: 12px; color: var(--ink-dim); }
+
+    section.band { padding: 38px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 18px; font-size: 14.5px; }
+
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-sel { background: #191d21; color: #e6eaee; border: 1px solid #303740; font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 2px; max-width: 100%; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 145px; border-radius: 2px; }
+    .calc-dec button, .btn-mini { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-mini.ghost { background: transparent; color: #c7d0d9; border: 1px solid #39424d; font-weight: 500; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; word-break: break-word; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; padding: 8px 14px 0; }
+    pre.demo-code { margin: 0; padding: 14px 16px 18px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; }
+
+    .filter-input { width: 100%; max-width: 340px; padding: 8px 11px; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 13px; border-radius: 3px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid #ece6da; vertical-align: top; }
+    th { background: var(--paper-2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-dim); }
+    .mono { font-family: var(--mono); }
+    .strong { font-weight: 700; }
+    .dim { color: var(--ink-dim); font-size: 12px; }
+
+    .cta-box { background: var(--paper-2); border: 1px solid var(--gold); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cta-box h3 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin: 0 0 6px; }
+    .cta-box p { margin: 0; color: var(--ink-dim); font-size: 14px; max-width: 600px; }
+    .btn { display: inline-block; padding: 11px 18px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .chip-link { display: block; border: 1px solid var(--line); background: #fff; padding: 14px; text-decoration: none; color: inherit; }
+    .chip-link:hover { border-color: var(--gold); }
+    .chip-link-title { font-family: var(--mono); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .chip-link-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 24px 0 38px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="../index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        <a href="#calculator">Bitfield Calculator</a>
+        <a href="#exports">C / SVD / KiCad Exports</a>
+        <a href="#pinout">Pinout Table</a>
+        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / nRF24L01+</div>
+        <h1>Nordic Semiconductor nRF24L01+ — Register Bitfield Calculator &amp; KiCad / SVD Preview</h1>
+        <p class="lead">2.4 GHz Ultra-Low-Power SPI RF Transceiver Register Bitfield Calculator &amp; Pinout (8-bit Registers). Parsed locally from the official 78-page datasheet PDF (nordic_nrf24l01p.pdf) in 185 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <div class="stats">
+          <div class="stat"><div class="stat-v">78 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
+          <div class="stat"><div class="stat-v">14</div><div class="stat-k">Registers (12 bitfield tables)</div></div>
+          <div class="stat"><div class="stat-v">10</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">23</div><div class="stat-k">Electrical limits indexed</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="band">
+      <div class="wrap">
+        <h2>Interactive nRF24L01+ Bitfield Calculator</h2>
+        <p class="sec-sub">Paste a raw hex reading from your logic analyzer or JTAG debugger to decode every bitfield, or edit field values to generate exact hex, grouped binary, and a ready-to-paste C expression.</p>
+        <div class="calc-panel">
+          <div class="calc-top">
+            <select id="regSelect" class="calc-sel" aria-label="Select register"></select>
+            <div class="calc-dec">
+              <input id="hexInput" type="text" placeholder="0x0000" aria-label="Hex value to decode" />
+              <button id="btnDecode" type="button">Decode Hex</button>
+            </div>
+          </div>
+          <div id="regDesc" class="dim" style="color:#9aa4af;margin-bottom:12px;"></div>
+          <div class="calc-fields" id="calcFields"></div>
+          <div class="calc-res">
+            <div class="calc-res-hex" id="outHex">0x0000</div>
+            <div class="calc-res-bin" id="outBin"></div>
+            <div class="calc-res-c" id="outC"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exports" class="band">
+      <div class="wrap">
+        <h2>Real Generated Outputs (nRF24L01+)</h2>
+        <p class="sec-sub">Direct untouched output from SiliconLens v0.4 local exporters. Copy or download directly into your firmware or KiCad 7/8 schematic library.</p>
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs" id="expTabs">
+              <button class="dtab active" data-key="cheader" type="button">C Header (.h)</button><button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button><button class="dtab" data-key="kicad" type="button">KiCad 7/8 (.kicad_sym)</button><button class="dtab" data-key="csv" type="button">Pinout CSV (.csv)</button>
+            </div>
+            <div class="demo-actions">
+              <button id="btnCopyExp" class="btn-mini ghost" type="button">Copy</button>
+              <button id="btnDlExp" class="btn-mini" type="button">Download</button>
+            </div>
+          </div>
+          <div class="demo-meta" id="expMeta"></div>
+          <pre class="demo-code" id="expCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="pinout" class="band">
+      <div class="wrap">
+        <h2>nRF24L01+ Pinout &amp; Inferred KiCad Types (10 pins)</h2>
+        <p class="sec-sub">Filter by pin number, signal name, or peripheral function. Every row links back to its exact datasheet page.</p>
+        <input id="pinFilter" class="filter-input" type="search" placeholder="Filter pins (e.g. SDA, VDD, GPIO, SPI)..." />
+        <div class="tbl-wrap">
+          <table id="pinTable">
+            <thead><tr><th>Pin</th><th>Name</th><th>Vendor Type</th><th>KiCad Type</th><th>Function / Notes</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">3</td>
+      <td class="mono strong">GPIO3</td>
+      <td>GPIO</td>
+      <td class="mono">bidirectional</td>
+      <td>SCK · Digital Input · SPI Clock</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">7</td>
+      <td class="mono strong">VDD</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>Power Supply (+1.9V - +3.6V DC)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">8</td>
+      <td class="mono strong">VSS</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>Ground (0V)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">11</td>
+      <td class="mono strong">VDD_PA</td>
+      <td>Power Output</td>
+      <td class="mono">power_in</td>
+      <td>Power Supply Output (+1.8V) for the internal</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">14</td>
+      <td class="mono strong">VSS</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>Ground (0V)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">15</td>
+      <td class="mono strong">VDD</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>Power Supply (+1.9V - +3.6V DC)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">17</td>
+      <td class="mono strong">VSS</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>Ground (0V)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">18</td>
+      <td class="mono strong">VDD</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>Power Supply (+1.9V - +3.6V DC)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">20</td>
+      <td class="mono strong">VSS</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>Ground (0V)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">—</td>
+      <td class="mono strong">VDD</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>-0.3 3.6 V</td>
+      <td class="mono">p.12</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="registers" class="band">
+      <div class="wrap">
+        <h2>nRF24L01+ Register Map Preview (14 of 14)</h2>
+        <p class="sec-sub">Extracted register addresses, bit widths, reset defaults, and bitfield slices with source datasheet page citations.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Offset</th><th>Register</th><th>Width</th><th>Reset</th><th>Bitfields / Summary</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">0x1c</td>
+      <td class="mono strong">DYNPD</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">DPL_P5[5], DPL_P4[4], DPL_P3[3], DPL_P2[2], EN_DPL[2]</td>
+      <td class="mono">p.62</td>
+    </tr>
+<tr>
+      <td class="mono">0x00</td>
+      <td class="mono strong">CONFIG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">MASK_RX_DR[6], MASK_TX_DS[5], MASK_MAX_RT[4], EN_CRC[3], CRCO[2]</td>
+      <td class="mono">p.57</td>
+    </tr>
+<tr>
+      <td class="mono">0x01</td>
+      <td class="mono strong">EN_AA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">ENAA_P5[5], ENAA_P4[4], ENAA_P3[3], ENAA_P2[2], ENAA_P1[1]</td>
+      <td class="mono">p.57</td>
+    </tr>
+<tr>
+      <td class="mono">0x02</td>
+      <td class="mono strong">EN_RXADDR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">ERX_P5[5], ERX_P4[4], ERX_P3[3], ERX_P2[2], ERX_P1[1]</td>
+      <td class="mono">p.57</td>
+    </tr>
+<tr>
+      <td class="mono">0x10</td>
+      <td class="mono strong">TX_ADDR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">RX_PW_P0[5:0], RX_PW_P1[5:0], RX_PW_P2[5:0], RX_PW_P3[5:0], RX_PW_P4[5:0]</td>
+      <td class="mono">p.60</td>
+    </tr>
+<tr>
+      <td class="mono">0x06</td>
+      <td class="mono strong">RF_SETUP</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">CONT_WAVE[7], RF_DR_LOW[5], PLL_LOCK[4], RF_DR_HIGH[3], RF_PWR[2:1]</td>
+      <td class="mono">p.58</td>
+    </tr>
+<tr>
+      <td class="mono">0x07</td>
+      <td class="mono strong">STATUS</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">RX_DR[6], TX_DS[5], MAX_RT[4], RX_P_NO[3:1], TX_FULL[0]</td>
+      <td class="mono">p.59</td>
+    </tr>
+<tr>
+      <td class="mono">0x17</td>
+      <td class="mono strong">FIFO_STATUS</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">TX_REUSE[6], TX_FULL[5], TX_EMPTY[4], RX_FULL[1], RX_EMPTY[0]</td>
+      <td class="mono">p.61</td>
+    </tr>
+<tr>
+      <td class="mono">0x08</td>
+      <td class="mono strong">OBSERVE_TX</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">PLOS_CNT[7:4], ARC_CNT[3:0], RPD[0]</td>
+      <td class="mono">p.59</td>
+    </tr>
+<tr>
+      <td class="mono">0x03</td>
+      <td class="mono strong">SETUP_AW</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">AW[1:0]</td>
+      <td class="mono">p.58</td>
+    </tr>
+<tr>
+      <td class="mono">0x04</td>
+      <td class="mono strong">SETUP_RETR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">ARC[3:0]</td>
+      <td class="mono">p.58</td>
+    </tr>
+<tr>
+      <td class="mono">0x05</td>
+      <td class="mono strong">RF_CH</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">RF_CH[6:0]</td>
+      <td class="mono">p.58</td>
+    </tr>
+<tr>
+      <td class="mono">0x0a</td>
+      <td class="mono strong">RX_ADDR_P0</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">39:0 0xE7E7E R/W Receive address data pipe 0. 5 Bytes maximum</td>
+      <td class="mono">p.59</td>
+    </tr>
+<tr>
+      <td class="mono">0x0b</td>
+      <td class="mono strong">RX_ADDR_P1</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">39:0 0xC2C2C R/W Receive address data pipe 1. 5 Bytes maximum</td>
+      <td class="mono">p.60</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+          </div>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <div class="chip-grid"><a class="chip-link" href="./adi-adxl345.html">
+      <div class="chip-link-title">Analog Devices ADXL345</div>
+      <div class="chip-link-meta">30 regs · 1 pins · 36p PDF</div>
+    </a>
+<a class="chip-link" href="./bosch-bme280.html">
+      <div class="chip-link-title">Bosch Sensortec BME280</div>
+      <div class="chip-link-meta">13 regs · 8 pins · 60p PDF</div>
+    </a>
+<a class="chip-link" href="./esp32-c3.html">
+      <div class="chip-link-title">Espressif ESP32-C3</div>
+      <div class="chip-link-meta">0 regs · 46 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./invensense-mpu6050.html">
+      <div class="chip-link-title">TDK / InvenSense MPU-6050</div>
+      <div class="chip-link-meta">78 regs · 0 pins · 47p PDF</div>
+    </a>
+<a class="chip-link" href="./maxim-ds3231.html">
+      <div class="chip-link-title">Maxim Integrated DS3231</div>
+      <div class="chip-link-meta">13 regs · 0 pins · 20p PDF</div>
+    </a>
+<a class="chip-link" href="./microchip-mcp23017.html">
+      <div class="chip-link-title">Microchip MCP23017</div>
+      <div class="chip-link-meta">21 regs · 28 pins · 42p PDF</div>
+    </a>
+<a class="chip-link" href="./nxp-pca9685.html">
+      <div class="chip-link-title">NXP PCA9685</div>
+      <div class="chip-link-meta">75 regs · 27 pins · 52p PDF</div>
+    </a>
+<a class="chip-link" href="./rp2040.html">
+      <div class="chip-link-title">Raspberry Pi RP2040</div>
+      <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ads1115.html">
+      <div class="chip-link-title">Texas Instruments ADS1115</div>
+      <div class="chip-link-meta">4 regs · 2 pins · 57p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina219.html">
+      <div class="chip-link-title">Texas Instruments INA219</div>
+      <div class="chip-link-meta">6 regs · 7 pins · 38p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina226.html">
+      <div class="chip-link-title">Texas Instruments INA226</div>
+      <div class="chip-link-meta">10 regs · 10 pins · 41p PDF</div>
+    </a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>Generated locally by SiliconLens v0.4 · Zero cloud upload</span>
+      <span><a href="../index.html" style="color:inherit;">Back to SiliconLens Home</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const CALC_REGS = [{"name":"CONFIG","peripheral":"","offset":"0x00","bitWidth":8,"reset":"","page":57,"description":"Configuration Register","fields":[{"name":"MASK_RX_DR","bits":"6","lsb":6,"width":1,"reset":"0","access":"RW","description":"Mask interrupt caused by RX_DR"},{"name":"MASK_TX_DS","bits":"5","lsb":5,"width":1,"reset":"0","access":"RW","description":"Mask interrupt caused by TX_DS"},{"name":"MASK_MAX_RT","bits":"4","lsb":4,"width":1,"reset":"0","access":"RW","description":"Mask interrupt caused by MAX_RT"},{"name":"EN_CRC","bits":"3","lsb":3,"width":1,"reset":"1","access":"RW","description":"Enable CRC. Forced high if one of the bits in the"},{"name":"CRCO","bits":"2","lsb":2,"width":1,"reset":"0","access":"RW","description":"CRC encoding scheme"},{"name":"PWR_UP","bits":"1","lsb":1,"width":1,"reset":"0","access":"RW","description":"1: POWER UP, 0:POWER DOWN"},{"name":"PRIM_RX","bits":"0","lsb":0,"width":1,"reset":"0","access":"RW","description":"RX/TX control"}]},{"name":"DYNPD","peripheral":"","offset":"0x1c","bitWidth":8,"reset":"","page":62,"description":"Enable dynamic payload length","fields":[{"name":"DPL_P5","bits":"5","lsb":5,"width":1,"reset":"0","access":"RW","description":"Enable dynamic payload length data pipe 5."},{"name":"DPL_P4","bits":"4","lsb":4,"width":1,"reset":"0","access":"RW","description":"Enable dynamic payload length data pipe 4."},{"name":"DPL_P3","bits":"3","lsb":3,"width":1,"reset":"0","access":"RW","description":"Enable dynamic payload length data pipe 3."},{"name":"DPL_P2","bits":"2","lsb":2,"width":1,"reset":"0","access":"RW","description":"Enable dynamic payload length data pipe 2."},{"name":"EN_DPL","bits":"2","lsb":2,"width":1,"reset":"0","access":"RW","description":"Enables Dynamic Payload Length"},{"name":"DPL_P1","bits":"1","lsb":1,"width":1,"reset":"0","access":"RW","description":"Enable dynamic payload length data pipe 1."},{"name":"DPL_P0","bits":"0","lsb":0,"width":1,"reset":"0","access":"RW","description":"Enable dynamic payload length data pipe 0."},{"name":"EN_DYN_ACK","bits":"0","lsb":0,"width":1,"reset":"0","access":"RW","description":"Enables the W_TX_PAYLOAD_NOACK command"}]},{"name":"EN_AA","peripheral":"","offset":"0x01","bitWidth":8,"reset":"","page":57,"description":"Enable ‘Auto Acknowledgment’ Function Disable","fields":[{"name":"ENAA_P5","bits":"5","lsb":5,"width":1,"reset":"1","access":"RW","description":"Enable auto acknowledgement data pipe 5"},{"name":"ENAA_P4","bits":"4","lsb":4,"width":1,"reset":"1","access":"RW","description":"Enable auto acknowledgement data pipe 4"},{"name":"ENAA_P3","bits":"3","lsb":3,"width":1,"reset":"1","access":"RW","description":"Enable auto acknowledgement data pipe 3"},{"name":"ENAA_P2","bits":"2","lsb":2,"width":1,"reset":"1","access":"RW","description":"Enable auto acknowledgement data pipe 2"},{"name":"ENAA_P1","bits":"1","lsb":1,"width":1,"reset":"1","access":"RW","description":"Enable auto acknowledgement data pipe 1"},{"name":"ENAA_P0","bits":"0","lsb":0,"width":1,"reset":"1","access":"RW","description":"Enable auto acknowledgement data pipe 0"}]},{"name":"EN_RXADDR","peripheral":"","offset":"0x02","bitWidth":8,"reset":"","page":57,"description":"Enabled RX Addresses","fields":[{"name":"ERX_P5","bits":"5","lsb":5,"width":1,"reset":"0","access":"RW","description":"Enable data pipe 5."},{"name":"ERX_P4","bits":"4","lsb":4,"width":1,"reset":"0","access":"RW","description":"Enable data pipe 4."},{"name":"ERX_P3","bits":"3","lsb":3,"width":1,"reset":"0","access":"RW","description":"Enable data pipe 3."},{"name":"ERX_P2","bits":"2","lsb":2,"width":1,"reset":"0","access":"RW","description":"Enable data pipe 2."},{"name":"ERX_P1","bits":"1","lsb":1,"width":1,"reset":"1","access":"RW","description":"Enable data pipe 1."},{"name":"ERX_P0","bits":"0","lsb":0,"width":1,"reset":"1","access":"RW","description":"Enable data pipe 0."}]},{"name":"TX_ADDR","peripheral":"","offset":"0x10","bitWidth":8,"reset":"","page":60,"description":"39:0 0xE7E7E R/W Transmit address. Used for a PTX device only.","fields":[{"name":"RX_PW_P0","bits":"5:0","lsb":0,"width":6,"reset":"0","access":"RW","description":"Number of bytes in RX payload in data pipe 0 (1 to"},{"name":"RX_PW_P1","bits":"5:0","lsb":0,"width":6,"reset":"0","access":"RW","description":"Number of bytes in RX payload in data pipe 1 (1 to"},{"name":"RX_PW_P2","bits":"5:0","lsb":0,"width":6,"reset":"0","access":"RW","description":"Number of bytes in RX payload in data pipe 2 (1 to"},{"name":"RX_PW_P3","bits":"5:0","lsb":0,"width":6,"reset":"0","access":"RW","description":"Number of bytes in RX payload in data pipe 3 (1 to"},{"name":"RX_PW_P4","bits":"5:0","lsb":0,"width":6,"reset":"0","access":"RW","description":"Number of bytes in RX payload in data pipe 4 (1 to"},{"name":"RX_PW_P5","bits":"5:0","lsb":0,"width":6,"reset":"0","access":"RW","description":"Number of bytes in RX payload in data pipe 5 (1 to"}]},{"name":"RF_SETUP","peripheral":"","offset":"0x06","bitWidth":8,"reset":"","page":58,"description":"RF Setup Register","fields":[{"name":"CONT_WAVE","bits":"7","lsb":7,"width":1,"reset":"0","access":"RW","description":"Enables continuous carrier transmit when high."},{"name":"RF_DR_LOW","bits":"5","lsb":5,"width":1,"reset":"0","access":"RW","description":"Set RF Data Rate to 250kbps. See RF_DR_HIGH"},{"name":"PLL_LOCK","bits":"4","lsb":4,"width":1,"reset":"0","access":"RW","description":"Force PLL lock signal. Only used in test"},{"name":"RF_DR_HIGH","bits":"3","lsb":3,"width":1,"reset":"1","access":"RW","description":"Select between the high speed data rates. This bit"},{"name":"RF_PWR","bits":"2:1","lsb":1,"width":2,"reset":"11","access":"RW","description":"Set RF output power in TX mode"}]},{"name":"STATUS","peripheral":"","offset":"0x07","bitWidth":8,"reset":"","page":59,"description":"Status Register (In parallel to the SPI command","fields":[{"name":"RX_DR","bits":"6","lsb":6,"width":1,"reset":"0","access":"RW","description":"Data Ready RX FIFO interrupt. Asserted when"},{"name":"TX_DS","bits":"5","lsb":5,"width":1,"reset":"0","access":"RW","description":"Data Sent TX FIFO interrupt. Asserted when"},{"name":"MAX_RT","bits":"4","lsb":4,"width":1,"reset":"0","access":"RW","description":"Maximum number of TX retransmits interrupt"},{"name":"RX_P_NO","bits":"3:1","lsb":1,"width":3,"reset":"111","access":"R","description":"Data pipe number for the payload available for"},{"name":"TX_FULL","bits":"0","lsb":0,"width":1,"reset":"0","access":"R","description":"TX FIFO full flag."}]},{"name":"FIFO_STATUS","peripheral":"","offset":"0x17","bitWidth":8,"reset":"","page":61,"description":"FIFO Status Register","fields":[{"name":"TX_REUSE","bits":"6","lsb":6,"width":1,"reset":"0","access":"R","description":"Used for a PTX device"},{"name":"TX_FULL","bits":"5","lsb":5,"width":1,"reset":"0","access":"R","description":"TX FIFO full flag. 1: TX FIFO full. 0: Available loca-"},{"name":"TX_EMPTY","bits":"4","lsb":4,"width":1,"reset":"1","access":"R","description":"TX FIFO empty flag."},{"name":"RX_FULL","bits":"1","lsb":1,"width":1,"reset":"0","access":"R","description":"RX FIFO full flag."},{"name":"RX_EMPTY","bits":"0","lsb":0,"width":1,"reset":"1","access":"R","description":"RX FIFO empty flag."}]},{"name":"OBSERVE_TX","peripheral":"","offset":"0x08","bitWidth":8,"reset":"","page":59,"description":"Transmit observe register","fields":[{"name":"PLOS_CNT","bits":"7:4","lsb":4,"width":4,"reset":"0","access":"R","description":"Count lost packets. The counter is overflow pro-"},{"name":"ARC_CNT","bits":"3:0","lsb":0,"width":4,"reset":"0","access":"R","description":"Count retransmitted packets. The counter is reset"},{"name":"RPD","bits":"0","lsb":0,"width":1,"reset":"0","access":"R","description":"Received Power Detector. This register is called"}]}];
+    const DEFAULT_HEX = "0x0E";
+    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"nordic-nrf24l01p_regs.h","meta":"Nordic Semiconductor nRF24L01+ · 14 of 14 registers shown","code":"/* Auto-generated by SiliconLens v0.2 (100% local, zero-upload) */\n/* Source: nRF24L01+ (78 pages) */\n#ifndef NRF24L01_REGS_H\n#define NRF24L01_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* DYNPD (8-bit) - Enable dynamic payload length [Datasheet p.62] */\n#define DYNPD_OFFSET    (0x1cu)\n#define DYNPD_DPL_P5_POS   (5u)\n#define DYNPD_DPL_P5_MASK  (0x1u)\n#define DYNPD_DPL_P5_BITS  ((0x1u) << 5u) /* [5] RW 0 */\n#define DYNPD_DPL_P5(v)    SL_FIELD_PREP(DYNPD_DPL_P5_MASK, DYNPD_DPL_P5_POS, (v))\n#define DYNPD_DPL_P4_POS   (4u)\n#define DYNPD_DPL_P4_MASK  (0x1u)\n#define DYNPD_DPL_P4_BITS  ((0x1u) << 4u) /* [4] RW 0 */\n#define DYNPD_DPL_P4(v)    SL_FIELD_PREP(DYNPD_DPL_P4_MASK, DYNPD_DPL_P4_POS, (v))\n#define DYNPD_DPL_P3_POS   (3u)\n#define DYNPD_DPL_P3_MASK  (0x1u)\n#define DYNPD_DPL_P3_BITS  ((0x1u) << 3u) /* [3] RW 0 */\n#define DYNPD_DPL_P3(v)    SL_FIELD_PREP(DYNPD_DPL_P3_MASK, DYNPD_DPL_P3_POS, (v))\n#define DYNPD_DPL_P2_POS   (2u)\n#define DYNPD_DPL_P2_MASK  (0x1u)\n#define DYNPD_DPL_P2_BITS  ((0x1u) << 2u) /* [2] RW 0 */\n#define DYNPD_DPL_P2(v)    SL_FIELD_PREP(DYNPD_DPL_P2_MASK, DYNPD_DPL_P2_POS, (v))\n#define DYNPD_EN_DPL_POS   (2u)\n#define DYNPD_EN_DPL_MASK  (0x1u)\n#define DYNPD_EN_DPL_BITS  ((0x1u) << 2u) /* [2] RW 0 */\n#define DYNPD_EN_DPL(v)    SL_FIELD_PREP(DYNPD_EN_DPL_MASK, DYNPD_EN_DPL_POS, (v))\n#define DYNPD_DPL_P1_POS   (1u)\n#define DYNPD_DPL_P1_MASK  (0x1u)\n#define DYNPD_DPL_P1_BITS  ((0x1u) << 1u) /* [1] RW 0 */\n#define DYNPD_DPL_P1(v)    SL_FIELD_PREP(DYNPD_DPL_P1_MASK, DYNPD_DPL_P1_POS, (v))\n#define DYNPD_DPL_P0_POS   (0u)\n#define DYNPD_DPL_P0_MASK  (0x1u)\n#define DYNPD_DPL_P0_BITS  ((0x1u) << 0u) /* [0] RW 0 */\n#define DYNPD_DPL_P0(v)    SL_FIELD_PREP(DYNPD_DPL_P0_MASK, DYNPD_DPL_P0_POS, (v))\n#define DYNPD_EN_DYN_ACK_POS   (0u)\n#define DYNPD_EN_DYN_ACK_MASK  (0x1u)\n#define DYNPD_EN_DYN_ACK_BITS  ((0x1u) << 0u) /* [0] RW 0 */\n#define DYNPD_EN_DYN_ACK(v)    SL_FIELD_PREP(DYNPD_EN_DYN_ACK_MASK, DYNPD_EN_DYN_ACK_POS, (v))\n\n/* CONFIG (8-bit) - Configuration Register [Datasheet p.57] */\n#define CONFIG_OFFSET    (0x00u)\n#define CONFIG_MASK_RX_DR_POS   (6u)\n#define CONFIG_MASK_RX_DR_MASK  (0x1u)\n#define CONFIG_MASK_RX_DR_BITS  ((0x1u) << 6u) /* [6] RW 0 */\n#define CONFIG_MASK_RX_DR(v)    SL_FIELD_PREP(CONFIG_MASK_RX_DR_MASK, CONFIG_MASK_RX_DR_POS, (v))\n#define CONFIG_MASK_TX_DS_POS   (5u)\n#define CONFIG_MASK_TX_DS_MASK  (0x1u)\n#define CONFIG_MASK_TX_DS_BITS  ((0x1u) << 5u) /* [5] RW 0 */\n#define CONFIG_MASK_TX_DS(v)    SL_FIELD_PREP(CONFIG_MASK_TX_DS_MASK, CONFIG_MASK_TX_DS_POS, (v))\n#define CONFIG_MASK_MAX_RT_POS   (4u)\n#define CONFIG_MASK_MAX_RT_MASK  (0x1u)\n#define CONFIG_MASK_MAX_RT_BITS  ((0x1u) << 4u) /* [4] RW 0 */\n#define CONFIG_MASK_MAX_RT(v)    SL_FIELD_PREP(CONFIG_MASK_MAX_RT_MASK, CONFIG_MASK_MAX_RT_POS, (v))\n#define CONFIG_EN_CRC_POS   (3u)\n#define CONFIG_EN_CRC_MASK  (0x1u)\n#define CONFIG_EN_CRC_BITS  ((0x1u) << 3u) /* [3] RW 1 */\n#define CONFIG_EN_CRC(v)    SL_FIELD_PREP(CONFIG_EN_CRC_MASK, CONFIG_EN_CRC_POS, (v))\n#define CONFIG_CRCO_POS   (2u)\n#define CONFIG_CRCO_MASK  (0x1u)\n#define CONFIG_CRCO_BITS  ((0x1u) << 2u) /* [2] RW 0 */\n#define CONFIG_CRCO(v)    SL_FIELD_PREP(CONFIG_CRCO_MASK, CONFIG_CRCO_POS, (v))\n#define CONFIG_PWR_UP_POS   (1u)\n#define CONFIG_PWR_UP_MASK  (0x1u)\n#define CONFIG_PWR_UP_BITS  ((0x1u) << 1u) /* [1] RW 0 */\n#define CONFIG_PWR_UP(v)    SL_FIELD_PREP(CONFIG_PWR_UP_MASK, CONFIG_PWR_UP_POS, (v))\n#define CONFIG_PRIM_RX_POS   (0u)\n#define CONFIG_PRIM_RX_MASK  (0x1u)\n#define CONFIG_PRIM_RX_BITS  ((0x1u) << 0u) /* [0] RW 0 */\n#define CONFIG_PRIM_RX(v)    SL_FIELD_PREP(CONFIG_PRIM_RX_MASK, CONFIG_PRIM_RX_POS, (v))\n\n/* EN_AA (8-bit) - Enable ‘Auto Acknowledgment’ Function Disable [Datasheet p.57] */\n#define EN_AA_OFFSET    (0x01u)\n#define EN_AA_ENAA_P5_POS   (5u)\n#define EN_AA_ENAA_P5_MASK  (0x1u)\n#define EN_AA_ENAA_P5_BITS  ((0x1u) << 5u) /* [5] RW 1 */\n#define EN_AA_ENAA_P5(v)    SL_FIELD_PREP(EN_AA_ENAA_P5_MASK, EN_AA_ENAA_P5_POS, (v))\n#define EN_AA_ENAA_P4_POS   (4u)\n#define EN_AA_ENAA_P4_MASK  (0x1u)\n#define EN_AA_ENAA_P4_BITS  ((0x1u) << 4u) /* [4] RW 1 */\n#define EN_AA_ENAA_P4(v)    SL_FIELD_PREP(EN_AA_ENAA_P4_MASK, EN_AA_ENAA_P4_POS, (v))\n#define EN_AA_ENAA_P3_POS   (3u)\n#define EN_AA_ENAA_P3_MASK  (0x1u)\n#define EN_AA_ENAA_P3_BITS  ((0x1u) << 3u) /* [3] RW 1 */\n#define EN_AA_ENAA_P3(v)    SL_FIELD_PREP(EN_AA_ENAA_P3_MASK, EN_AA_ENAA_P3_POS, (v))\n#define EN_AA_ENAA_P2_POS   (2u)\n#define EN_AA_ENAA_P2_MASK  (0x1u)\n#define EN_AA_ENAA_P2_BITS  ((0x1u) << 2u) /* [2] RW 1 */\n#define EN_AA_ENAA_P2(v)    SL_FIELD_PREP(EN_AA_ENAA_P2_MASK, EN_AA_ENAA_P2_POS, (v))\n#define EN_AA_ENAA_P1_POS   (1u)\n#define EN_AA_ENAA_P1_MASK  (0x1u)\n#define EN_AA_ENAA_P1_BITS  ((0x1u) << 1u) /* [1] RW 1 */\n#define EN_AA_ENAA_P1(v)    SL_FIELD_PREP(EN_AA_ENAA_P1_MASK, EN_AA_ENAA_P1_POS, (v))\n#define EN_AA_ENAA_P0_POS   (0u)\n#define EN_AA_ENAA_P0_MASK  (0x1u)\n#define EN_AA_ENAA_P0_BITS  ((0x1u) << 0u) /* [0] RW 1 */\n#define EN_AA_ENAA_P0(v)    SL_FIELD_PREP(EN_AA_ENAA_P0_MASK, EN_AA_ENAA_P0_POS, (v))\n\n/* EN_RXADDR (8-bit) - Enabled RX Addresses [Datasheet p.57] */\n#define EN_RXADDR_OFFSET    (0x02u)\n#define EN_RXADDR_ERX_P5_POS   (5u)\n#define EN_RXADDR_ERX_P5_MASK  (0x1u)\n#define EN_RXADDR_ERX_P5_BITS  ((0x1u) << 5u) /* [5] RW 0 */\n#define EN_RXADDR_ERX_P5(v)    SL_FIELD_PREP(EN_RXADDR_ERX_P5_MASK, EN_RXADDR_ERX_P5_POS, (v))\n#define EN_RXADDR_ERX_P4_POS   (4u)\n#define EN_RXADDR_ERX_P4_MASK  (0x1u)\n#define EN_RXADDR_ERX_P4_BITS  ((0x1u) << 4u) /* [4] RW 0 */\n#define EN_RXADDR_ERX_P4(v)    SL_FIELD_PREP(EN_RXADDR_ERX_P4_MASK, EN_RXADDR_ERX_P4_POS, (v))\n#define EN_RXADDR_ERX_P3_POS   (3u)\n#define EN_RXADDR_ERX_P3_MASK  (0x1u)\n#define EN_RXADDR_ERX_P3_BITS  ((0x1u) << 3u) /* [3] RW 0 */\n#define EN_RXADDR_ERX_P3(v)    SL_FIELD_PREP(EN_RXADDR_ERX_P3_MASK, EN_RXADDR_ERX_P3_POS, (v))\n#define EN_RXADDR_ERX_P2_POS   (2u)\n#define EN_RXADDR_ERX_P2_MASK  (0x1u)\n#define EN_RXADDR_ERX_P2_BITS  ((0x1u) << 2u) /* [2] RW 0 */\n#define EN_RXADDR_ERX_P2(v)    SL_FIELD_PREP(EN_RXADDR_ERX_P2_MASK, EN_RXADDR_ERX_P2_POS, (v))\n#define EN_RXADDR_ERX_P1_POS   (1u)\n#define EN_RXADDR_ERX_P1_MASK  (0x1u)\n#define EN_RXADDR_ERX_P1_BITS  ((0x1u) << 1u) /* [1] RW 1 */\n#define EN_RXADDR_ERX_P1(v)    SL_FIELD_PREP(EN_RXADDR_ERX_P1_MASK, EN_RXADDR_ERX_P1_POS, (v))\n#define EN_RXADDR_ERX_P0_POS   (0u)\n#define EN_RXADDR_ERX_P0_MASK  (0x1u)\n#define EN_RXADDR_ERX_P0_BITS  ((0x1u) << 0u) /* [0] RW 1 */\n#define EN_RXADDR_ERX_P0(v)    SL_FIELD_PREP(EN_RXADDR_ERX_P0_MASK, EN_RXADDR_ERX_P0_POS, (v))\n\n/* TX_ADDR (8-bit) - 39:0 0xE7E7E R/W Transmit address. Used for a PTX device only. [Datasheet p.60] */\n#define TX_ADDR_OFFSET    (0x10u)\n#define TX_ADDR_RX_PW_P0_POS   (0u)\n#define TX_ADDR_RX_PW_P0_MASK  (0x3Fu)\n#define TX_ADDR_RX_PW_P0_BITS  ((0x3Fu) << 0u) /* [5:0] RW 0 */\n#define TX_ADDR_RX_PW_P0(v)    SL_FIELD_PREP(TX_ADDR_RX_PW_P0_MASK, TX_ADDR_RX_PW_P0_POS, (v))\n#define TX_ADDR_RX_PW_P1_POS   (0u)\n#define TX_ADDR_RX_PW_P1_MASK  (0x3Fu)\n#define TX_ADDR_RX_PW_P1_BITS  ((0x3Fu) << 0u) /* [5:0] RW 0 */\n#define TX_ADDR_RX_PW_P1(v)    SL_FIELD_PREP(TX_ADDR_RX_PW_P1_MASK, TX_ADDR_RX_PW_P1_POS, (v))\n#define TX_ADDR_RX_PW_P2_POS   (0u)\n#define TX_ADDR_RX_PW_P2_MASK  (0x3Fu)\n#define TX_ADDR_RX_PW_P2_BITS  ((0x3Fu) << 0u) /* [5:0] RW 0 */\n#define TX_ADDR_RX_PW_P2(v)    SL_FIELD_PREP(TX_ADDR_RX_PW_P2_MASK, TX_ADDR_RX_PW_P2_POS, (v))\n#define TX_ADDR_RX_PW_P3_POS   (0u)\n#define TX_ADDR_RX_PW_P3_MASK  (0x3Fu)\n#define TX_ADDR_RX_PW_P3_BITS  ((0x3Fu) << 0u) /* [5:0] RW 0 */\n#define TX_ADDR_RX_PW_P3(v)    SL_FIELD_PREP(TX_ADDR_RX_PW_P3_MASK, TX_ADDR_RX_PW_P3_POS, (v))\n#define TX_ADDR_RX_PW_P4_POS   (0u)\n#define TX_ADDR_RX_PW_P4_MASK  (0x3Fu)\n#define TX_ADDR_RX_PW_P4_BITS  ((0x3Fu) << 0u) /* [5:0] RW 0 */\n#define TX_ADDR_RX_PW_P4(v)    SL_FIELD_PREP(TX_ADDR_RX_PW_P4_MASK, TX_ADDR_RX_PW_P4_POS, (v))\n#define TX_ADDR_RX_PW_P5_POS   (0u)\n#define TX_ADDR_RX_PW_P5_MASK  (0x3Fu)\n#define TX_ADDR_RX_PW_P5_BITS  ((0x3Fu) << 0u) /* [5:0] RW 0 */\n#define TX_ADDR_RX_PW_P5(v)    SL_FIELD_PREP(TX_ADDR_RX_PW_P5_MASK, TX_ADDR_RX_PW_P5_POS, (v))\n\n/* RF_SETUP (8-bit) - RF Setup Register [Datasheet p.58] */\n#define RF_SETUP_OFFSET    (0x06u)\n#define RF_SETUP_CONT_WAVE_POS   (7u)\n#define RF_SETUP_CONT_WAVE_MASK  (0x1u)\n#define RF_SETUP_CONT_WAVE_BITS  ((0x1u) << 7u) /* [7] RW 0 */\n#define RF_SETUP_CONT_WAVE(v)    SL_FIELD_PREP(RF_SETUP_CONT_WAVE_MASK, RF_SETUP_CONT_WAVE_POS, (v))\n#define RF_SETUP_RF_DR_LOW_POS   (5u)\n#define RF_SETUP_RF_DR_LOW_MASK  (0x1u)\n#define RF_SETUP_RF_DR_LOW_BITS  ((0x1u) << 5u) /* [5] RW 0 */\n#define RF_SETUP_RF_DR_LOW(v)    SL_FIELD_PREP(RF_SETUP_RF_DR_LOW_MASK, RF_SETUP_RF_DR_LOW_POS, (v))\n#define RF_SETUP_PLL_LOCK_POS   (4u)\n#define RF_SETUP_PLL_LOCK_MASK  (0x1u)\n#define RF_SETUP_PLL_LOCK_BITS  ((0x1u) << 4u) /* [4] RW 0 */\n#define RF_SETUP_PLL_LOCK(v)    SL_FIELD_PREP(RF_SETUP_PLL_LOCK_MASK, RF_SETUP_PLL_LOCK_POS, (v))\n#define RF_SETUP_RF_DR_HIGH_POS   (3u)\n#define RF_SETUP_RF_DR_HIGH_MASK  (0x1u)\n#define RF_SETUP_RF_DR_HIGH_BITS  ((0x1u) << 3u) /* [3] RW 1 */\n#define RF_SETUP_RF_DR_HIGH(v)    SL_FIELD_PREP(RF_SETUP_RF_DR_HIGH_MASK, RF_SETUP_RF_DR_HIGH_POS, (v))\n#define RF_SETUP_RF_PWR_POS   (1u)\n#define RF_SETUP_RF_PWR_MASK  (0x3u)\n#define RF_SETUP_RF_PWR_BITS  ((0x3u) << 1u) /* [2:1] RW 11 */\n#define RF_SETUP_RF_PWR(v)    SL_FIELD_PREP(RF_SETUP_RF_PWR_MASK, RF_SETUP_RF_PWR_POS, (v))\n\n/* STATUS (8-bit) - Status Register (In parallel to the SPI command [Datasheet p.59] */\n#define STATUS_OFFSET    (0x07u)\n#define STATUS_RX_DR_POS   (6u)\n#define STATUS_RX_DR_MASK  (0x1u)\n#define STATUS_RX_DR_BITS  ((0x1u) << 6u) /* [6] RW 0 */\n#define STATUS_RX_DR(v)    SL_FIELD_PREP(STATUS_RX_DR_MASK, STATUS_RX_DR_POS, (v))\n#define STATUS_TX_DS_POS   (5u)\n#define STATUS_TX_DS_MASK  (0x1u)\n#define STATUS_TX_DS_BITS  ((0x1u) << 5u) /* [5] RW 0 */\n#define STATUS_TX_DS(v)    SL_FIELD_PREP(STATUS_TX_DS_MASK, STATUS_TX_DS_POS, (v))\n#define STATUS_MAX_RT_POS   (4u)\n#define STATUS_MAX_RT_MASK  (0x1u)\n#define STATUS_MAX_RT_BITS  ((0x1u) << 4u) /* [4] RW 0 */\n#define STATUS_MAX_RT(v)    SL_FIELD_PREP(STATUS_MAX_RT_MASK, STATUS_MAX_RT_POS, (v))\n#define STATUS_RX_P_NO_POS   (1u)\n#define STATUS_RX_P_NO_MASK  (0x7u)\n#define STATUS_RX_P_NO_BITS  ((0x7u) << 1u) /* [3:1] R 111 */\n#define STATUS_RX_P_NO(v)    SL_FIELD_PREP(STATUS_RX_P_NO_MASK, STATUS_RX_P_NO_POS, (v))\n#define STATUS_TX_FULL_POS   (0u)\n#define STATUS_TX_FULL_MASK  (0x1u)\n#define STATUS_TX_FULL_BITS  ((0x1u) << 0u) /* [0] R 0 */\n#define STATUS_TX_FULL(v)    SL_FIELD_PREP(STATUS_TX_FULL_MASK, STATUS_TX_FULL_POS, (v))\n\n/* FIFO_STATUS (8-bit) - FIFO Status Register [Datasheet p.61] */\n#define FIFO_STATUS_OFFSET    (0x17u)\n#define FIFO_STATUS_TX_REUSE_POS   (6u)\n#define FIFO_STATUS_TX_REUSE_MASK  (0x1u)\n#define FIFO_STATUS_TX_REUSE_BITS  ((0x1u) << 6u) /* [6] R 0 */\n#define FIFO_STATUS_TX_REUSE(v)    SL_FIELD_PREP(FIFO_STATUS_TX_REUSE_MASK, FIFO_STATUS_TX_REUSE_POS, (v))\n#define FIFO_STATUS_TX_FULL_POS   (5u)\n#define FIFO_STATUS_TX_FULL_MASK  (0x1u)\n#define FIFO_STATUS_TX_FULL_BITS  ((0x1u) << 5u) /* [5] R 0 */\n#define FIFO_STATUS_TX_FULL(v)    SL_FIELD_PREP(FIFO_STATUS_TX_FULL_MASK, FIFO_STATUS_TX_FULL_POS, (v))\n#define FIFO_STATUS_TX_EMPTY_POS   (4u)\n#define FIFO_STATUS_TX_EMPTY_MASK  (0x1u)\n#define FIFO_STATUS_TX_EMPTY_BITS  ((0x1u) << 4u) /* [4] R 1 */\n#define FIFO_STATUS_TX_EMPTY(v)    SL_FIELD_PREP(FIFO_STATUS_TX_EMPTY_MASK, FIFO_STATUS_TX_EMPTY_POS, (v))\n#define FIFO_STATUS_RX_FULL_POS   (1u)\n#define FIFO_STATUS_RX_FULL_MASK  (0x1u)\n#define FIFO_STATUS_RX_FULL_BITS  ((0x1u) << 1u) /* [1] R 0 */\n#define FIFO_STATUS_RX_FULL(v)    SL_FIELD_PREP(FIFO_STATUS_RX_FULL_MASK, FIFO_STATUS_RX_FULL_POS, (v))\n#define FIFO_STATUS_RX_EMPTY_POS   (0u)\n#define FIFO_STATUS_RX_EMPTY_MASK  (0x1u)\n#define FIFO_STATUS_RX_EMPTY_BITS  ((0x1u) << 0u) /* [0] R 1 */\n#define FIFO_STATUS_RX_EMPTY(v)    SL_FIELD_PREP(FIFO_STATUS_RX_EMPTY_MASK, FIFO_STATUS_RX_EMPTY_POS, (v))\n\n/* OBSERVE_TX (8-bit) - Transmit observe register [Datasheet p.59] */\n#define OBSERVE_TX_OFFSET    (0x08u)\n#define OBSERVE_TX_PLOS_CNT_POS   (4u)\n#define OBSERVE_TX_PLOS_CNT_MASK  (0xFu)\n#define OBSERVE_TX_PLOS_CNT_BITS  ((0xFu) << 4u) /* [7:4] R 0 */\n#define OBSERVE_TX_PLOS_CNT(v)    SL_FIELD_PREP(OBSERVE_TX_PLOS_CNT_MASK, OBSERVE_TX_PLOS_CNT_POS, (v))\n#define OBSERVE_TX_ARC_CNT_POS   (0u)\n#define OBSERVE_TX_ARC_CNT_MASK  (0xFu)\n#define OBSERVE_TX_ARC_CNT_BITS  ((0xFu) << 0u) /* [3:0] R 0 */\n#define OBSERVE_TX_ARC_CNT(v)    SL_FIELD_PREP(OBSERVE_TX_ARC_CNT_MASK, OBSERVE_TX_ARC_CNT_POS, (v))\n#define OBSERVE_TX_RPD_POS   (0u)\n#define OBSERVE_TX_RPD_MASK  (0x1u)\n#define OBSERVE_TX_RPD_BITS  ((0x1u) << 0u) /* [0] R 0 */\n#define OBSERVE_TX_RPD(v)    SL_FIELD_PREP(OBSERVE_TX_RPD_MASK, OBSERVE_TX_RPD_POS, (v))\n\n/* SETUP_AW (8-bit) - Setup of Address Widths [Datasheet p.58] */\n#define SETUP_AW_OFFSET    (0x03u)\n#define SETUP_AW_AW_POS   (0u)\n#define SETUP_AW_AW_MASK  (0x3u)\n#define SETUP_AW_AW_BITS  ((0x3u) << 0u) /* [1:0] RW 11 */\n#define SETUP_AW_AW(v)    SL_FIELD_PREP(SETUP_AW_AW_MASK, SETUP_AW_AW_POS, (v))\n\n/* SETUP_RETR (8-bit) - Setup of Automatic Retransmission [Datasheet p.58] */\n#define SETUP_RETR_OFFSET    (0x04u)\n#define SETUP_RETR_ARC_POS   (0u)\n#define SETUP_RETR_ARC_MASK  (0xFu)\n#define SETUP_RETR_ARC_BITS  ((0xFu) << 0u) /* [3:0] RW 0011 */\n#define SETUP_RETR_ARC(v)    SL_FIELD_PREP(SETUP_RETR_ARC_MASK, SETUP_RETR_ARC_POS, (v))\n\n/* RF_CH (8-bit) - RF Channel [Datasheet p.58] */\n#define RF_CH_OFFSET    (0x05u)\n#define RF_CH_RF_CH_POS   (0u)\n#define RF_CH_RF_CH_MASK  (0x7Fu)\n#define RF_CH_RF_CH_BITS  ((0x7Fu) << 0u) /* [6:0] RW 0000010 */\n#define RF_CH_RF_CH(v)    SL_FIELD_PREP(RF_CH_RF_CH_MASK, RF_CH_RF_CH_POS, (v))\n\n/* RX_ADDR_P0 (8-bit) - 39:0 0xE7E7E R/W Receive address data pipe 0. 5 Bytes maximum [Datasheet p.59] */\n#define RX_ADDR_P0_OFFSET    (0x0au)\n\n/* RX_ADDR_P1 (8-bit) - 39:0 0xC2C2C R/W Receive address data pipe 1. 5 Bytes max"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"nordic-nrf24l01p.svd","meta":"Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<device schemaVersion=\"1.3\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>NRF24L01<\/name>\n  <version>0.4<\/version>\n  <description>Locally extracted from nRF24L01+ (78 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>8<\/width>\n  <size>8<\/size>\n  <resetValue>0x00000000<\/resetValue>\n  <resetMask>0xFFFFFFFF<\/resetMask>\n  <peripherals>\n    <peripheral>\n      <name>NRF24L01<\/name>\n      <description>NRF24L01 register block<\/description>\n      <baseAddress>0x00000000<\/baseAddress>\n      <registers>\n        <register>\n          <name>DYNPD<\/name>\n          <description>Enable dynamic payload length (Datasheet p.62)<\/description>\n          <addressOffset>0x1c<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>DPL_P5<\/name>\n              <description>Enable dynamic payload length data pipe 5.<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DPL_P4<\/name>\n              <description>Enable dynamic payload length data pipe 4.<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DPL_P3<\/name>\n              <description>Enable dynamic payload length data pipe 3.<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DPL_P2<\/name>\n              <description>Enable dynamic payload length data pipe 2.<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>EN_DPL<\/name>\n              <description>Enables Dynamic Payload Length<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DPL_P1<\/name>\n              <description>Enable dynamic payload length data pipe 1.<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DPL_P0<\/name>\n              <description>Enable dynamic payload length data pipe 0.<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>EN_DYN_ACK<\/name>\n              <description>Enables the W_TX_PAYLOAD_NOACK command<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>CONFIG<\/name>\n          <description>Configuration Register (Datasheet p.57)<\/description>\n          <addressOffset>0x00<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>MASK_RX_DR<\/name>\n              <description>Mask interrupt caused by RX_DR<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MASK_TX_DS<\/name>\n              <description>Mask interrupt caused by TX_DS<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MASK_MAX_RT<\/name>\n              <description>Mask interrupt caused by MAX_RT<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>EN_CRC<\/name>\n              <description>Enable CRC. Forced high if one of the bits in the<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>CRCO<\/name>\n              <description>CRC encoding scheme<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PWR_UP<\/name>\n              <description>1: POWER UP, 0:POWER DOWN<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PRIM_RX<\/name>\n              <description>RX/TX control<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>EN_AA<\/name>\n          <description>Enable ‘Auto Acknowledgment’ Function Disable (Datasheet p.57)<\/description>\n          <addressOffset>0x01<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>ENAA_P5<\/name>\n              <description>Enable auto acknowledgement data pipe 5<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ENAA_P4<\/name>\n              <description>Enable auto acknowledgement data pipe 4<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ENAA_P3<\/name>\n              <description>Enable auto acknowledgement data pipe 3<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ENAA_P2<\/name>\n              <description>Enable auto acknowledgement data pipe 2<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ENAA_P1<\/name>\n              <description>Enable auto acknowledgement data pipe 1<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ENAA_P0<\/name>\n              <description>Enable auto acknowledgement data pipe 0<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>EN_RXADDR<\/name>\n          <description>Enabled RX Addresses (Datasheet p.57)<\/description>\n          <addressOffset>0x02<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>ERX_P5<\/name>\n              <description>Enable data pipe 5.<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ERX_P4<\/name>\n              <description>Enable data pipe 4.<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ERX_P3<\/name>\n              <description>Enable data pipe 3.<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ERX_P2<\/name>\n              <description>Enable data pipe 2.<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ERX_P1<\/name>\n              <description>Enable data pipe 1.<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ERX_P0<\/name>\n              <description>Enable data pipe 0.<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>TX_ADDR<\/name>\n          <description>39:0 0xE7E7E R/W Transmit address. Used for a PTX device only. (Datasheet p.60)<\/description>\n          <addressOffset>0x10<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>RX_PW_P0<\/name>\n              <description>Number of bytes in RX payload in data pipe 0 (1 to<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>6<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RX_PW_P1<\/name>\n              <description>Number of bytes in RX payload in data pipe 1 (1 to<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>6<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RX_PW_P2<\/name>\n              <description>Number of bytes in RX payload in data pipe 2 (1 to<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>6<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RX_PW_P3<\/name>\n              <description>Number of bytes in RX payload in data pipe 3 (1 to<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>6<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RX_PW_P4<\/name>\n              <description>Number of bytes in RX payload in data pipe 4 (1 to<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>6<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RX_PW_P5<\/name>\n              <description>Number of bytes in RX payload in data pipe 5 (1 to<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>6<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>RF_SETUP<\/name>\n          <description>RF Setup Register (Datasheet p.58)<\/description>\n          <addressOffset>0x06<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>CONT_WAVE<\/name>\n              <description>Enables continuous carrier transmit when high.<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RF_DR_LOW<\/name>\n              <description>Set RF Data Rate to 250kbps. See RF_DR_HIGH<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PLL_LOCK<\/name>\n              <description>Force PLL lock signal. Only used in test<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RF_DR_HIGH<\/name>\n              <description>Select between the high speed data rates. This bit<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RF_PWR<\/name>\n              <description>Set RF output power in TX mode<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>STATUS<\/name>\n          <description>Status Register (In parallel to the SPI command (Datasheet p.59)<\/description>\n          <addressOffset>0x07<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>RX_DR<\/name>\n              <description>Data Ready RX FIFO interrupt. Asserted when<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>TX_DS<\/name>\n              <description>Data Sent TX FIFO interrupt. Asserted when<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MAX_RT<\/name>\n              <description>Maximum number of TX"},"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"nordic-nrf24l01p.kicad_sym","meta":"10 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"NRF24L01\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -12.7 15.24 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"NRF24L01\" (at 12.7 15.24 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -15.24 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"nordic_nrf24l01p.pdf\" (at 0 -17.78 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (10 pins)\" (at 0 -20.32 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"NRF24L01_0_1\"\n      (rectangle (start -12.7 12.7) (end 12.7 -12.7)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"NRF24L01_1_1\"\n      (pin power_in line (at -15.24 10.16 0) (length 2.54)\n        (name \"VDD\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 7.62 0) (length 2.54)\n        (name \"VSS\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 5.08 0) (length 2.54)\n        (name \"VDD_PA\" (effects (font (size 1.27 1.27))))\n        (number \"11\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 2.54 0) (length 2.54)\n        (name \"VSS\" (effects (font (size 1.27 1.27))))\n        (number \"14\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 0 0) (length 2.54)\n        (name \"VDD\" (effects (font (size 1.27 1.27))))\n        (number \"15\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 -2.54 0) (length 2.54)\n        (name \"VSS\" (effects (font (size 1.27 1.27))))\n        (number \"17\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 -5.08 0) (length 2.54)\n        (name \"VDD\" (effects (font (size 1.27 1.27))))\n        (number \"18\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 -7.62 0) (length 2.54)\n        (name \"VSS\" (effects (font (size 1.27 1.27))))\n        (number \"20\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 -10.16 0) (length 2.54)\n        (name \"VDD\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 10.16 180) (length 2.54)\n        (name \"GPIO3\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"nordic-nrf24l01p_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n3,GPIO3,GPIO,bidirectional,SPI;I2C;CLK,SCK · Digital Input · SPI Clock,p.11\n7,VDD,Power,power_in,POWER,Power Supply (+1.9V - +3.6V DC),p.11\n8,VSS,Power,power_in,POWER,Ground (0V),p.11\n11,VDD_PA,Power Output,power_in,POWER,Power Supply Output (+1.8V) for the internal,p.11\n14,VSS,Power,power_in,POWER,Ground (0V),p.11\n15,VDD,Power,power_in,POWER,Power Supply (+1.9V - +3.6V DC),p.11\n17,VSS,Power,power_in,POWER,Ground (0V),p.11\n18,VDD,Power,power_in,POWER,Power Supply (+1.9V - +3.6V DC),p.11\n20,VSS,Power,power_in,POWER,Ground (0V),p.11\n,VDD,Power,power_in,POWER,-0.3 3.6 V,p.12"}};
+
+    function cIdent(s) {
+      return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
+    }
+
+    if (CALC_REGS.length) {
+      const sel = document.getElementById("regSelect");
+      const fieldsHost = document.getElementById("calcFields");
+      const hexIn = document.getElementById("hexInput");
+      const regDesc = document.getElementById("regDesc");
+      let activeReg = CALC_REGS[0];
+      let state = {};
+      let inputMap = {};
+
+      CALC_REGS.forEach((r, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const full = r.peripheral ? r.peripheral + "_" + r.name : r.name;
+        opt.textContent = full + " (" + r.offset + " · " + r.bitWidth + "-bit · p." + r.page + ")";
+        sel.appendChild(opt);
+      });
+
+      function renderCalcOutput() {
+        const width = activeReg.bitWidth || 32;
+        const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let acc = 0n;
+        const parts = [];
+        for (const f of activeReg.fields) {
+          const maxV = (1n << BigInt(f.width)) - 1n;
+          let v = 0n;
+          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          if (v < 0n) v = 0n;
+          if (v > maxV) v = maxV;
+          state[f.name] = Number(v);
+          if (inputMap[f.name]) inputMap[f.name].value = String(v);
+          acc |= (v & maxV) << BigInt(f.lsb);
+          if (v !== 0n) {
+            parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
+          }
+        }
+        const hexDigits = Math.ceil(width / 4);
+        const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
+        const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
+        const cType = width <= 8 ? "uint8_t" : width <= 16 ? "uint16_t" : "uint32_t";
+        document.getElementById("outHex").textContent = hex + "  (" + width + "-bit)";
+        document.getElementById("outBin").textContent = "BIN: " + bin;
+        document.getElementById("outC").textContent = parts.length
+          ? cType + " val = " + parts.join(" | ") + "; /* " + hex + " */"
+          : cType + " val = " + hex + "u;";
+      }
+
+      function decodeHexString(raw) {
+        const s = String(raw || "").trim().replace(/_/g, "");
+        if (!s) return;
+        let num = 0n;
+        try {
+          num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
+        } catch { return; }
+        for (const f of activeReg.fields) {
+          const mask = (1n << BigInt(f.width)) - 1n;
+          state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
+        }
+        renderCalcOutput();
+      }
+
+      function mountReg(idx, initialHex) {
+        activeReg = CALC_REGS[idx];
+        state = {};
+        inputMap = {};
+        fieldsHost.innerHTML = "";
+        regDesc.textContent = (activeReg.description ? activeReg.description + " · " : "") + "Datasheet p." + activeReg.page + (activeReg.reset ? " · Reset " + activeReg.reset : "");
+        for (const f of activeReg.fields) {
+          state[f.name] = 0;
+          const box = document.createElement("div");
+          box.className = "cf";
+          const maxV = Math.pow(2, f.width) - 1;
+          box.innerHTML = '<div class="cf-bits">[' + f.bits + '] · max ' + maxV + '</div><div class="cf-name">' + f.name + '</div>';
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = "0";
+          inp.max = String(maxV);
+          inp.value = "0";
+          inp.addEventListener("input", () => { state[f.name] = Number(inp.value) || 0; renderCalcOutput(); });
+          inputMap[f.name] = inp;
+          box.appendChild(inp);
+          fieldsHost.appendChild(box);
+        }
+        const seed = initialHex || activeReg.reset || "";
+        hexIn.value = seed;
+        if (seed && /^0x[0-9a-f]+$/i.test(seed)) decodeHexString(seed);
+        else renderCalcOutput();
+      }
+
+      sel.addEventListener("change", () => mountReg(Number(sel.value), ""));
+      document.getElementById("btnDecode").addEventListener("click", () => decodeHexString(hexIn.value));
+      mountReg(0, DEFAULT_HEX);
+    }
+
+    const expKeys = Object.keys(EXPORTS);
+    if (expKeys.length) {
+      let curKey = expKeys[0];
+      const codeEl = document.getElementById("expCode");
+      const metaEl = document.getElementById("expMeta");
+      function setExpTab(k) {
+        curKey = k;
+        document.querySelectorAll("#expTabs .dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+        codeEl.textContent = EXPORTS[k].code;
+        metaEl.textContent = EXPORTS[k].meta;
+      }
+      document.querySelectorAll("#expTabs .dtab").forEach((b) => b.addEventListener("click", () => setExpTab(b.dataset.key)));
+      document.getElementById("btnCopyExp").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(EXPORTS[curKey].code);
+          e.target.textContent = "Copied";
+          setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+        } catch {}
+      });
+      document.getElementById("btnDlExp").addEventListener("click", () => {
+        const item = EXPORTS[curKey];
+        const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      setExpTab(curKey);
+    }
+
+    const pinFilter = document.getElementById("pinFilter");
+    if (pinFilter) {
+      pinFilter.addEventListener("input", () => {
+        const q = pinFilter.value.trim().toLowerCase();
+        document.querySelectorAll("#pinTable tbody tr").forEach((tr) => {
+          tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+      });
+    }
+  </script>
+</body>
+</html>
