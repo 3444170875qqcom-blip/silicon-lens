@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analog Devices ADXL345 Register Bitfield Calculator, Pinout &amp; KiCad Symbol — SiliconLens</title>
+  <meta name="description" content="Free offline-deterministic Analog Devices ADXL345 datasheet tool: 30 registers (8 bitfield tables), 1 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 36-page official PDF." />
+  <meta name="keywords" content="ADXL345 DATA_FORMAT calculator, ADXL345 POWER_CTL 0x2D bitfields, ADXL345 CMSIS SVD, ADXL345 C header" />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 42px 0 34px; border-bottom: 1px solid var(--line); }
+    .crumb { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-bottom: 10px; }
+    .crumb a { color: inherit; text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; font-weight: 400; margin: 0 0 12px; }
+    .lead { color: var(--ink-dim); font-size: 16px; max-width: 760px; margin: 0 0 22px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .stat { background: var(--paper); padding: 13px 16px; }
+    .stat-v { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .stat-k { font-size: 12px; color: var(--ink-dim); }
+
+    section.band { padding: 38px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 18px; font-size: 14.5px; }
+
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-sel { background: #191d21; color: #e6eaee; border: 1px solid #303740; font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 2px; max-width: 100%; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 145px; border-radius: 2px; }
+    .calc-dec button, .btn-mini { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-mini.ghost { background: transparent; color: #c7d0d9; border: 1px solid #39424d; font-weight: 500; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; word-break: break-word; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; padding: 8px 14px 0; }
+    pre.demo-code { margin: 0; padding: 14px 16px 18px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; }
+
+    .filter-input { width: 100%; max-width: 340px; padding: 8px 11px; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 13px; border-radius: 3px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid #ece6da; vertical-align: top; }
+    th { background: var(--paper-2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-dim); }
+    .mono { font-family: var(--mono); }
+    .strong { font-weight: 700; }
+    .dim { color: var(--ink-dim); font-size: 12px; }
+
+    .cta-box { background: var(--paper-2); border: 1px solid var(--gold); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cta-box h3 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin: 0 0 6px; }
+    .cta-box p { margin: 0; color: var(--ink-dim); font-size: 14px; max-width: 600px; }
+    .btn { display: inline-block; padding: 11px 18px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .chip-link { display: block; border: 1px solid var(--line); background: #fff; padding: 14px; text-decoration: none; color: inherit; }
+    .chip-link:hover { border-color: var(--gold); }
+    .chip-link-title { font-family: var(--mono); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .chip-link-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 24px 0 38px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="../index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        <a href="#calculator">Bitfield Calculator</a>
+        <a href="#exports">C / SVD / KiCad Exports</a>
+        <a href="#pinout">Pinout Table</a>
+        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / ADXL345</div>
+        <h1>Analog Devices ADXL345 — Register Bitfield Calculator &amp; KiCad / SVD Preview</h1>
+        <p class="lead">3-Axis ±16g Digital I2C/SPI MEMS Accelerometer (8-bit Registers). Parsed locally from the official 36-page datasheet PDF (adi_adxl345.pdf) in 353 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <div class="stats">
+          <div class="stat"><div class="stat-v">36 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
+          <div class="stat"><div class="stat-v">30</div><div class="stat-k">Registers (8 bitfield tables)</div></div>
+          <div class="stat"><div class="stat-v">1</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">15</div><div class="stat-k">Electrical limits indexed</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="band">
+      <div class="wrap">
+        <h2>Interactive ADXL345 Bitfield Calculator</h2>
+        <p class="sec-sub">Paste a raw hex reading from your logic analyzer or JTAG debugger to decode every bitfield, or edit field values to generate exact hex, grouped binary, and a ready-to-paste C expression.</p>
+        <div class="calc-panel">
+          <div class="calc-top">
+            <select id="regSelect" class="calc-sel" aria-label="Select register"></select>
+            <div class="calc-dec">
+              <input id="hexInput" type="text" placeholder="0x0000" aria-label="Hex value to decode" />
+              <button id="btnDecode" type="button">Decode Hex</button>
+            </div>
+          </div>
+          <div id="regDesc" class="dim" style="color:#9aa4af;margin-bottom:12px;"></div>
+          <div class="calc-fields" id="calcFields"></div>
+          <div class="calc-res">
+            <div class="calc-res-hex" id="outHex">0x0000</div>
+            <div class="calc-res-bin" id="outBin"></div>
+            <div class="calc-res-c" id="outC"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exports" class="band">
+      <div class="wrap">
+        <h2>Real Generated Outputs (ADXL345)</h2>
+        <p class="sec-sub">Direct untouched output from SiliconLens v0.4 local exporters. Copy or download directly into your firmware or KiCad 7/8 schematic library.</p>
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs" id="expTabs">
+              <button class="dtab active" data-key="cheader" type="button">C Header (.h)</button><button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button><button class="dtab" data-key="kicad" type="button">KiCad 7/8 (.kicad_sym)</button><button class="dtab" data-key="csv" type="button">Pinout CSV (.csv)</button>
+            </div>
+            <div class="demo-actions">
+              <button id="btnCopyExp" class="btn-mini ghost" type="button">Copy</button>
+              <button id="btnDlExp" class="btn-mini" type="button">Download</button>
+            </div>
+          </div>
+          <div class="demo-meta" id="expMeta"></div>
+          <pre class="demo-code" id="expCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="pinout" class="band">
+      <div class="wrap">
+        <h2>ADXL345 Pinout &amp; Inferred KiCad Types (1 pins)</h2>
+        <p class="sec-sub">Filter by pin number, signal name, or peripheral function. Every row links back to its exact datasheet page.</p>
+        <input id="pinFilter" class="filter-input" type="search" placeholder="Filter pins (e.g. SDA, VDD, GPIO, SPI)..." />
+        <div class="tbl-wrap">
+          <table id="pinTable">
+            <thead><tr><th>Pin</th><th>Name</th><th>Vendor Type</th><th>KiCad Type</th><th>Function / Notes</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">—</td>
+      <td class="mono strong">VS</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>−0.3 V to +3.9 V</td>
+      <td class="mono">p.5</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="registers" class="band">
+      <div class="wrap">
+        <h2>ADXL345 Register Map Preview (30 of 30)</h2>
+        <p class="sec-sub">Extracted register addresses, bit widths, reset defaults, and bitfield slices with source datasheet page citations.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Offset</th><th>Register</th><th>Width</th><th>Reset</th><th>Bitfields / Summary</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">0x2e</td>
+      <td class="mono strong">INT_ENABLE</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">DATA_READY[7], SINGLE_TAP[6], DOUBLE_TAP[5], ACTIVITY[4], INACTIVITY[3]</td>
+      <td class="mono">p.26</td>
+    </tr>
+<tr>
+      <td class="mono">0x2f</td>
+      <td class="mono strong">INT_MAP</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">DATA_READY[7], SINGLE_TAP[6], DOUBLE_TAP[5], ACTIVITY[4], INACTIVITY[3]</td>
+      <td class="mono">p.26</td>
+    </tr>
+<tr>
+      <td class="mono">0x2b</td>
+      <td class="mono strong">ACT_TAP_STATUS</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">ACT_X[6], ACT_Y[5], ACT_Z[4], ASLEEP[3], TAP_X[2]</td>
+      <td class="mono">p.25</td>
+    </tr>
+<tr>
+      <td class="mono">0x31</td>
+      <td class="mono strong">DATA_FORMAT</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">SELF_TEST[7], SPI[6], INT_INVERT[5], FULL_RES[3], JUSTIFY[2]</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0x2d</td>
+      <td class="mono strong">POWER_CTL</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">LINK[5], AUTO_SLEEP[4], MEASURE[3], SLEEP[2], WAKEUP[1:0]</td>
+      <td class="mono">p.26</td>
+    </tr>
+<tr>
+      <td class="mono">0x2a</td>
+      <td class="mono strong">TAP_AXES</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">SUPPRESS[3], TAP_X[2], TAP_Y[1], TAP_Z[0]</td>
+      <td class="mono">p.25</td>
+    </tr>
+<tr>
+      <td class="mono">0x30</td>
+      <td class="mono strong">INT_SOURCE</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x02</td>
+      <td class="mono dim">D3[7], D2[6], D1[5], D0[4]</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0x29</td>
+      <td class="mono strong">TIME_FF</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">LOW_POWER[4], RATE[3:0]</td>
+      <td class="mono">p.25</td>
+    </tr>
+<tr>
+      <td class="mono">0x1e</td>
+      <td class="mono strong">OFSX</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">X-axis offset</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x1f</td>
+      <td class="mono strong">OFSY</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Y-axis offset</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x20</td>
+      <td class="mono strong">OFSZ</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Z-axis offset</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x22</td>
+      <td class="mono strong">LATENT</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Tap latency</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x23</td>
+      <td class="mono strong">WINDOW</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Tap window</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x33</td>
+      <td class="mono strong">DATAX1</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">X-Axis Data 1</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x34</td>
+      <td class="mono strong">DATAY0</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Y-Axis Data 0</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x35</td>
+      <td class="mono strong">DATAY1</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Y-Axis Data 1</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x36</td>
+      <td class="mono strong">DATAZ0</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Z-Axis Data 0</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x37</td>
+      <td class="mono strong">DATAZ1</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Z-Axis Data 1</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x00</td>
+      <td class="mono strong">DEVID</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0xe5</td>
+      <td class="mono dim">Device ID</td>
+      <td class="mono">p.24</td>
+    </tr>
+<tr>
+      <td class="mono">0x1d</td>
+      <td class="mono strong">THRESH_TAP</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Tap threshold</td>
+      <td class="mono">p.24</td>
+    </tr>
+<tr>
+      <td class="mono">0x21</td>
+      <td class="mono strong">DUR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Tap duration</td>
+      <td class="mono">p.24</td>
+    </tr>
+<tr>
+      <td class="mono">0x24</td>
+      <td class="mono strong">THRESH_ACT</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Activity threshold</td>
+      <td class="mono">p.24</td>
+    </tr>
+<tr>
+      <td class="mono">0x25</td>
+      <td class="mono strong">THRESH_INACT</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Inactivity threshold</td>
+      <td class="mono">p.24</td>
+    </tr>
+<tr>
+      <td class="mono">0x26</td>
+      <td class="mono strong">TIME_INACT</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Inactivity time</td>
+      <td class="mono">p.24</td>
+    </tr>
+<tr>
+      <td class="mono">0x27</td>
+      <td class="mono strong">ACT_INACT_CTL</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Axis enable control for activity and inactivity detection</td>
+      <td class="mono">p.24</td>
+    </tr>
+<tr>
+      <td class="mono">0x28</td>
+      <td class="mono strong">THRESH_FF</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Free-fall threshold</td>
+      <td class="mono">p.25</td>
+    </tr>
+<tr>
+      <td class="mono">0x2c</td>
+      <td class="mono strong">BW_RATE</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x0a</td>
+      <td class="mono dim">Data rate and power mode control</td>
+      <td class="mono">p.25</td>
+    </tr>
+<tr>
+      <td class="mono">0x32</td>
+      <td class="mono strong">DATAX0</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">X-Axis Data 0</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0x38</td>
+      <td class="mono strong">FIFO_CTL</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">FIFO control</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0x39</td>
+      <td class="mono strong">FIFO_STATUS</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">FIFO status</td>
+      <td class="mono">p.28</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+          </div>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <div class="chip-grid"><a class="chip-link" href="./bosch-bme280.html">
+      <div class="chip-link-title">Bosch Sensortec BME280</div>
+      <div class="chip-link-meta">13 regs · 8 pins · 60p PDF</div>
+    </a>
+<a class="chip-link" href="./esp32-c3.html">
+      <div class="chip-link-title">Espressif ESP32-C3</div>
+      <div class="chip-link-meta">0 regs · 46 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./microchip-mcp23017.html">
+      <div class="chip-link-title">Microchip MCP23017</div>
+      <div class="chip-link-meta">21 regs · 28 pins · 42p PDF</div>
+    </a>
+<a class="chip-link" href="./nxp-pca9685.html">
+      <div class="chip-link-title">NXP PCA9685</div>
+      <div class="chip-link-meta">75 regs · 27 pins · 52p PDF</div>
+    </a>
+<a class="chip-link" href="./rp2040.html">
+      <div class="chip-link-title">Raspberry Pi RP2040</div>
+      <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ads1115.html">
+      <div class="chip-link-title">Texas Instruments ADS1115</div>
+      <div class="chip-link-meta">4 regs · 2 pins · 57p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina219.html">
+      <div class="chip-link-title">Texas Instruments INA219</div>
+      <div class="chip-link-meta">6 regs · 7 pins · 38p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina226.html">
+      <div class="chip-link-title">Texas Instruments INA226</div>
+      <div class="chip-link-meta">10 regs · 10 pins · 41p PDF</div>
+    </a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>Generated locally by SiliconLens v0.4 · Zero cloud upload</span>
+      <span><a href="../index.html" style="color:inherit;">Back to SiliconLens Home</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const CALC_REGS = [{"name":"DATA_FORMAT","peripheral":"","offset":"0x31","bitWidth":8,"reset":"0x00","page":27,"description":"Data format control","fields":[{"name":"SELF_TEST","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"SELF_TEST bit [7]"},{"name":"SPI","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"SPI bit [6]"},{"name":"INT_INVERT","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"INT_INVERT bit [5]"},{"name":"FULL_RES","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"FULL_RES bit [3]"},{"name":"JUSTIFY","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"Justify bit [2]"},{"name":"RANGE","bits":"1:0","lsb":0,"width":2,"reset":"","access":"RW","description":"Range bits [1:0]"}]},{"name":"INT_ENABLE","peripheral":"","offset":"0x2e","bitWidth":8,"reset":"0x00","page":26,"description":"Interrupt enable control","fields":[{"name":"DATA_READY","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"DATA_READY bit [7]"},{"name":"SINGLE_TAP","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"SINGLE_TAP bit [6]"},{"name":"DOUBLE_TAP","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"DOUBLE_TAP bit [5]"},{"name":"ACTIVITY","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"Activity bit [4]"},{"name":"INACTIVITY","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"Inactivity bit [3]"},{"name":"FREE_FALL","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"FREE_FALL bit [2]"},{"name":"WATERMARK","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"Watermark bit [1]"},{"name":"OVERRUN","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"Overrun bit [0]"}]},{"name":"INT_MAP","peripheral":"","offset":"0x2f","bitWidth":8,"reset":"0x00","page":26,"description":"Interrupt mapping control","fields":[{"name":"DATA_READY","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"DATA_READY bit [7]"},{"name":"SINGLE_TAP","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"SINGLE_TAP bit [6]"},{"name":"DOUBLE_TAP","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"DOUBLE_TAP bit [5]"},{"name":"ACTIVITY","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"Activity bit [4]"},{"name":"INACTIVITY","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"Inactivity bit [3]"},{"name":"FREE_FALL","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"FREE_FALL bit [2]"},{"name":"WATERMARK","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"Watermark bit [1]"},{"name":"OVERRUN","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"Overrun bit [0]"}]},{"name":"ACT_TAP_STATUS","peripheral":"","offset":"0x2b","bitWidth":8,"reset":"0x00","page":25,"description":"Source of single tap/double tap","fields":[{"name":"ACT_X","bits":"6","lsb":6,"width":1,"reset":"","access":"R","description":"ACT_X bit [6]"},{"name":"ACT_Y","bits":"5","lsb":5,"width":1,"reset":"","access":"R","description":"ACT_Y bit [5]"},{"name":"ACT_Z","bits":"4","lsb":4,"width":1,"reset":"","access":"R","description":"ACT_Z bit [4]"},{"name":"ASLEEP","bits":"3","lsb":3,"width":1,"reset":"","access":"R","description":"Asleep bit [3]"},{"name":"TAP_X","bits":"2","lsb":2,"width":1,"reset":"","access":"R","description":"TAP_X bit [2]"},{"name":"TAP_Y","bits":"1","lsb":1,"width":1,"reset":"","access":"R","description":"TAP_Y bit [1]"},{"name":"TAP_Z","bits":"0","lsb":0,"width":1,"reset":"","access":"R","description":"TAP_Z bit [0]"}]},{"name":"POWER_CTL","peripheral":"","offset":"0x2d","bitWidth":8,"reset":"0x00","page":26,"description":"Power-saving features control","fields":[{"name":"LINK","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"Link bit [5]"},{"name":"AUTO_SLEEP","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"AUTO_SLEEP bit [4]"},{"name":"MEASURE","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"Measure bit [3]"},{"name":"SLEEP","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"Sleep bit [2]"},{"name":"WAKEUP","bits":"1:0","lsb":0,"width":2,"reset":"","access":"RW","description":"Wakeup bits [1:0]"}]},{"name":"TAP_AXES","peripheral":"","offset":"0x2a","bitWidth":8,"reset":"0x00","page":25,"description":"Axis control for single tap/double tap","fields":[{"name":"SUPPRESS","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"Suppress bit [3]"},{"name":"TAP_X","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"TAP_X bit [2]"},{"name":"TAP_Y","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"TAP_Y bit [1]"},{"name":"TAP_Z","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"TAP_Z bit [0]"}]},{"name":"INT_SOURCE","peripheral":"","offset":"0x30","bitWidth":8,"reset":"0x02","page":27,"description":"Source of interrupts","fields":[{"name":"D3","bits":"7","lsb":7,"width":1,"reset":"","access":"R","description":"D3 bit [7]"},{"name":"D2","bits":"6","lsb":6,"width":1,"reset":"","access":"R","description":"D2 bit [6]"},{"name":"D1","bits":"5","lsb":5,"width":1,"reset":"","access":"R","description":"D1 bit [5]"},{"name":"D0","bits":"4","lsb":4,"width":1,"reset":"","access":"R","description":"D0 bit [4]"}]},{"name":"TIME_FF","peripheral":"","offset":"0x29","bitWidth":8,"reset":"0x00","page":25,"description":"Free-fall time","fields":[{"name":"LOW_POWER","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"LOW_POWER bit [4]"},{"name":"RATE","bits":"3:0","lsb":0,"width":4,"reset":"","access":"RW","description":"Rate bits [3:0]"}]}];
+    const DEFAULT_HEX = "0x0B";
+    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"adi-adxl345_regs.h","meta":"Analog Devices ADXL345 · 30 of 30 registers shown","code":"/* Auto-generated by SiliconLens v0.2 (100% local, zero-upload) */\n/* Source: ADXL345 (36 pages) */\n#ifndef ADXL345_REGS_H\n#define ADXL345_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* INT_ENABLE (8-bit reset=0x00) - Interrupt enable control [Datasheet p.26] */\n#define INT_ENABLE_OFFSET    (0x2eu)\n#define INT_ENABLE_RESET     (0x00u)\n#define INT_ENABLE_DATA_READY_POS   (7u)\n#define INT_ENABLE_DATA_READY_MASK  (0x1u)\n#define INT_ENABLE_DATA_READY_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define INT_ENABLE_DATA_READY(v)    SL_FIELD_PREP(INT_ENABLE_DATA_READY_MASK, INT_ENABLE_DATA_READY_POS, (v))\n#define INT_ENABLE_SINGLE_TAP_POS   (6u)\n#define INT_ENABLE_SINGLE_TAP_MASK  (0x1u)\n#define INT_ENABLE_SINGLE_TAP_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define INT_ENABLE_SINGLE_TAP(v)    SL_FIELD_PREP(INT_ENABLE_SINGLE_TAP_MASK, INT_ENABLE_SINGLE_TAP_POS, (v))\n#define INT_ENABLE_DOUBLE_TAP_POS   (5u)\n#define INT_ENABLE_DOUBLE_TAP_MASK  (0x1u)\n#define INT_ENABLE_DOUBLE_TAP_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define INT_ENABLE_DOUBLE_TAP(v)    SL_FIELD_PREP(INT_ENABLE_DOUBLE_TAP_MASK, INT_ENABLE_DOUBLE_TAP_POS, (v))\n#define INT_ENABLE_ACTIVITY_POS   (4u)\n#define INT_ENABLE_ACTIVITY_MASK  (0x1u)\n#define INT_ENABLE_ACTIVITY_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define INT_ENABLE_ACTIVITY(v)    SL_FIELD_PREP(INT_ENABLE_ACTIVITY_MASK, INT_ENABLE_ACTIVITY_POS, (v))\n#define INT_ENABLE_INACTIVITY_POS   (3u)\n#define INT_ENABLE_INACTIVITY_MASK  (0x1u)\n#define INT_ENABLE_INACTIVITY_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define INT_ENABLE_INACTIVITY(v)    SL_FIELD_PREP(INT_ENABLE_INACTIVITY_MASK, INT_ENABLE_INACTIVITY_POS, (v))\n#define INT_ENABLE_FREE_FALL_POS   (2u)\n#define INT_ENABLE_FREE_FALL_MASK  (0x1u)\n#define INT_ENABLE_FREE_FALL_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define INT_ENABLE_FREE_FALL(v)    SL_FIELD_PREP(INT_ENABLE_FREE_FALL_MASK, INT_ENABLE_FREE_FALL_POS, (v))\n#define INT_ENABLE_WATERMARK_POS   (1u)\n#define INT_ENABLE_WATERMARK_MASK  (0x1u)\n#define INT_ENABLE_WATERMARK_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define INT_ENABLE_WATERMARK(v)    SL_FIELD_PREP(INT_ENABLE_WATERMARK_MASK, INT_ENABLE_WATERMARK_POS, (v))\n#define INT_ENABLE_OVERRUN_POS   (0u)\n#define INT_ENABLE_OVERRUN_MASK  (0x1u)\n#define INT_ENABLE_OVERRUN_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define INT_ENABLE_OVERRUN(v)    SL_FIELD_PREP(INT_ENABLE_OVERRUN_MASK, INT_ENABLE_OVERRUN_POS, (v))\n\n/* INT_MAP (8-bit reset=0x00) - Interrupt mapping control [Datasheet p.26] */\n#define INT_MAP_OFFSET    (0x2fu)\n#define INT_MAP_RESET     (0x00u)\n#define INT_MAP_DATA_READY_POS   (7u)\n#define INT_MAP_DATA_READY_MASK  (0x1u)\n#define INT_MAP_DATA_READY_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define INT_MAP_DATA_READY(v)    SL_FIELD_PREP(INT_MAP_DATA_READY_MASK, INT_MAP_DATA_READY_POS, (v))\n#define INT_MAP_SINGLE_TAP_POS   (6u)\n#define INT_MAP_SINGLE_TAP_MASK  (0x1u)\n#define INT_MAP_SINGLE_TAP_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define INT_MAP_SINGLE_TAP(v)    SL_FIELD_PREP(INT_MAP_SINGLE_TAP_MASK, INT_MAP_SINGLE_TAP_POS, (v))\n#define INT_MAP_DOUBLE_TAP_POS   (5u)\n#define INT_MAP_DOUBLE_TAP_MASK  (0x1u)\n#define INT_MAP_DOUBLE_TAP_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define INT_MAP_DOUBLE_TAP(v)    SL_FIELD_PREP(INT_MAP_DOUBLE_TAP_MASK, INT_MAP_DOUBLE_TAP_POS, (v))\n#define INT_MAP_ACTIVITY_POS   (4u)\n#define INT_MAP_ACTIVITY_MASK  (0x1u)\n#define INT_MAP_ACTIVITY_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define INT_MAP_ACTIVITY(v)    SL_FIELD_PREP(INT_MAP_ACTIVITY_MASK, INT_MAP_ACTIVITY_POS, (v))\n#define INT_MAP_INACTIVITY_POS   (3u)\n#define INT_MAP_INACTIVITY_MASK  (0x1u)\n#define INT_MAP_INACTIVITY_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define INT_MAP_INACTIVITY(v)    SL_FIELD_PREP(INT_MAP_INACTIVITY_MASK, INT_MAP_INACTIVITY_POS, (v))\n#define INT_MAP_FREE_FALL_POS   (2u)\n#define INT_MAP_FREE_FALL_MASK  (0x1u)\n#define INT_MAP_FREE_FALL_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define INT_MAP_FREE_FALL(v)    SL_FIELD_PREP(INT_MAP_FREE_FALL_MASK, INT_MAP_FREE_FALL_POS, (v))\n#define INT_MAP_WATERMARK_POS   (1u)\n#define INT_MAP_WATERMARK_MASK  (0x1u)\n#define INT_MAP_WATERMARK_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define INT_MAP_WATERMARK(v)    SL_FIELD_PREP(INT_MAP_WATERMARK_MASK, INT_MAP_WATERMARK_POS, (v))\n#define INT_MAP_OVERRUN_POS   (0u)\n#define INT_MAP_OVERRUN_MASK  (0x1u)\n#define INT_MAP_OVERRUN_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define INT_MAP_OVERRUN(v)    SL_FIELD_PREP(INT_MAP_OVERRUN_MASK, INT_MAP_OVERRUN_POS, (v))\n\n/* ACT_TAP_STATUS (8-bit reset=0x00) - Source of single tap/double tap [Datasheet p.25] */\n#define ACT_TAP_STATUS_OFFSET    (0x2bu)\n#define ACT_TAP_STATUS_RESET     (0x00u)\n#define ACT_TAP_STATUS_ACT_X_POS   (6u)\n#define ACT_TAP_STATUS_ACT_X_MASK  (0x1u)\n#define ACT_TAP_STATUS_ACT_X_BITS  ((0x1u) << 6u) /* [6] R  */\n#define ACT_TAP_STATUS_ACT_X(v)    SL_FIELD_PREP(ACT_TAP_STATUS_ACT_X_MASK, ACT_TAP_STATUS_ACT_X_POS, (v))\n#define ACT_TAP_STATUS_ACT_Y_POS   (5u)\n#define ACT_TAP_STATUS_ACT_Y_MASK  (0x1u)\n#define ACT_TAP_STATUS_ACT_Y_BITS  ((0x1u) << 5u) /* [5] R  */\n#define ACT_TAP_STATUS_ACT_Y(v)    SL_FIELD_PREP(ACT_TAP_STATUS_ACT_Y_MASK, ACT_TAP_STATUS_ACT_Y_POS, (v))\n#define ACT_TAP_STATUS_ACT_Z_POS   (4u)\n#define ACT_TAP_STATUS_ACT_Z_MASK  (0x1u)\n#define ACT_TAP_STATUS_ACT_Z_BITS  ((0x1u) << 4u) /* [4] R  */\n#define ACT_TAP_STATUS_ACT_Z(v)    SL_FIELD_PREP(ACT_TAP_STATUS_ACT_Z_MASK, ACT_TAP_STATUS_ACT_Z_POS, (v))\n#define ACT_TAP_STATUS_ASLEEP_POS   (3u)\n#define ACT_TAP_STATUS_ASLEEP_MASK  (0x1u)\n#define ACT_TAP_STATUS_ASLEEP_BITS  ((0x1u) << 3u) /* [3] R  */\n#define ACT_TAP_STATUS_ASLEEP(v)    SL_FIELD_PREP(ACT_TAP_STATUS_ASLEEP_MASK, ACT_TAP_STATUS_ASLEEP_POS, (v))\n#define ACT_TAP_STATUS_TAP_X_POS   (2u)\n#define ACT_TAP_STATUS_TAP_X_MASK  (0x1u)\n#define ACT_TAP_STATUS_TAP_X_BITS  ((0x1u) << 2u) /* [2] R  */\n#define ACT_TAP_STATUS_TAP_X(v)    SL_FIELD_PREP(ACT_TAP_STATUS_TAP_X_MASK, ACT_TAP_STATUS_TAP_X_POS, (v))\n#define ACT_TAP_STATUS_TAP_Y_POS   (1u)\n#define ACT_TAP_STATUS_TAP_Y_MASK  (0x1u)\n#define ACT_TAP_STATUS_TAP_Y_BITS  ((0x1u) << 1u) /* [1] R  */\n#define ACT_TAP_STATUS_TAP_Y(v)    SL_FIELD_PREP(ACT_TAP_STATUS_TAP_Y_MASK, ACT_TAP_STATUS_TAP_Y_POS, (v))\n#define ACT_TAP_STATUS_TAP_Z_POS   (0u)\n#define ACT_TAP_STATUS_TAP_Z_MASK  (0x1u)\n#define ACT_TAP_STATUS_TAP_Z_BITS  ((0x1u) << 0u) /* [0] R  */\n#define ACT_TAP_STATUS_TAP_Z(v)    SL_FIELD_PREP(ACT_TAP_STATUS_TAP_Z_MASK, ACT_TAP_STATUS_TAP_Z_POS, (v))\n\n/* DATA_FORMAT (8-bit reset=0x00) - Data format control [Datasheet p.27] */\n#define DATA_FORMAT_OFFSET    (0x31u)\n#define DATA_FORMAT_RESET     (0x00u)\n#define DATA_FORMAT_SELF_TEST_POS   (7u)\n#define DATA_FORMAT_SELF_TEST_MASK  (0x1u)\n#define DATA_FORMAT_SELF_TEST_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define DATA_FORMAT_SELF_TEST(v)    SL_FIELD_PREP(DATA_FORMAT_SELF_TEST_MASK, DATA_FORMAT_SELF_TEST_POS, (v))\n#define DATA_FORMAT_SPI_POS   (6u)\n#define DATA_FORMAT_SPI_MASK  (0x1u)\n#define DATA_FORMAT_SPI_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define DATA_FORMAT_SPI(v)    SL_FIELD_PREP(DATA_FORMAT_SPI_MASK, DATA_FORMAT_SPI_POS, (v))\n#define DATA_FORMAT_INT_INVERT_POS   (5u)\n#define DATA_FORMAT_INT_INVERT_MASK  (0x1u)\n#define DATA_FORMAT_INT_INVERT_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define DATA_FORMAT_INT_INVERT(v)    SL_FIELD_PREP(DATA_FORMAT_INT_INVERT_MASK, DATA_FORMAT_INT_INVERT_POS, (v))\n#define DATA_FORMAT_FULL_RES_POS   (3u)\n#define DATA_FORMAT_FULL_RES_MASK  (0x1u)\n#define DATA_FORMAT_FULL_RES_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define DATA_FORMAT_FULL_RES(v)    SL_FIELD_PREP(DATA_FORMAT_FULL_RES_MASK, DATA_FORMAT_FULL_RES_POS, (v))\n#define DATA_FORMAT_JUSTIFY_POS   (2u)\n#define DATA_FORMAT_JUSTIFY_MASK  (0x1u)\n#define DATA_FORMAT_JUSTIFY_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define DATA_FORMAT_JUSTIFY(v)    SL_FIELD_PREP(DATA_FORMAT_JUSTIFY_MASK, DATA_FORMAT_JUSTIFY_POS, (v))\n#define DATA_FORMAT_RANGE_POS   (0u)\n#define DATA_FORMAT_RANGE_MASK  (0x3u)\n#define DATA_FORMAT_RANGE_BITS  ((0x3u) << 0u) /* [1:0] RW  */\n#define DATA_FORMAT_RANGE(v)    SL_FIELD_PREP(DATA_FORMAT_RANGE_MASK, DATA_FORMAT_RANGE_POS, (v))\n\n/* POWER_CTL (8-bit reset=0x00) - Power-saving features control [Datasheet p.26] */\n#define POWER_CTL_OFFSET    (0x2du)\n#define POWER_CTL_RESET     (0x00u)\n#define POWER_CTL_LINK_POS   (5u)\n#define POWER_CTL_LINK_MASK  (0x1u)\n#define POWER_CTL_LINK_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define POWER_CTL_LINK(v)    SL_FIELD_PREP(POWER_CTL_LINK_MASK, POWER_CTL_LINK_POS, (v))\n#define POWER_CTL_AUTO_SLEEP_POS   (4u)\n#define POWER_CTL_AUTO_SLEEP_MASK  (0x1u)\n#define POWER_CTL_AUTO_SLEEP_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define POWER_CTL_AUTO_SLEEP(v)    SL_FIELD_PREP(POWER_CTL_AUTO_SLEEP_MASK, POWER_CTL_AUTO_SLEEP_POS, (v))\n#define POWER_CTL_MEASURE_POS   (3u)\n#define POWER_CTL_MEASURE_MASK  (0x1u)\n#define POWER_CTL_MEASURE_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define POWER_CTL_MEASURE(v)    SL_FIELD_PREP(POWER_CTL_MEASURE_MASK, POWER_CTL_MEASURE_POS, (v))\n#define POWER_CTL_SLEEP_POS   (2u)\n#define POWER_CTL_SLEEP_MASK  (0x1u)\n#define POWER_CTL_SLEEP_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define POWER_CTL_SLEEP(v)    SL_FIELD_PREP(POWER_CTL_SLEEP_MASK, POWER_CTL_SLEEP_POS, (v))\n#define POWER_CTL_WAKEUP_POS   (0u)\n#define POWER_CTL_WAKEUP_MASK  (0x3u)\n#define POWER_CTL_WAKEUP_BITS  ((0x3u) << 0u) /* [1:0] RW  */\n#define POWER_CTL_WAKEUP(v)    SL_FIELD_PREP(POWER_CTL_WAKEUP_MASK, POWER_CTL_WAKEUP_POS, (v))\n\n/* TAP_AXES (8-bit reset=0x00) - Axis control for single tap/double tap [Datasheet p.25] */\n#define TAP_AXES_OFFSET    (0x2au)\n#define TAP_AXES_RESET     (0x00u)\n#define TAP_AXES_SUPPRESS_POS   (3u)\n#define TAP_AXES_SUPPRESS_MASK  (0x1u)\n#define TAP_AXES_SUPPRESS_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define TAP_AXES_SUPPRESS(v)    SL_FIELD_PREP(TAP_AXES_SUPPRESS_MASK, TAP_AXES_SUPPRESS_POS, (v))\n#define TAP_AXES_TAP_X_POS   (2u)\n#define TAP_AXES_TAP_X_MASK  (0x1u)\n#define TAP_AXES_TAP_X_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define TAP_AXES_TAP_X(v)    SL_FIELD_PREP(TAP_AXES_TAP_X_MASK, TAP_AXES_TAP_X_POS, (v))\n#define TAP_AXES_TAP_Y_POS   (1u)\n#define TAP_AXES_TAP_Y_MASK  (0x1u)\n#define TAP_AXES_TAP_Y_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define TAP_AXES_TAP_Y(v)    SL_FIELD_PREP(TAP_AXES_TAP_Y_MASK, TAP_AXES_TAP_Y_POS, (v))\n#define TAP_AXES_TAP_Z_POS   (0u)\n#define TAP_AXES_TAP_Z_MASK  (0x1u)\n#define TAP_AXES_TAP_Z_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define TAP_AXES_TAP_Z(v)    SL_FIELD_PREP(TAP_AXES_TAP_Z_MASK, TAP_AXES_TAP_Z_POS, (v))\n\n/* INT_SOURCE (8-bit reset=0x02) - Source of interrupts [Datasheet p.27] */\n#define INT_SOURCE_OFFSET    (0x30u)\n#define INT_SOURCE_RESET     (0x02u)\n#define INT_SOURCE_D3_POS   (7u)\n#define INT_SOURCE_D3_MASK  (0x1u)\n#define INT_SOURCE_D3_BITS  ((0x1u) << 7u) /* [7] R  */\n#define INT_SOURCE_D3(v)    SL_FIELD_PREP(INT_SOURCE_D3_MASK, INT_SOURCE_D3_POS, (v))\n#define INT_SOURCE_D2_POS   (6u)\n#define INT_SOURCE_D2_MASK  (0x1u)\n#define INT_SOURCE_D2_BITS  ((0x1u) << 6u) /* [6] R  */\n#define INT_SOURCE_D2(v)    SL_FIELD_PREP(INT_SOURCE_D2_MASK, INT_SOURCE_D2_POS, (v))\n#define INT_SOURCE_D1_POS   (5u)\n#define INT_SOURCE_D1_MASK  (0x1u)\n#define INT_SOURCE_D1_BITS  ((0x1u) << 5u) /* [5] R  */\n#define INT_SOURCE_D1(v)    SL_FIELD_PREP(INT_SOURCE_D1_MASK, INT_SOURCE_D1_POS, (v))\n#define INT_SOURCE_D0_POS   (4u)\n#define INT_SOURCE_D0_MASK  (0x1u)\n#define INT_SOURCE_D0_BITS  ((0x1u) << 4u) /* [4] R  */\n#define INT_SOURCE_D0(v)    SL_FIELD_PREP(INT_SOURCE_D0_MASK, INT_SOURCE_D0_POS, (v))\n\n/* TIME_FF (8-bit reset=0x00) - Free-fall time [Datasheet p.25] */\n#define TIME_FF_OFFSET    (0x29u)\n#define TIME_FF_RESET     (0x00u)\n#define TIME_FF_LOW_POWER_POS   (4u)\n#define TIME_FF_LOW_POWER_MASK  (0x1u)\n#define TIME_FF_LOW_POWER_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define TIME_FF_LOW_POWER(v)    SL_FIELD_PREP(TIME_FF_LOW_POWER_MASK, TIME_FF_LOW_POWER_POS, (v))\n#define TIME_FF_RATE_POS   (0u)\n#define TIME_FF_RATE_MASK  (0xFu)\n#define TIME_FF_RATE_BITS  ((0xFu) << 0u) /* [3:0] RW  */\n#define TIME_FF_RATE(v)    SL_FIELD_PREP(TIME_FF_RATE_MASK, TIME_FF_RATE_POS, (v))\n\n/* OFSX (8-bit reset=0x00) - X-axis offset [Datasheet p.23] */\n#define OFSX_OFFSET    (0x1eu)\n#define OFSX_RESET     (0x00u)\n\n/* OFSY (8-bit reset=0x00) - Y-axis offset [Datasheet p.23] */\n#define OFSY_OFFSET    (0x1fu)\n#define OFSY_RESET     (0x00u)\n\n/* OFSZ (8-bit reset=0x00) - Z-axis offset [Datasheet p.23] */\n#define OFSZ_OFFSET    (0x20u)\n#define OFSZ_RESET     (0x00u)\n\n/* LATENT (8-bit reset=0x00) - Tap latency [Datasheet p.23] */\n#define LATENT_OFFSET    (0x22u)\n#define LATENT_RESET     (0x00u)\n\n/* WINDOW (8-bit reset=0x00) - Tap window [Datasheet p.23] */\n#define WINDOW_OFFSET    (0x23u)\n#define WINDOW_RESET     (0x00u)\n\n/* DATAX1 (8-bit reset=0x00) - X-Axis Data 1 [Datasheet p.23] */\n#define DATAX1_OFFSET    (0x33u)\n#define DATAX1_RESET     (0x00u)\n\n/* DATAY0 (8-bit reset=0x00) - Y-Axis Data 0 [Datasheet p.23] */\n#define DATAY0_OFFSET    (0x34u)\n#define DATAY0_RESET     (0x00u)\n\n/* DATAY1 (8-bit reset=0x00) - Y-Axis Data 1 [Datasheet p.23] */\n#define DATAY1_OFFSET    (0x35u)\n#define DATAY1_RESET     (0x00u)\n\n/* DATAZ0 (8-bit reset=0x00) - Z-Axis Data 0 [Datasheet p.23] */\n#define DATAZ0_OFFSET    (0x36u)\n#define DATAZ0_RESET     (0x00u)\n\n/* DATAZ1 (8-bit reset=0x00) - Z-Axis Data 1 [Datasheet p.23] */\n#define DATAZ1_OFFSET    (0x37u)\n#define DATAZ1_RESET     (0x00u)\n\n/* DEVID (8-bit reset=0xe5) - Device ID [Datasheet p.24] */\n#define DEVID_OFFSET    (0x00u)\n#define DEVID_RESET     (0xe5u)\n\n/* THRESH_TAP (8-bit reset=0x00) - Tap threshold [Datasheet p.24] */\n#define THRESH_TAP_OFFSET    (0x1du)\n#define THRESH_TAP_RESET     (0x00u)\n\n/* DUR (8-bit reset=0x00) - Tap duration [Datasheet p.24] */\n#define DUR_OFFSET    (0x21u)\n#define DUR_RESET     (0x00u)\n\n/* THRESH_ACT (8-bit reset=0x00) - Activity threshold [Datasheet p.24] */\n#define THRESH_ACT_OFFSET    (0x24u)\n#define THRESH_ACT_RESET     (0x00u)\n\n/* THRESH_INACT (8-bit reset=0x00) - Inactivity threshold [Datasheet p.24] */\n#define T"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"adi-adxl345.svd","meta":"Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<device schemaVersion=\"1.3\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>ADXL345<\/name>\n  <version>0.4<\/version>\n  <description>Locally extracted from ADXL345 (36 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>8<\/width>\n  <size>8<\/size>\n  <resetValue>0x00000000<\/resetValue>\n  <resetMask>0xFFFFFFFF<\/resetMask>\n  <peripherals>\n    <peripheral>\n      <name>ADXL345<\/name>\n      <description>ADXL345 register block<\/description>\n      <baseAddress>0x00000000<\/baseAddress>\n      <registers>\n        <register>\n          <name>INT_ENABLE<\/name>\n          <description>Interrupt enable control (Datasheet p.26)<\/description>\n          <addressOffset>0x2e<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>DATA_READY<\/name>\n              <description>DATA_READY bit [7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SINGLE_TAP<\/name>\n              <description>SINGLE_TAP bit [6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DOUBLE_TAP<\/name>\n              <description>DOUBLE_TAP bit [5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ACTIVITY<\/name>\n              <description>Activity bit [4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>INACTIVITY<\/name>\n              <description>Inactivity bit [3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>FREE_FALL<\/name>\n              <description>FREE_FALL bit [2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>WATERMARK<\/name>\n              <description>Watermark bit [1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>OVERRUN<\/name>\n              <description>Overrun bit [0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>INT_MAP<\/name>\n          <description>Interrupt mapping control (Datasheet p.26)<\/description>\n          <addressOffset>0x2f<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>DATA_READY<\/name>\n              <description>DATA_READY bit [7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SINGLE_TAP<\/name>\n              <description>SINGLE_TAP bit [6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DOUBLE_TAP<\/name>\n              <description>DOUBLE_TAP bit [5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ACTIVITY<\/name>\n              <description>Activity bit [4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>INACTIVITY<\/name>\n              <description>Inactivity bit [3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>FREE_FALL<\/name>\n              <description>FREE_FALL bit [2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>WATERMARK<\/name>\n              <description>Watermark bit [1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>OVERRUN<\/name>\n              <description>Overrun bit [0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>ACT_TAP_STATUS<\/name>\n          <description>Source of single tap/double tap (Datasheet p.25)<\/description>\n          <addressOffset>0x2b<\/addressOffset>\n          <size>8<\/size>\n          <access>read-only<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>ACT_X<\/name>\n              <description>ACT_X bit [6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>ACT_Y<\/name>\n              <description>ACT_Y bit [5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>ACT_Z<\/name>\n              <description>ACT_Z bit [4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>ASLEEP<\/name>\n              <description>Asleep bit [3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>TAP_X<\/name>\n              <description>TAP_X bit [2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>TAP_Y<\/name>\n              <description>TAP_Y bit [1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>TAP_Z<\/name>\n              <description>TAP_Z bit [0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>DATA_FORMAT<\/name>\n          <description>Data format control (Datasheet p.27)<\/description>\n          <addressOffset>0x31<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>SELF_TEST<\/name>\n              <description>SELF_TEST bit [7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SPI<\/name>\n              <description>SPI bit [6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>INT_INVERT<\/name>\n              <description>INT_INVERT bit [5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>FULL_RES<\/name>\n              <description>FULL_RES bit [3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>JUSTIFY<\/name>\n              <description>Justify bit [2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>RANGE<\/name>\n              <description>Range bits [1:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>POWER_CTL<\/name>\n          <description>Power-saving features control (Datasheet p.26)<\/description>\n          <addressOffset>0x2d<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>LINK<\/name>\n              <description>Link bit [5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>AUTO_SLEEP<\/name>\n              <description>AUTO_SLEEP bit [4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MEASURE<\/name>\n              <description>Measure bit [3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SLEEP<\/name>\n              <description>Sleep bit [2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>WAKEUP<\/name>\n              <description>Wakeup bits [1:0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>TAP_AXES<\/name>\n          <description>Axis control for single tap/double tap (Datasheet p.25)<\/description>\n          <addressOffset>0x2a<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>SUPPRESS<\/name>\n              <description>Suppress bit [3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>TAP_X<\/name>\n              <description>TAP_X bit [2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>TAP_Y<\/name>\n              <description>TAP_Y bit [1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>TAP_Z<\/name>\n              <description>TAP_Z bit [0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>INT_SOURCE<\/name>\n          <description>Source of interrupts (Datasheet p.27)<\/description>\n          <addressOffset>0x30<\/addressOffset>\n          <size>8<\/size>\n          <access>read-only<\/access>\n          <resetValue>0x02<\/resetValue>\n          <fields>\n            <field>\n              <name>D3<\/name>\n              <description>D3 bit [7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>D2<\/name>\n              <description>D2 bit [6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>D1<\/name>\n              <description>D1 bit [5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>D0<\/name>\n              <description>D0 bit [4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>TIME_FF<\/name>\n          <description>Free-fall time (Datasheet p.25)<\/description>\n          <addressOffset>0x29<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>LOW_POWER<\/name>\n              <description>LOW_POWER bit [4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWi"},"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"adi-adxl345.kicad_sym","meta":"1 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"ADXL345\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -12.7 7.62 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"ADXL345\" (at 12.7 7.62 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -7.62 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"adi_adxl345.pdf\" (at 0 -10.16 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (1 pins)\" (at 0 -12.7 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"ADXL345_0_1\"\n      (rectangle (start -12.7 5.08) (end 12.7 -5.08)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"ADXL345_1_1\"\n      (pin power_in line (at -15.24 2.54 0) (length 2.54)\n        (name \"VS\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"adi-adxl345_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n,VS,Power,power_in,POWER,−0.3 V to +3.9 V,p.5"}};
+
+    function cIdent(s) {
+      return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
+    }
+
+    if (CALC_REGS.length) {
+      const sel = document.getElementById("regSelect");
+      const fieldsHost = document.getElementById("calcFields");
+      const hexIn = document.getElementById("hexInput");
+      const regDesc = document.getElementById("regDesc");
+      let activeReg = CALC_REGS[0];
+      let state = {};
+      let inputMap = {};
+
+      CALC_REGS.forEach((r, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const full = r.peripheral ? r.peripheral + "_" + r.name : r.name;
+        opt.textContent = full + " (" + r.offset + " · " + r.bitWidth + "-bit · p." + r.page + ")";
+        sel.appendChild(opt);
+      });
+
+      function renderCalcOutput() {
+        const width = activeReg.bitWidth || 32;
+        const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let acc = 0n;
+        const parts = [];
+        for (const f of activeReg.fields) {
+          const maxV = (1n << BigInt(f.width)) - 1n;
+          let v = 0n;
+          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          if (v < 0n) v = 0n;
+          if (v > maxV) v = maxV;
+          state[f.name] = Number(v);
+          if (inputMap[f.name]) inputMap[f.name].value = String(v);
+          acc |= (v & maxV) << BigInt(f.lsb);
+          if (v !== 0n) {
+            parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
+          }
+        }
+        const hexDigits = Math.ceil(width / 4);
+        const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
+        const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
+        const cType = width <= 8 ? "uint8_t" : width <= 16 ? "uint16_t" : "uint32_t";
+        document.getElementById("outHex").textContent = hex + "  (" + width + "-bit)";
+        document.getElementById("outBin").textContent = "BIN: " + bin;
+        document.getElementById("outC").textContent = parts.length
+          ? cType + " val = " + parts.join(" | ") + "; /* " + hex + " */"
+          : cType + " val = " + hex + "u;";
+      }
+
+      function decodeHexString(raw) {
+        const s = String(raw || "").trim().replace(/_/g, "");
+        if (!s) return;
+        let num = 0n;
+        try {
+          num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
+        } catch { return; }
+        for (const f of activeReg.fields) {
+          const mask = (1n << BigInt(f.width)) - 1n;
+          state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
+        }
+        renderCalcOutput();
+      }
+
+      function mountReg(idx, initialHex) {
+        activeReg = CALC_REGS[idx];
+        state = {};
+        inputMap = {};
+        fieldsHost.innerHTML = "";
+        regDesc.textContent = (activeReg.description ? activeReg.description + " · " : "") + "Datasheet p." + activeReg.page + (activeReg.reset ? " · Reset " + activeReg.reset : "");
+        for (const f of activeReg.fields) {
+          state[f.name] = 0;
+          const box = document.createElement("div");
+          box.className = "cf";
+          const maxV = Math.pow(2, f.width) - 1;
+          box.innerHTML = '<div class="cf-bits">[' + f.bits + '] · max ' + maxV + '</div><div class="cf-name">' + f.name + '</div>';
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = "0";
+          inp.max = String(maxV);
+          inp.value = "0";
+          inp.addEventListener("input", () => { state[f.name] = Number(inp.value) || 0; renderCalcOutput(); });
+          inputMap[f.name] = inp;
+          box.appendChild(inp);
+          fieldsHost.appendChild(box);
+        }
+        const seed = initialHex || activeReg.reset || "";
+        hexIn.value = seed;
+        if (seed && /^0x[0-9a-f]+$/i.test(seed)) decodeHexString(seed);
+        else renderCalcOutput();
+      }
+
+      sel.addEventListener("change", () => mountReg(Number(sel.value), ""));
+      document.getElementById("btnDecode").addEventListener("click", () => decodeHexString(hexIn.value));
+      mountReg(0, DEFAULT_HEX);
+    }
+
+    const expKeys = Object.keys(EXPORTS);
+    if (expKeys.length) {
+      let curKey = expKeys[0];
+      const codeEl = document.getElementById("expCode");
+      const metaEl = document.getElementById("expMeta");
+      function setExpTab(k) {
+        curKey = k;
+        document.querySelectorAll("#expTabs .dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+        codeEl.textContent = EXPORTS[k].code;
+        metaEl.textContent = EXPORTS[k].meta;
+      }
+      document.querySelectorAll("#expTabs .dtab").forEach((b) => b.addEventListener("click", () => setExpTab(b.dataset.key)));
+      document.getElementById("btnCopyExp").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(EXPORTS[curKey].code);
+          e.target.textContent = "Copied";
+          setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+        } catch {}
+      });
+      document.getElementById("btnDlExp").addEventListener("click", () => {
+        const item = EXPORTS[curKey];
+        const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      setExpTab(curKey);
+    }
+
+    const pinFilter = document.getElementById("pinFilter");
+    if (pinFilter) {
+      pinFilter.addEventListener("input", () => {
+        const q = pinFilter.value.trim().toLowerCase();
+        document.querySelectorAll("#pinTable tbody tr").forEach((tr) => {
+          tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+      });
+    }
+  </script>
+</body>
+</html>

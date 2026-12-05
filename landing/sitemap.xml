@@ -6,6 +6,11 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/adi-adxl345.html</loc>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/bosch-bme280.html</loc>
     <lastmod>2026-12-05</lastmod>
     <priority>0.8</priority>
@@ -16,7 +21,27 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/microchip-mcp23017.html</loc>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/nxp-pca9685.html</loc>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/rp2040.html</loc>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/ti-ads1115.html</loc>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://3444170875qqcom-blip.github.io/silicon-lens/chips/ti-ina219.html</loc>
     <lastmod>2026-12-05</lastmod>
     <priority>0.8</priority>
   </url>

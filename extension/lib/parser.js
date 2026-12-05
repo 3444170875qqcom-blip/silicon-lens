@@ -1,5 +1,5 @@
-// SiliconLens v0.2 — Multi-vendor pure client-side semiconductor datasheet parser
-// Verified on real official PDFs: Raspberry Pi RP2040, Espressif ESP32-C3, TI INA226, Bosch BME280.
+// SiliconLens v0.5 — Multi-vendor pure client-side semiconductor datasheet parser
+// Verified on real official PDFs from 7 vendors: TI, Bosch, Espressif, Raspberry Pi, Analog Devices, Microchip, NXP.
 
 const PERIPH_TAGS = [
   ["SPI", /\b(?:SPI\d*|QSPI|SPICLK|SPID|SPIQ|SPICS|MOSI|MISO|SCK|SDO|SDI|CSB|CSn?)\b/i],
@@ -143,7 +143,7 @@ function sanitizeIdentifier(str) {
 }
 
 function detectChipTitle(firstPages) {
-  const chipRe = /\b(?:STM32[A-Z0-9]*|ESP32[-A-Z0-9]*|RP2040|RP2350|nRF\d+|ATmega\d+|ATtiny\d+|MSP430[A-Z0-9]*|LPC\d+|SAM[DE]\d+|IMX\d+|GD32[A-Z0-9]*|CH32[A-Z0-9]*|TMS320[A-Z0-9]*|BME\d+|BMP\d+|BMI\d+|BNO\d+|MPU\d+|INA\d+|ADS\d+|TPS\d+|DRV\d+|LM\d+|AD\d{4}|MAX\d+|MCP\d+|TCA\d+|PCA\d+|ST77\d+)\b/i;
+  const chipRe = /\b(?:STM32[A-Z0-9]*|ESP32[-A-Z0-9]*|RP2040|RP2350|nRF\d+|ATmega\d+|ATtiny\d+|MSP430[A-Z0-9]*|LPC\d+|SAM[DE]\d+|IMX\d+|GD32[A-Z0-9]*|CH32[A-Z0-9]*|TMS320[A-Z0-9]*|BME\d+|BMP\d+|BMI\d+|BNO\d+|MPU\d+|INA\d+|ADS\d+|TPS\d+|DRV\d+|LM\d+|ADXL\d+|AD[A-Z]*\d{3,4}|MAX\d+|MCP\d+|TCA\d+|PCA\d+|ST77\d+)\b/i;
   for (const pg of firstPages.slice(0, 2)) {
     for (const row of pg.rows.slice(0, 10)) {
       const text = row.cells.join(" ").replace(/\b(\w+)(\s+\1\b)+/gi, "$1").trim();
@@ -156,16 +156,26 @@ function detectChipTitle(firstPages) {
   return first.slice(0, 72);
 }
 
-function inferBitWidth(fields, resetStr = "") {
+function binaryToHex(binStr) {
+  const clean = (binStr || "").replace(/\s+/g, "").replace(/b$/i, "");
+  if (!/^[01]{2,32}$/.test(clean)) return "";
+  const val = parseInt(clean, 2);
+  const digits = Math.max(2, Math.ceil(clean.length / 4));
+  return "0x" + val.toString(16).toLowerCase().padStart(digits, "0");
+}
+
+function inferBitWidth(fields, resetStr = "", explicitWidth = 0) {
   let maxBit = 0;
   for (const f of fields || []) {
     if (f.msb > maxBit) maxBit = f.msb;
   }
   if (maxBit > 15) return 32;
   if (maxBit > 7) return 16;
+  if (explicitWidth === 8 || explicitWidth === 16 || explicitWidth === 32) return explicitWidth;
   const rClean = (resetStr || "").replace(/^0x/i, "").replace(/[^0-9a-fA-F]/g, "");
   if (rClean.length > 4) return 32;
   if (rClean.length > 2) return 16;
+  if (rClean.length === 2) return 8;
   return maxBit > 0 ? 8 : 32;
 }
 
@@ -216,7 +226,8 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
         access: entry.access || "",
         description: entry.description || "",
         page: entry.page,
-        bitWidth: 32,
+        bitWidth: entry.bitWidth || 32,
+        explicitWidth: entry.bitWidth || 0,
         fields: [],
       };
       registersMap.set(key, existing);
@@ -225,6 +236,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       if (normOffset && !existing.offset) existing.offset = normOffset;
       if (entry.reset && !existing.reset) existing.reset = entry.reset;
       if (entry.access && !existing.access) existing.access = entry.access;
+      if (entry.bitWidth && !existing.explicitWidth) existing.explicitWidth = entry.bitWidth;
       if (entry.description && entry.description.length > existing.description.length) {
         existing.description = entry.description;
       }
@@ -263,9 +275,9 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
     const pno = pg.page;
     const rows = pg.rows || [];
     const pageBlob = rows.map((r) => r.line).join("\n");
-    const isPinPage = /\b(?:Pin[\s-]+(?:Overview|Definitions|Layout|Functions|Assignments|Descriptions?|Multiplexing|Configuration|out)|GPIO\s+Functions|IO\s+MUX|Alternate\s+Function|Pinout)\b/i.test(pageBlob);
+    const isPinPage = /\b(?:Pin[\s-]+(?:Overview|Definitions|Layout|Functions|Assignments|Descriptions?|Multiplexing|Configuration|out)|Pinning|GPIO\s+Functions|IO\s+MUX|Alternate\s+Function|Pinout)\b/i.test(pageBlob);
     const isSpecPage = /\b(?:Absolute\s+Maximum\s+Ratings|Recommended\s+Operating\s+Conditions|Electrical\s+Characteristics|DC\s+Characteristics|Power\s+Supply|Power\s+Consumption|Thermal\s+Characteristics)\b/i.test(pageBlob);
-    const isRegMapPage = /\b(?:Register\s+(?:Maps?|Set|Summary|Description)|Memory\s+map|List\s+of\s+Registers)\b/i.test(pageBlob);
+    const isRegMapPage = /\b(?:Register\s+(?:Maps?|Set|Summary|Description|Definitions)|Memory\s+map|List\s+of\s+Registers|Control\s+Register\s+Summary)\b/i.test(pageBlob);
 
     inBitfieldTable = false;
 
@@ -319,18 +331,25 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
         continue;
       }
 
-      // ── 1C. TI section heading: "7.1.1 Configuration Register (00h) (Read/Write)" or "Configuration Register (00h)" ──
-      const mTiHeading = joined.match(/^(?:\d+(?:\.\d+)*\s+)?([A-Za-z][A-Za-z0-9/\-\s]{1,32}?)\s+Register\s*\(\s*(0x[0-9a-fA-F]{1,4}|[0-9a-fA-F]{2,4}h)\s*\)(?:\s*\([^)]{1,24}\))?\s*$/i);
+      // ── 1C. TI section heading:
+      //   "7.1.1 Configuration Register (00h) (Read/Write)"
+      //   "8.6.2.1 Configuration Register (address = 00h) [reset = 399Fh]"
+      //   "8.1.3 Config Register (P[1:0] = 01b) [reset = 8583h]" ──
+      const mTiHeading = joined.match(/^(?:\d+(?:\.\d+)*\s+)?([A-Za-z][A-Za-z0-9/_\-\s]{1,32}?)\s+Register\s*\(\s*(?:(?:address|offset|P\[\d+:\d+\])\s*=\s*)?(0x[0-9a-fA-F]{1,4}|[0-9a-fA-F]{2,4}h|[01]{2,4}b)\s*\)(?:\s*\[reset\s*=\s*(0x[0-9a-fA-F]+|[0-9a-fA-F]{2,4}h)\])?(?:\s*\([^)]{1,24}\))?\s*$/i);
       if (mTiHeading && !/\.{4,}/.test(joined)) {
         const rawTitle = mTiHeading[1].trim();
         const words = rawTitle.split(/\s+/);
         const hasProseWord = /\b(?:the|in|of|has|is|are|was|for|with|from|when|that|this|single|bits?|mode\s+control|see|table)\b/i.test(rawTitle);
         if (words.length <= 4 && !hasProseWord) {
           const regName = rawTitle.replace(/\s+/g, "_");
+          const rawAddr = mTiHeading[2];
+          const normAddr = /b$/i.test(rawAddr) ? binaryToHex(rawAddr) : parseHexAddr(rawAddr);
+          const rawRst = mTiHeading[3] ? parseHexAddr(mTiHeading[3]) : "";
           activeDetailReg = upsertRegister({
             peripheral: "",
             name: regName,
-            offset: parseHexAddr(mTiHeading[2]),
+            offset: normAddr,
+            reset: rawRst,
             description: rawTitle + " Register",
             page: pno,
             isDetail: true,
@@ -338,6 +357,97 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
           tiActiveReg = activeDetailReg;
           inBitfieldTable = false;
           continue;
+        }
+      }
+
+      // ── 1C2. TI dual-register heading: "8.1.4 Lo_thresh (P[1:0] = 10b) [reset = 8000h] and Hi_thresh (P[1:0] = 11b) [reset = 7FFFh] Registers" ──
+      if (/P\[\d+:\d+\]\s*=\s*[01]+b/i.test(joined) && /\bRegisters?\b/i.test(joined) && !/\.{4,}/.test(joined)) {
+        const pairMatches = [...joined.matchAll(/([A-Za-z][A-Za-z0-9_]{2,24})\s*\(\s*P\[\d+:\d+\]\s*=\s*([01]{2,4}b)\s*\)(?:\s*\[reset\s*=\s*([0-9a-fA-F]{2,4}h)\])?/gi)];
+        if (pairMatches.length >= 1) {
+          for (const pm of pairMatches) {
+            activeDetailReg = upsertRegister({
+              peripheral: "",
+              name: pm[1],
+              offset: binaryToHex(pm[2]),
+              reset: pm[3] ? parseHexAddr(pm[3]) : "",
+              description: `${pm[1]} Register`,
+              bitWidth: 16,
+              page: pno,
+              isDetail: true,
+            });
+            tiActiveReg = activeDetailReg;
+          }
+          inBitfieldTable = false;
+          continue;
+        }
+      }
+
+      // ── 1C3. Analog Devices detail heading: "Register 0x2D—POWER_CTL (Read/Write)" ──
+      const mAdiHeading = joined.match(/Register\s+(0x[0-9a-fA-F]{2,4})\s*[—–-]\s*([A-Z][A-Z0-9_]{1,28})\s*(?:\(([^)]{1,24})\))?/);
+      if (mAdiHeading && !/\.{4,}/.test(joined)) {
+        activeDetailReg = upsertRegister({
+          peripheral: "",
+          name: mAdiHeading[2],
+          offset: parseHexAddr(mAdiHeading[1]),
+          access: mAdiHeading[3] ? (/only/i.test(mAdiHeading[3]) ? "RO" : "RW") : "",
+          bitWidth: 8,
+          page: pno,
+          isDetail: true,
+        });
+        tiActiveReg = activeDetailReg;
+        inBitfieldTable = false;
+        continue;
+      }
+
+      // ── 1C4. NXP detail heading: "Table 5. MODE1 - Mode register 1 (address 00h) bit description" ──
+      const mNxpHeading = joined.match(/Table\s+\d+\.\s*([A-Z][A-Z0-9_]{1,24})\s*[-–—]\s*([^(]{3,60})\(address\s+(0x[0-9a-fA-F]{2}|[0-9a-fA-F]{2}h)\)\s*bit\s+description/i);
+      if (mNxpHeading) {
+        activeDetailReg = upsertRegister({
+          peripheral: "",
+          name: mNxpHeading[1],
+          offset: parseHexAddr(mNxpHeading[3]),
+          description: mNxpHeading[2].trim(),
+          bitWidth: 8,
+          page: pno,
+          isDetail: true,
+        });
+        tiActiveReg = activeDetailReg;
+        inBitfieldTable = true;
+        continue;
+      }
+
+      // ── 1C5. ADI horizontal bit-diagram row: "D7 | D6 | D5 | D4 | D3 | D2 | D1 | D0" (or D7..D4 / D3..D0) ──
+      const dBits = cells.filter((c) => /^D[0-7]$/.test(c));
+      if (activeDetailReg && dBits.length >= 4 && dBits.length <= 8) {
+        const bitNums = dBits.map((c) => Number(c.slice(1)));
+        const isDescending = bitNums.every((n, idx) => idx === 0 || n === bitNums[idx - 1] - 1);
+        if (isDescending) {
+          // Look ahead 1..3 rows in case 2-column prose interleaves between the D7..D0 header and field row
+          for (let look = 1; look <= 3 && i + look < rows.length; look++) {
+            const candCells = rows[i + look].cells.filter((c) => c.length <= 24);
+            const tokCount = candCells.filter((c) => /^[01xX\-—]+$/.test(c) || /^[A-Za-z][A-Za-z0-9_]{1,18}$/.test(c)).length;
+            if (candCells.length >= 4 && candCells.length <= bitNums.length && tokCount >= Math.max(3, candCells.length - 1)) {
+              for (let bIdx = 0; bIdx < candCells.length; bIdx++) {
+                const tok = candCells[bIdx].trim();
+                if (!tok || /^[01xX\-—]+$/.test(tok) || /^(?:Reserved|source|setting)$/i.test(tok) || !/^[A-Za-z][A-Za-z0-9_]{1,18}$/.test(tok)) continue;
+                const msb = bitNums[bIdx];
+                const lsb = (bIdx === candCells.length - 1 && candCells.length < bitNums.length)
+                  ? bitNums[bitNums.length - 1]
+                  : msb;
+                const width = msb - lsb + 1;
+                const mask = ((1 << width) - 1) >>> 0;
+                addFieldToReg(
+                  activeDetailReg,
+                  { bitsLabel: msb === lsb ? `${msb}` : `${msb}:${lsb}`, msb, lsb, width, maskHex: "0x" + mask.toString(16).toUpperCase() },
+                  tok,
+                  `${tok} bit${width > 1 ? "s" : ""} [${msb === lsb ? msb : `${msb}:${lsb}`}]`,
+                  activeDetailReg.access || "RW",
+                  ""
+                );
+              }
+              break;
+            }
+          }
         }
       }
 
@@ -388,23 +498,102 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
         }
       }
 
-      // ── 1G. Standard bitfield table header ("Bits | Description | Type | Reset") ──
-      if (/\bBits?\b/i.test(cells[0] || "") && cells.length >= 3 && /\b(?:Description|Name|Field|Type|Access|Reset)\b/i.test(joined)) {
+      // ── 1G. Standard bitfield table header ("Bits | Description | Type | Reset" or NXP "Bit | Symbol | Access | Value | Description") ──
+      if (/\bBits?\b/i.test(cells[0] || "") && cells.length >= 3 && /\b(?:Description|Name|Field|Symbol|Type|Access|Reset)\b/i.test(joined)) {
         inBitfieldTable = true;
         continue;
       }
 
       if (inBitfieldTable && activeDetailReg && cells.length >= 2) {
+        // Reject bracketed footnote markers like "[1]" or "[4]" (NXP footnotes below bit tables)
+        if (/^\[\d+\]$/.test((cells[0] || "").trim())) continue;
         const br = parseBitRange(cells[0]);
         if (br) {
           const rawField = (cells[1] || "").trim();
-          const access = (cells.find((c, idx) => idx >= 2 && /^(?:RW|RO|WO|WC|SC|R\/W|R|W|RC|W1C|-)$/i.test(c)) || "").toUpperCase();
+          // Reject page footers ("26 | Submit Documentation Feedback | Copyright...")
+          if (/^(?:Submit\s+Documentation|Copyright|www\.|Product\s+Folder|Page\s+\d)/i.test(rawField)) {
+            continue;
+          }
+          const access = (cells.find((c, idx) => idx >= 2 && /^(?:RW|RO|WO|WC|SC|R\/W\*?|R|W|RC|W1C|-)$/i.test(c)) || "").toUpperCase();
           const reset = cells.find((c, idx) => idx >= 2 && /^(?:0x[0-9a-fA-F]+|[01]+b?|-)$/i.test(c)) || "";
-          addFieldToReg(activeDetailReg, br, rawField, rawField, access, reset);
+          // Reject numbered prose/enum lines ("0* | Restart disabled.", "4 | When the SLEEP bit...") that lack both Access and Reset columns
+          const isProseSubRow = /\s/.test(rawField) && !access && !reset && /^(?:\d+\*?)$/.test(cells[0].trim());
+          if (!isProseSubRow) {
+            const descText = cells.length >= 4 && /^[A-Za-z][A-Za-z0-9_\[\]:]*$/.test(rawField) ? cells.slice(3).join(" ").trim() || rawField : rawField;
+            addFieldToReg(activeDetailReg, br, rawField, descText, access.replace("*", ""), reset);
+          }
           continue;
         } else if (/^(?:Table|Section|\d+\.\d+)/i.test(cells[0])) {
           inBitfieldTable = false;
         }
+      }
+
+      // ── 2A0. Analog Devices Register Map row: "0x2D | 45 | POWER_CTL | R/W | 00000000 | Power-saving features control" ──
+      const addrAdi = parseHexAddr(cells[0]);
+      if (addrAdi && cells.length >= 5 && /^\d{1,3}$/.test(cells[1]) && /^[A-Za-z][A-Za-z0-9_]{1,28}$/.test(cells[2]) && /^(?:R\/W|R|W|RO|RW)$/i.test(cells[3])) {
+        const rstHex = binaryToHex(cells[4]) || parseHexAddr(cells[4]);
+        upsertRegister({
+          peripheral: "",
+          name: cells[2],
+          offset: addrAdi,
+          access: cells[3].replace("/", ""),
+          reset: rstHex,
+          bitWidth: 8,
+          description: cells.slice(5).join(" ").slice(0, 140),
+          page: pno,
+          isDetail: false,
+        });
+        continue;
+      }
+
+      // ── 2A1. Microchip 8-bit Register Summary row: "IOCON | 05 | BANK | MIRROR | SEQOP | DISSLW | HAEN | ODR | INTPOL | — | 0000 0000" ──
+      if (isRegMapPage && cells.length >= 10 && /^[A-Z][A-Z0-9_]{2,18}$/.test(cells[0]) && /^[0-9A-Fa-f]{2}$/.test(cells[1])) {
+        const bitCols = cells.slice(2, 10);
+        const looksLikeBitRow = bitCols.every((c) => c.length <= 12 && (/^[A-Za-z][A-Za-z0-9_]*$/.test(c) || /^[—–\-01]$/.test(c)));
+        if (looksLikeBitRow) {
+          const rstBin = cells[10] ? binaryToHex(cells[10]) : "";
+          const reg = upsertRegister({
+            peripheral: "",
+            name: cells[0],
+            offset: "0x" + cells[1].toLowerCase(),
+            reset: rstBin,
+            bitWidth: 8,
+            description: `${cells[0]} (8-bit register)`,
+            page: pno,
+            isDetail: false,
+          });
+          if (reg) {
+            for (let b = 0; b < 8; b++) {
+              const fname = bitCols[b];
+              if (!fname || /^[—–\-01]$/.test(fname)) continue;
+              const bitPos = 7 - b;
+              addFieldToReg(
+                reg,
+                { bitsLabel: `${bitPos}`, msb: bitPos, lsb: bitPos, width: 1, maskHex: "0x1" },
+                fname,
+                `${fname} [bit ${bitPos}]`,
+                "RW",
+                ""
+              );
+            }
+          }
+          continue;
+        }
+      }
+
+      // ── 2A2. NXP Register Summary row: "0 | 00 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | MODE1 | read/write | Mode register 1" ──
+      if (isRegMapPage && cells.length >= 12 && /^\d{1,3}$/.test(cells[0]) && /^[0-9A-Fa-f]{2}$/.test(cells[1]) && /^[A-Z][A-Z0-9_]{2,24}$/.test(cells[10])) {
+        upsertRegister({
+          peripheral: "",
+          name: cells[10],
+          offset: "0x" + cells[1].toLowerCase(),
+          access: /read\/write/i.test(cells[11] || "") ? "RW" : (/read/i.test(cells[11] || "") ? "RO" : ""),
+          bitWidth: 8,
+          description: cells.slice(12).join(" ").slice(0, 140),
+          page: pno,
+          isDetail: false,
+        });
+        continue;
       }
 
       // ── 2A. TI Register Summary row: "00h | Configuration Register | ... | 4127 | R/W" ──
@@ -509,26 +698,51 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
         }
       }
 
-      // Layout B (TI / Bosch): Pin Name in col 0, Pin No in col 1 ("A0 | 2 | Digital input | Address pin...")
+      // Layout B (TI / Bosch / NXP):
+      //   Single package: "A0 | 2 | Digital input | Address pin..."
+      //   Dual package (NXP/TI): "LED12 | 19 | 16 | O | LED driver 12" or "IN+ | 1 | 8 | Positive differential..."
       if (isPinPage && cells.length >= 3 && /^[A-Za-z][A-Za-z0-9_+\-–/]{0,18}$/.test(cells[0]) && /^\d{1,3}$/.test(cells[1])) {
         const pinNum = Number(cells[1]);
         const name = cells[0];
         const col2 = cells[2] || "";
-        // Reject package pinout diagram lines where col 2 is just another pin number (e.g. "SDA | 4 | 7")
-        if (pinNum <= 256 && !/^\d+$/.test(col2) && col2.length >= 2 && !/^(?:Table|Figure|Pin|Page|Note|Section)$/i.test(name)) {
-          const pinType = col2;
-          const funcs = cells.slice(3).join(" ").trim() || pinType;
-          const key = `${pinNum}:${name}`;
-          const prev = pinsMap.get(key);
-          if (!prev || funcs.length > prev.functions.length) {
-            pinsMap.set(key, {
-              pinNo: pinNum,
-              name,
-              type: pinType,
-              functions: funcs.slice(0, 180),
-              tags: detectTags(`${name} ${pinType} ${funcs}`),
-              page: pno,
-            });
+        const isNoiseName = /^(?:Table|Figure|Pin|Page|Note|Section|Package|Top|View)$/i.test(name);
+        if (pinNum <= 256 && !isNoiseName) {
+          // Case B1: Dual-package table ("LED12 | 19 | 16 | O | LED driver 12" or "IN+ | 1 | 8 | Positive shunt...")
+          if (/^\d{1,3}$/.test(col2) && cells.length >= 4 && !/^\d/.test(cells[3]) && cells[3].length >= 1) {
+            const isShortType = /^(?:I|O|I\/O|IO|P|NC|Input|Output|Analog|Digital|Power|power supply|ground)$/i.test(cells[3].trim());
+            const pinType = isShortType ? cells[3].trim() : (/^(?:VDD|VSS|GND|VS)$/i.test(name) ? "Power" : "I/O");
+            const funcs = (isShortType ? cells.slice(4) : cells.slice(3)).join(" ").trim() || pinType;
+            // Reject package pinout diagrams where col 3 is just another short pin name like "SCL" or "AIN3"
+            if (funcs.length >= 4 && !/^\d+\s+[A-Z]/.test(col2)) {
+              const key = `${pinNum}:${name}`;
+              const prev = pinsMap.get(key);
+              if (!prev || funcs.length > prev.functions.length) {
+                pinsMap.set(key, {
+                  pinNo: pinNum,
+                  name,
+                  type: pinType,
+                  functions: funcs.slice(0, 180),
+                  tags: detectTags(`${name} ${pinType} ${funcs}`),
+                  page: pno,
+                });
+              }
+            }
+          } else if (!/^\d+$/.test(col2) && !/^\d+\s+[A-Za-z]/.test(col2) && col2.length >= 2 && !/^PCA\d+/i.test(col2)) {
+            // Case B2: Standard single-package row ("A0 | 2 | Digital input | Address pin...")
+            const pinType = col2;
+            const funcs = cells.slice(3).join(" ").trim() || pinType;
+            const key = `${pinNum}:${name}`;
+            const prev = pinsMap.get(key);
+            if (!prev || funcs.length > prev.functions.length) {
+              pinsMap.set(key, {
+                pinNo: pinNum,
+                name,
+                type: pinType,
+                functions: funcs.slice(0, 180),
+                tags: detectTags(`${name} ${pinType} ${funcs}`),
+                page: pno,
+              });
+            }
           }
         }
       }
@@ -572,7 +786,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
 
   const registers = [...registersMap.values()].map((r) => {
     r.fields.sort((a, b) => b.msb - a.msb);
-    r.bitWidth = inferBitWidth(r.fields, r.reset);
+    r.bitWidth = inferBitWidth(r.fields, r.reset, r.explicitWidth || 0);
     return r;
   }).sort((a, b) => {
     const fa = b.fields.length - a.fields.length;

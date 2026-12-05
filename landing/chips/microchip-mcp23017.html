@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Microchip MCP23017 Register Bitfield Calculator, Pinout &amp; KiCad Symbol — SiliconLens</title>
+  <meta name="description" content="Free offline-deterministic Microchip MCP23017 datasheet tool: 21 registers (21 bitfield tables), 28 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 42-page official PDF." />
+  <meta name="keywords" content="MCP23017 IOCON register calculator, MCP23017 IODIRA 0x00, MCP23017 KiCad symbol, MCP23017 pinout CSV" />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 42px 0 34px; border-bottom: 1px solid var(--line); }
+    .crumb { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-bottom: 10px; }
+    .crumb a { color: inherit; text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; font-weight: 400; margin: 0 0 12px; }
+    .lead { color: var(--ink-dim); font-size: 16px; max-width: 760px; margin: 0 0 22px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .stat { background: var(--paper); padding: 13px 16px; }
+    .stat-v { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .stat-k { font-size: 12px; color: var(--ink-dim); }
+
+    section.band { padding: 38px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 18px; font-size: 14.5px; }
+
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-sel { background: #191d21; color: #e6eaee; border: 1px solid #303740; font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 2px; max-width: 100%; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 145px; border-radius: 2px; }
+    .calc-dec button, .btn-mini { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-mini.ghost { background: transparent; color: #c7d0d9; border: 1px solid #39424d; font-weight: 500; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; word-break: break-word; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; padding: 8px 14px 0; }
+    pre.demo-code { margin: 0; padding: 14px 16px 18px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; }
+
+    .filter-input { width: 100%; max-width: 340px; padding: 8px 11px; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 13px; border-radius: 3px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid #ece6da; vertical-align: top; }
+    th { background: var(--paper-2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-dim); }
+    .mono { font-family: var(--mono); }
+    .strong { font-weight: 700; }
+    .dim { color: var(--ink-dim); font-size: 12px; }
+
+    .cta-box { background: var(--paper-2); border: 1px solid var(--gold); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cta-box h3 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin: 0 0 6px; }
+    .cta-box p { margin: 0; color: var(--ink-dim); font-size: 14px; max-width: 600px; }
+    .btn { display: inline-block; padding: 11px 18px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .chip-link { display: block; border: 1px solid var(--line); background: #fff; padding: 14px; text-decoration: none; color: inherit; }
+    .chip-link:hover { border-color: var(--gold); }
+    .chip-link-title { font-family: var(--mono); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .chip-link-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 24px 0 38px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="../index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        <a href="#calculator">Bitfield Calculator</a>
+        <a href="#exports">C / SVD / KiCad Exports</a>
+        <a href="#pinout">Pinout Table</a>
+        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / MCP23017</div>
+        <h1>Microchip MCP23017 — Register Bitfield Calculator &amp; KiCad / SVD Preview</h1>
+        <p class="lead">16-Bit I2C I/O Expander with Serial Interface (8-bit Registers &amp; 28-Pin KiCad Symbol). Parsed locally from the official 42-page datasheet PDF (microchip_mcp23017.pdf) in 208 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <div class="stats">
+          <div class="stat"><div class="stat-v">42 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
+          <div class="stat"><div class="stat-v">21</div><div class="stat-k">Registers (21 bitfield tables)</div></div>
+          <div class="stat"><div class="stat-v">28</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">10</div><div class="stat-k">Electrical limits indexed</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="band">
+      <div class="wrap">
+        <h2>Interactive MCP23017 Bitfield Calculator</h2>
+        <p class="sec-sub">Paste a raw hex reading from your logic analyzer or JTAG debugger to decode every bitfield, or edit field values to generate exact hex, grouped binary, and a ready-to-paste C expression.</p>
+        <div class="calc-panel">
+          <div class="calc-top">
+            <select id="regSelect" class="calc-sel" aria-label="Select register"></select>
+            <div class="calc-dec">
+              <input id="hexInput" type="text" placeholder="0x0000" aria-label="Hex value to decode" />
+              <button id="btnDecode" type="button">Decode Hex</button>
+            </div>
+          </div>
+          <div id="regDesc" class="dim" style="color:#9aa4af;margin-bottom:12px;"></div>
+          <div class="calc-fields" id="calcFields"></div>
+          <div class="calc-res">
+            <div class="calc-res-hex" id="outHex">0x0000</div>
+            <div class="calc-res-bin" id="outBin"></div>
+            <div class="calc-res-c" id="outC"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exports" class="band">
+      <div class="wrap">
+        <h2>Real Generated Outputs (MCP23017)</h2>
+        <p class="sec-sub">Direct untouched output from SiliconLens v0.4 local exporters. Copy or download directly into your firmware or KiCad 7/8 schematic library.</p>
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs" id="expTabs">
+              <button class="dtab active" data-key="cheader" type="button">C Header (.h)</button><button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button><button class="dtab" data-key="kicad" type="button">KiCad 7/8 (.kicad_sym)</button><button class="dtab" data-key="csv" type="button">Pinout CSV (.csv)</button>
+            </div>
+            <div class="demo-actions">
+              <button id="btnCopyExp" class="btn-mini ghost" type="button">Copy</button>
+              <button id="btnDlExp" class="btn-mini" type="button">Download</button>
+            </div>
+          </div>
+          <div class="demo-meta" id="expMeta"></div>
+          <pre class="demo-code" id="expCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="pinout" class="band">
+      <div class="wrap">
+        <h2>MCP23017 Pinout &amp; Inferred KiCad Types (28 pins)</h2>
+        <p class="sec-sub">Filter by pin number, signal name, or peripheral function. Every row links back to its exact datasheet page.</p>
+        <input id="pinFilter" class="filter-input" type="search" placeholder="Filter pins (e.g. SDA, VDD, GPIO, SPI)..." />
+        <div class="tbl-wrap">
+          <table id="pinTable">
+            <thead><tr><th>Pin</th><th>Name</th><th>Vendor Type</th><th>KiCad Type</th><th>Function / Notes</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">1</td>
+      <td class="mono strong">GPB4</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">2</td>
+      <td class="mono strong">GPB5</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">3</td>
+      <td class="mono strong">GPB6</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">4</td>
+      <td class="mono strong">GPB7</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">5</td>
+      <td class="mono strong">V</td>
+      <td>P</td>
+      <td class="mono">passive</td>
+      <td>Power</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">6</td>
+      <td class="mono strong">VSS</td>
+      <td>P</td>
+      <td class="mono">power_in</td>
+      <td>Ground</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">7</td>
+      <td class="mono strong">NC/CS</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>NC (MCP23017)/Chip Select (MCP23S17)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">8</td>
+      <td class="mono strong">SCK</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>Serial clock input</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">9</td>
+      <td class="mono strong">SDA/SI</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Serial data I/O (MCP23017)/Serial data input (MCP23S17)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">10</td>
+      <td class="mono strong">NC/SO</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>NC (MCP23017)/Serial data out (MCP23S17)</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">11</td>
+      <td class="mono strong">A0</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>Hardware address pin. Must be externally biased.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">12</td>
+      <td class="mono strong">A1</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>Hardware address pin. Must be externally biased.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">13</td>
+      <td class="mono strong">A2</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>Hardware address pin. Must be externally biased.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">14</td>
+      <td class="mono strong">RESET</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>Hardware reset. Must be externally biased.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">15</td>
+      <td class="mono strong">INTB</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>Interrupt output for PORTB. Can be configured as active-high, active-low or open-drain.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">16</td>
+      <td class="mono strong">INTA</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>Interrupt output for PORTA. Can be configured as active-high, active-low or open-drain.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">17</td>
+      <td class="mono strong">GPA0</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">18</td>
+      <td class="mono strong">GPA1</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">19</td>
+      <td class="mono strong">GPA2</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">20</td>
+      <td class="mono strong">GPA3</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">21</td>
+      <td class="mono strong">GPA4</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">22</td>
+      <td class="mono strong">GPA5</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">23</td>
+      <td class="mono strong">GPA6</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">24</td>
+      <td class="mono strong">GPA7</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">25</td>
+      <td class="mono strong">GPB0</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">26</td>
+      <td class="mono strong">GPB1</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">27</td>
+      <td class="mono strong">GPB2</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">28</td>
+      <td class="mono strong">GPB3</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.</td>
+      <td class="mono">p.11</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="registers" class="band">
+      <div class="wrap">
+        <h2>MCP23017 Register Map Preview (21 of 21)</h2>
+        <p class="sec-sub">Extracted register addresses, bit widths, reset defaults, and bitfield slices with source datasheet page citations.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Offset</th><th>Register</th><th>Width</th><th>Reset</th><th>Bitfields / Summary</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">0x00</td>
+      <td class="mono strong">IODIRA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0xff</td>
+      <td class="mono dim">IO7[7], IO6[6], IO5[5], IO4[4], IO3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x01</td>
+      <td class="mono strong">IPOLA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">IP7[7], IP6[6], IP5[5], IP4[4], IP3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x02</td>
+      <td class="mono strong">GPINTENA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">GPINT7[7], GPINT6[6], GPINT5[5], GPINT4[4], GPINT3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x03</td>
+      <td class="mono strong">DEFVALA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">DEF7[7], DEF6[6], DEF5[5], DEF4[4], DEF3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x04</td>
+      <td class="mono strong">INTCONA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">IOC7[7], IOC6[6], IOC5[5], IOC4[4], IOC3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x06</td>
+      <td class="mono strong">GPPUA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">PU7[7], PU6[6], PU5[5], PU4[4], PU3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x07</td>
+      <td class="mono strong">INTFA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">INT7[7], INT6[6], INT5[5], INT4[4], INT3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x08</td>
+      <td class="mono strong">INTCAPA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">ICP7[7], ICP6[6], ICP5[5], ICP4[4], ICP3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x09</td>
+      <td class="mono strong">GPIOA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">GP7[7], GP6[6], GP5[5], GP4[4], GP3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x0a</td>
+      <td class="mono strong">OLATA</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">OL7[7], OL6[6], OL5[5], OL4[4], OL3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x10</td>
+      <td class="mono strong">IODIRB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0xff</td>
+      <td class="mono dim">IO7[7], IO6[6], IO5[5], IO4[4], IO3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x11</td>
+      <td class="mono strong">IPOLB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">IP7[7], IP6[6], IP5[5], IP4[4], IP3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x12</td>
+      <td class="mono strong">GPINTENB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">GPINT7[7], GPINT6[6], GPINT5[5], GPINT4[4], GPINT3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x13</td>
+      <td class="mono strong">DEFVALB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">DEF7[7], DEF6[6], DEF5[5], DEF4[4], DEF3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x14</td>
+      <td class="mono strong">INTCONB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">IOC7[7], IOC6[6], IOC5[5], IOC4[4], IOC3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x16</td>
+      <td class="mono strong">GPPUB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">PU7[7], PU6[6], PU5[5], PU4[4], PU3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x17</td>
+      <td class="mono strong">INTFB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">INT7[7], INT6[6], INT5[5], INT4[4], INT3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x18</td>
+      <td class="mono strong">INTCAPB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">ICP7[7], ICP6[6], ICP5[5], ICP4[4], ICP3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x19</td>
+      <td class="mono strong">GPIOB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">GP7[7], GP6[6], GP5[5], GP4[4], GP3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x1a</td>
+      <td class="mono strong">OLATB</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">OL7[7], OL6[6], OL5[5], OL4[4], OL3[3]</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">0x05</td>
+      <td class="mono strong">IOCON</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">BANK[7], MIRROR[6], SEQOP[5], DISSLW[4], HAEN[3]</td>
+      <td class="mono">p.17</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+          </div>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <div class="chip-grid"><a class="chip-link" href="./adi-adxl345.html">
+      <div class="chip-link-title">Analog Devices ADXL345</div>
+      <div class="chip-link-meta">30 regs · 1 pins · 36p PDF</div>
+    </a>
+<a class="chip-link" href="./bosch-bme280.html">
+      <div class="chip-link-title">Bosch Sensortec BME280</div>
+      <div class="chip-link-meta">13 regs · 8 pins · 60p PDF</div>
+    </a>
+<a class="chip-link" href="./esp32-c3.html">
+      <div class="chip-link-title">Espressif ESP32-C3</div>
+      <div class="chip-link-meta">0 regs · 46 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./nxp-pca9685.html">
+      <div class="chip-link-title">NXP PCA9685</div>
+      <div class="chip-link-meta">75 regs · 27 pins · 52p PDF</div>
+    </a>
+<a class="chip-link" href="./rp2040.html">
+      <div class="chip-link-title">Raspberry Pi RP2040</div>
+      <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ads1115.html">
+      <div class="chip-link-title">Texas Instruments ADS1115</div>
+      <div class="chip-link-meta">4 regs · 2 pins · 57p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina219.html">
+      <div class="chip-link-title">Texas Instruments INA219</div>
+      <div class="chip-link-meta">6 regs · 7 pins · 38p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina226.html">
+      <div class="chip-link-title">Texas Instruments INA226</div>
+      <div class="chip-link-meta">10 regs · 10 pins · 41p PDF</div>
+    </a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>Generated locally by SiliconLens v0.4 · Zero cloud upload</span>
+      <span><a href="../index.html" style="color:inherit;">Back to SiliconLens Home</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const CALC_REGS = [{"name":"IOCON","peripheral":"","offset":"0x05","bitWidth":8,"reset":"0x00","page":17,"description":"IOCON (8-bit register)","fields":[{"name":"BANK","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"BANK [bit 7]"},{"name":"MIRROR","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"MIRROR [bit 6]"},{"name":"SEQOP","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"SEQOP [bit 5]"},{"name":"DISSLW","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"DISSLW [bit 4]"},{"name":"HAEN","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"HAEN [bit 3]"},{"name":"ODR","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"ODR [bit 2]"},{"name":"INTPOL","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"INTPOL [bit 1]"}]},{"name":"IODIRA","peripheral":"","offset":"0x00","bitWidth":8,"reset":"0xff","page":17,"description":"IODIRA (8-bit register)","fields":[{"name":"IO7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"IO7 [bit 7]"},{"name":"IO6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"IO6 [bit 6]"},{"name":"IO5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"IO5 [bit 5]"},{"name":"IO4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"IO4 [bit 4]"},{"name":"IO3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"IO3 [bit 3]"},{"name":"IO2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"IO2 [bit 2]"},{"name":"IO1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"IO1 [bit 1]"},{"name":"IO0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"IO0 [bit 0]"}]},{"name":"IPOLA","peripheral":"","offset":"0x01","bitWidth":8,"reset":"0x00","page":17,"description":"IPOLA (8-bit register)","fields":[{"name":"IP7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"IP7 [bit 7]"},{"name":"IP6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"IP6 [bit 6]"},{"name":"IP5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"IP5 [bit 5]"},{"name":"IP4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"IP4 [bit 4]"},{"name":"IP3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"IP3 [bit 3]"},{"name":"IP2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"IP2 [bit 2]"},{"name":"IP1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"IP1 [bit 1]"},{"name":"IP0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"IP0 [bit 0]"}]},{"name":"GPINTENA","peripheral":"","offset":"0x02","bitWidth":8,"reset":"0x00","page":17,"description":"GPINTENA (8-bit register)","fields":[{"name":"GPINT7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"GPINT7 [bit 7]"},{"name":"GPINT6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"GPINT6 [bit 6]"},{"name":"GPINT5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"GPINT5 [bit 5]"},{"name":"GPINT4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"GPINT4 [bit 4]"},{"name":"GPINT3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"GPINT3 [bit 3]"},{"name":"GPINT2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"GPINT2 [bit 2]"},{"name":"GPINT1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"GPINT1 [bit 1]"},{"name":"GPINT0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"GPINT0 [bit 0]"}]},{"name":"DEFVALA","peripheral":"","offset":"0x03","bitWidth":8,"reset":"0x00","page":17,"description":"DEFVALA (8-bit register)","fields":[{"name":"DEF7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"DEF7 [bit 7]"},{"name":"DEF6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"DEF6 [bit 6]"},{"name":"DEF5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"DEF5 [bit 5]"},{"name":"DEF4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"DEF4 [bit 4]"},{"name":"DEF3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"DEF3 [bit 3]"},{"name":"DEF2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"DEF2 [bit 2]"},{"name":"DEF1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"DEF1 [bit 1]"},{"name":"DEF0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"DEF0 [bit 0]"}]},{"name":"INTCONA","peripheral":"","offset":"0x04","bitWidth":8,"reset":"0x00","page":17,"description":"INTCONA (8-bit register)","fields":[{"name":"IOC7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"IOC7 [bit 7]"},{"name":"IOC6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"IOC6 [bit 6]"},{"name":"IOC5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"IOC5 [bit 5]"},{"name":"IOC4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"IOC4 [bit 4]"},{"name":"IOC3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"IOC3 [bit 3]"},{"name":"IOC2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"IOC2 [bit 2]"},{"name":"IOC1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"IOC1 [bit 1]"},{"name":"IOC0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"IOC0 [bit 0]"}]},{"name":"GPPUA","peripheral":"","offset":"0x06","bitWidth":8,"reset":"0x00","page":17,"description":"GPPUA (8-bit register)","fields":[{"name":"PU7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"PU7 [bit 7]"},{"name":"PU6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"PU6 [bit 6]"},{"name":"PU5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"PU5 [bit 5]"},{"name":"PU4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"PU4 [bit 4]"},{"name":"PU3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"PU3 [bit 3]"},{"name":"PU2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"PU2 [bit 2]"},{"name":"PU1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"PU1 [bit 1]"},{"name":"PU0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"PU0 [bit 0]"}]},{"name":"INTFA","peripheral":"","offset":"0x07","bitWidth":8,"reset":"0x00","page":17,"description":"INTFA (8-bit register)","fields":[{"name":"INT7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"INT7 [bit 7]"},{"name":"INT6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"INT6 [bit 6]"},{"name":"INT5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"INT5 [bit 5]"},{"name":"INT4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"INT4 [bit 4]"},{"name":"INT3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"INT3 [bit 3]"},{"name":"INT2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"INT2 [bit 2]"},{"name":"INT1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"INT1 [bit 1]"},{"name":"INTO","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"INTO [bit 0]"}]},{"name":"INTCAPA","peripheral":"","offset":"0x08","bitWidth":8,"reset":"0x00","page":17,"description":"INTCAPA (8-bit register)","fields":[{"name":"ICP7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"ICP7 [bit 7]"},{"name":"ICP6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"ICP6 [bit 6]"},{"name":"ICP5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"ICP5 [bit 5]"},{"name":"ICP4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"ICP4 [bit 4]"},{"name":"ICP3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"ICP3 [bit 3]"},{"name":"ICP2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"ICP2 [bit 2]"},{"name":"ICP1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"ICP1 [bit 1]"},{"name":"ICP0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"ICP0 [bit 0]"}]},{"name":"GPIOA","peripheral":"","offset":"0x09","bitWidth":8,"reset":"0x00","page":17,"description":"GPIOA (8-bit register)","fields":[{"name":"GP7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"GP7 [bit 7]"},{"name":"GP6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"GP6 [bit 6]"},{"name":"GP5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"GP5 [bit 5]"},{"name":"GP4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"GP4 [bit 4]"},{"name":"GP3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"GP3 [bit 3]"},{"name":"GP2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"GP2 [bit 2]"},{"name":"GP1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"GP1 [bit 1]"},{"name":"GP0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"GP0 [bit 0]"}]},{"name":"OLATA","peripheral":"","offset":"0x0a","bitWidth":8,"reset":"0x00","page":17,"description":"OLATA (8-bit register)","fields":[{"name":"OL7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"OL7 [bit 7]"},{"name":"OL6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"OL6 [bit 6]"},{"name":"OL5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"OL5 [bit 5]"},{"name":"OL4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"OL4 [bit 4]"},{"name":"OL3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"OL3 [bit 3]"},{"name":"OL2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"OL2 [bit 2]"},{"name":"OL1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"OL1 [bit 1]"},{"name":"OL0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"OL0 [bit 0]"}]},{"name":"IODIRB","peripheral":"","offset":"0x10","bitWidth":8,"reset":"0xff","page":17,"description":"IODIRB (8-bit register)","fields":[{"name":"IO7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"IO7 [bit 7]"},{"name":"IO6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"IO6 [bit 6]"},{"name":"IO5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"IO5 [bit 5]"},{"name":"IO4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"IO4 [bit 4]"},{"name":"IO3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"IO3 [bit 3]"},{"name":"IO2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"IO2 [bit 2]"},{"name":"IO1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"IO1 [bit 1]"},{"name":"IO0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"IO0 [bit 0]"}]},{"name":"IPOLB","peripheral":"","offset":"0x11","bitWidth":8,"reset":"0x00","page":17,"description":"IPOLB (8-bit register)","fields":[{"name":"IP7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"IP7 [bit 7]"},{"name":"IP6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"IP6 [bit 6]"},{"name":"IP5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"IP5 [bit 5]"},{"name":"IP4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"IP4 [bit 4]"},{"name":"IP3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"IP3 [bit 3]"},{"name":"IP2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"IP2 [bit 2]"},{"name":"IP1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"IP1 [bit 1]"},{"name":"IP0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"IP0 [bit 0]"}]},{"name":"GPINTENB","peripheral":"","offset":"0x12","bitWidth":8,"reset":"0x00","page":17,"description":"GPINTENB (8-bit register)","fields":[{"name":"GPINT7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"GPINT7 [bit 7]"},{"name":"GPINT6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"GPINT6 [bit 6]"},{"name":"GPINT5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"GPINT5 [bit 5]"},{"name":"GPINT4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"GPINT4 [bit 4]"},{"name":"GPINT3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"GPINT3 [bit 3]"},{"name":"GPINT2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"GPINT2 [bit 2]"},{"name":"GPINT1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"GPINT1 [bit 1]"},{"name":"GPINT0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"GPINT0 [bit 0]"}]},{"name":"DEFVALB","peripheral":"","offset":"0x13","bitWidth":8,"reset":"0x00","page":17,"description":"DEFVALB (8-bit register)","fields":[{"name":"DEF7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"DEF7 [bit 7]"},{"name":"DEF6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"DEF6 [bit 6]"},{"name":"DEF5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"DEF5 [bit 5]"},{"name":"DEF4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"DEF4 [bit 4]"},{"name":"DEF3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"DEF3 [bit 3]"},{"name":"DEF2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"DEF2 [bit 2]"},{"name":"DEF1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"DEF1 [bit 1]"},{"name":"DEF0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"DEF0 [bit 0]"}]},{"name":"INTCONB","peripheral":"","offset":"0x14","bitWidth":8,"reset":"0x00","page":17,"description":"INTCONB (8-bit register)","fields":[{"name":"IOC7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"IOC7 [bit 7]"},{"name":"IOC6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"IOC6 [bit 6]"},{"name":"IOC5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"IOC5 [bit 5]"},{"name":"IOC4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"IOC4 [bit 4]"},{"name":"IOC3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"IOC3 [bit 3]"},{"name":"IOC2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"IOC2 [bit 2]"},{"name":"IOC1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"IOC1 [bit 1]"},{"name":"IOC0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"IOC0 [bit 0]"}]},{"name":"GPPUB","peripheral":"","offset":"0x16","bitWidth":8,"reset":"0x00","page":17,"description":"GPPUB (8-bit register)","fields":[{"name":"PU7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"PU7 [bit 7]"},{"name":"PU6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"PU6 [bit 6]"},{"name":"PU5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"PU5 [bit 5]"},{"name":"PU4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"PU4 [bit 4]"},{"name":"PU3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"PU3 [bit 3]"},{"name":"PU2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"PU2 [bit 2]"},{"name":"PU1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"PU1 [bit 1]"},{"name":"PU0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"PU0 [bit 0]"}]},{"name":"INTFB","peripheral":"","offset":"0x17","bitWidth":8,"reset":"0x00","page":17,"description":"INTFB (8-bit register)","fields":[{"name":"INT7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"INT7 [bit 7]"},{"name":"INT6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"INT6 [bit 6]"},{"name":"INT5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"INT5 [bit 5]"},{"name":"INT4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"INT4 [bit 4]"},{"name":"INT3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"INT3 [bit 3]"},{"name":"INT2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"INT2 [bit 2]"},{"name":"INT1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"INT1 [bit 1]"},{"name":"INTO","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"INTO [bit 0]"}]},{"name":"INTCAPB","peripheral":"","offset":"0x18","bitWidth":8,"reset":"0x00","page":17,"description":"INTCAPB (8-bit register)","fields":[{"name":"ICP7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"ICP7 [bit 7]"},{"name":"ICP6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"ICP6 [bit 6]"},{"name":"ICP5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"ICP5 [bit 5]"},{"name":"ICP4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"ICP4 [bit 4]"},{"name":"ICP3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"ICP3 [bit 3]"},{"name":"ICP2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"ICP2 [bit 2]"},{"name":"ICP1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"ICP1 [bit 1]"},{"name":"ICP0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"ICP0 [bit 0]"}]},{"name":"GPIOB","peripheral":"","offset":"0x19","bitWidth":8,"reset":"0x00","page":17,"description":"GPIOB (8-bit register)","fields":[{"name":"GP7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"GP7 [bit 7]"},{"name":"GP6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"GP6 [bit 6]"},{"name":"GP5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"GP5 [bit 5]"},{"name":"GP4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"GP4 [bit 4]"},{"name":"GP3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"GP3 [bit 3]"},{"name":"GP2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"GP2 [bit 2]"},{"name":"GP1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"GP1 [bit 1]"},{"name":"GP0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"GP0 [bit 0]"}]},{"name":"OLATB","peripheral":"","offset":"0x1a","bitWidth":8,"reset":"0x00","page":17,"description":"OLATB (8-bit register)","fields":[{"name":"OL7","bits":"7","lsb":7,"width":1,"reset":"","access":"RW","description":"OL7 [bit 7]"},{"name":"OL6","bits":"6","lsb":6,"width":1,"reset":"","access":"RW","description":"OL6 [bit 6]"},{"name":"OL5","bits":"5","lsb":5,"width":1,"reset":"","access":"RW","description":"OL5 [bit 5]"},{"name":"OL4","bits":"4","lsb":4,"width":1,"reset":"","access":"RW","description":"OL4 [bit 4]"},{"name":"OL3","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"OL3 [bit 3]"},{"name":"OL2","bits":"2","lsb":2,"width":1,"reset":"","access":"RW","description":"OL2 [bit 2]"},{"name":"OL1","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"OL1 [bit 1]"},{"name":"OL0","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"OL0 [bit 0]"}]}];
+    const DEFAULT_HEX = "0x20";
+    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"microchip-mcp23017_regs.h","meta":"Microchip MCP23017 · 21 of 21 registers shown","code":"/* Auto-generated by SiliconLens v0.2 (100% local, zero-upload) */\n/* Source: MCP23017/MCP23S17 (42 pages) */\n#ifndef MCP23017_MCP23S17_REGS_H\n#define MCP23017_MCP23S17_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* IODIRA (8-bit reset=0xff) - IODIRA (8-bit register) [Datasheet p.17] */\n#define IODIRA_OFFSET    (0x00u)\n#define IODIRA_RESET     (0xffu)\n#define IODIRA_IO7_POS   (7u)\n#define IODIRA_IO7_MASK  (0x1u)\n#define IODIRA_IO7_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define IODIRA_IO7(v)    SL_FIELD_PREP(IODIRA_IO7_MASK, IODIRA_IO7_POS, (v))\n#define IODIRA_IO6_POS   (6u)\n#define IODIRA_IO6_MASK  (0x1u)\n#define IODIRA_IO6_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define IODIRA_IO6(v)    SL_FIELD_PREP(IODIRA_IO6_MASK, IODIRA_IO6_POS, (v))\n#define IODIRA_IO5_POS   (5u)\n#define IODIRA_IO5_MASK  (0x1u)\n#define IODIRA_IO5_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define IODIRA_IO5(v)    SL_FIELD_PREP(IODIRA_IO5_MASK, IODIRA_IO5_POS, (v))\n#define IODIRA_IO4_POS   (4u)\n#define IODIRA_IO4_MASK  (0x1u)\n#define IODIRA_IO4_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define IODIRA_IO4(v)    SL_FIELD_PREP(IODIRA_IO4_MASK, IODIRA_IO4_POS, (v))\n#define IODIRA_IO3_POS   (3u)\n#define IODIRA_IO3_MASK  (0x1u)\n#define IODIRA_IO3_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define IODIRA_IO3(v)    SL_FIELD_PREP(IODIRA_IO3_MASK, IODIRA_IO3_POS, (v))\n#define IODIRA_IO2_POS   (2u)\n#define IODIRA_IO2_MASK  (0x1u)\n#define IODIRA_IO2_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define IODIRA_IO2(v)    SL_FIELD_PREP(IODIRA_IO2_MASK, IODIRA_IO2_POS, (v))\n#define IODIRA_IO1_POS   (1u)\n#define IODIRA_IO1_MASK  (0x1u)\n#define IODIRA_IO1_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define IODIRA_IO1(v)    SL_FIELD_PREP(IODIRA_IO1_MASK, IODIRA_IO1_POS, (v))\n#define IODIRA_IO0_POS   (0u)\n#define IODIRA_IO0_MASK  (0x1u)\n#define IODIRA_IO0_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define IODIRA_IO0(v)    SL_FIELD_PREP(IODIRA_IO0_MASK, IODIRA_IO0_POS, (v))\n\n/* IPOLA (8-bit reset=0x00) - IPOLA (8-bit register) [Datasheet p.17] */\n#define IPOLA_OFFSET    (0x01u)\n#define IPOLA_RESET     (0x00u)\n#define IPOLA_IP7_POS   (7u)\n#define IPOLA_IP7_MASK  (0x1u)\n#define IPOLA_IP7_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define IPOLA_IP7(v)    SL_FIELD_PREP(IPOLA_IP7_MASK, IPOLA_IP7_POS, (v))\n#define IPOLA_IP6_POS   (6u)\n#define IPOLA_IP6_MASK  (0x1u)\n#define IPOLA_IP6_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define IPOLA_IP6(v)    SL_FIELD_PREP(IPOLA_IP6_MASK, IPOLA_IP6_POS, (v))\n#define IPOLA_IP5_POS   (5u)\n#define IPOLA_IP5_MASK  (0x1u)\n#define IPOLA_IP5_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define IPOLA_IP5(v)    SL_FIELD_PREP(IPOLA_IP5_MASK, IPOLA_IP5_POS, (v))\n#define IPOLA_IP4_POS   (4u)\n#define IPOLA_IP4_MASK  (0x1u)\n#define IPOLA_IP4_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define IPOLA_IP4(v)    SL_FIELD_PREP(IPOLA_IP4_MASK, IPOLA_IP4_POS, (v))\n#define IPOLA_IP3_POS   (3u)\n#define IPOLA_IP3_MASK  (0x1u)\n#define IPOLA_IP3_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define IPOLA_IP3(v)    SL_FIELD_PREP(IPOLA_IP3_MASK, IPOLA_IP3_POS, (v))\n#define IPOLA_IP2_POS   (2u)\n#define IPOLA_IP2_MASK  (0x1u)\n#define IPOLA_IP2_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define IPOLA_IP2(v)    SL_FIELD_PREP(IPOLA_IP2_MASK, IPOLA_IP2_POS, (v))\n#define IPOLA_IP1_POS   (1u)\n#define IPOLA_IP1_MASK  (0x1u)\n#define IPOLA_IP1_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define IPOLA_IP1(v)    SL_FIELD_PREP(IPOLA_IP1_MASK, IPOLA_IP1_POS, (v))\n#define IPOLA_IP0_POS   (0u)\n#define IPOLA_IP0_MASK  (0x1u)\n#define IPOLA_IP0_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define IPOLA_IP0(v)    SL_FIELD_PREP(IPOLA_IP0_MASK, IPOLA_IP0_POS, (v))\n\n/* GPINTENA (8-bit reset=0x00) - GPINTENA (8-bit register) [Datasheet p.17] */\n#define GPINTENA_OFFSET    (0x02u)\n#define GPINTENA_RESET     (0x00u)\n#define GPINTENA_GPINT7_POS   (7u)\n#define GPINTENA_GPINT7_MASK  (0x1u)\n#define GPINTENA_GPINT7_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define GPINTENA_GPINT7(v)    SL_FIELD_PREP(GPINTENA_GPINT7_MASK, GPINTENA_GPINT7_POS, (v))\n#define GPINTENA_GPINT6_POS   (6u)\n#define GPINTENA_GPINT6_MASK  (0x1u)\n#define GPINTENA_GPINT6_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define GPINTENA_GPINT6(v)    SL_FIELD_PREP(GPINTENA_GPINT6_MASK, GPINTENA_GPINT6_POS, (v))\n#define GPINTENA_GPINT5_POS   (5u)\n#define GPINTENA_GPINT5_MASK  (0x1u)\n#define GPINTENA_GPINT5_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define GPINTENA_GPINT5(v)    SL_FIELD_PREP(GPINTENA_GPINT5_MASK, GPINTENA_GPINT5_POS, (v))\n#define GPINTENA_GPINT4_POS   (4u)\n#define GPINTENA_GPINT4_MASK  (0x1u)\n#define GPINTENA_GPINT4_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define GPINTENA_GPINT4(v)    SL_FIELD_PREP(GPINTENA_GPINT4_MASK, GPINTENA_GPINT4_POS, (v))\n#define GPINTENA_GPINT3_POS   (3u)\n#define GPINTENA_GPINT3_MASK  (0x1u)\n#define GPINTENA_GPINT3_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define GPINTENA_GPINT3(v)    SL_FIELD_PREP(GPINTENA_GPINT3_MASK, GPINTENA_GPINT3_POS, (v))\n#define GPINTENA_GPINT2_POS   (2u)\n#define GPINTENA_GPINT2_MASK  (0x1u)\n#define GPINTENA_GPINT2_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define GPINTENA_GPINT2(v)    SL_FIELD_PREP(GPINTENA_GPINT2_MASK, GPINTENA_GPINT2_POS, (v))\n#define GPINTENA_GPINT1_POS   (1u)\n#define GPINTENA_GPINT1_MASK  (0x1u)\n#define GPINTENA_GPINT1_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define GPINTENA_GPINT1(v)    SL_FIELD_PREP(GPINTENA_GPINT1_MASK, GPINTENA_GPINT1_POS, (v))\n#define GPINTENA_GPINT0_POS   (0u)\n#define GPINTENA_GPINT0_MASK  (0x1u)\n#define GPINTENA_GPINT0_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define GPINTENA_GPINT0(v)    SL_FIELD_PREP(GPINTENA_GPINT0_MASK, GPINTENA_GPINT0_POS, (v))\n\n/* DEFVALA (8-bit reset=0x00) - DEFVALA (8-bit register) [Datasheet p.17] */\n#define DEFVALA_OFFSET    (0x03u)\n#define DEFVALA_RESET     (0x00u)\n#define DEFVALA_DEF7_POS   (7u)\n#define DEFVALA_DEF7_MASK  (0x1u)\n#define DEFVALA_DEF7_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define DEFVALA_DEF7(v)    SL_FIELD_PREP(DEFVALA_DEF7_MASK, DEFVALA_DEF7_POS, (v))\n#define DEFVALA_DEF6_POS   (6u)\n#define DEFVALA_DEF6_MASK  (0x1u)\n#define DEFVALA_DEF6_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define DEFVALA_DEF6(v)    SL_FIELD_PREP(DEFVALA_DEF6_MASK, DEFVALA_DEF6_POS, (v))\n#define DEFVALA_DEF5_POS   (5u)\n#define DEFVALA_DEF5_MASK  (0x1u)\n#define DEFVALA_DEF5_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define DEFVALA_DEF5(v)    SL_FIELD_PREP(DEFVALA_DEF5_MASK, DEFVALA_DEF5_POS, (v))\n#define DEFVALA_DEF4_POS   (4u)\n#define DEFVALA_DEF4_MASK  (0x1u)\n#define DEFVALA_DEF4_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define DEFVALA_DEF4(v)    SL_FIELD_PREP(DEFVALA_DEF4_MASK, DEFVALA_DEF4_POS, (v))\n#define DEFVALA_DEF3_POS   (3u)\n#define DEFVALA_DEF3_MASK  (0x1u)\n#define DEFVALA_DEF3_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define DEFVALA_DEF3(v)    SL_FIELD_PREP(DEFVALA_DEF3_MASK, DEFVALA_DEF3_POS, (v))\n#define DEFVALA_DEF2_POS   (2u)\n#define DEFVALA_DEF2_MASK  (0x1u)\n#define DEFVALA_DEF2_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define DEFVALA_DEF2(v)    SL_FIELD_PREP(DEFVALA_DEF2_MASK, DEFVALA_DEF2_POS, (v))\n#define DEFVALA_DEF1_POS   (1u)\n#define DEFVALA_DEF1_MASK  (0x1u)\n#define DEFVALA_DEF1_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define DEFVALA_DEF1(v)    SL_FIELD_PREP(DEFVALA_DEF1_MASK, DEFVALA_DEF1_POS, (v))\n#define DEFVALA_DEF0_POS   (0u)\n#define DEFVALA_DEF0_MASK  (0x1u)\n#define DEFVALA_DEF0_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define DEFVALA_DEF0(v)    SL_FIELD_PREP(DEFVALA_DEF0_MASK, DEFVALA_DEF0_POS, (v))\n\n/* INTCONA (8-bit reset=0x00) - INTCONA (8-bit register) [Datasheet p.17] */\n#define INTCONA_OFFSET    (0x04u)\n#define INTCONA_RESET     (0x00u)\n#define INTCONA_IOC7_POS   (7u)\n#define INTCONA_IOC7_MASK  (0x1u)\n#define INTCONA_IOC7_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define INTCONA_IOC7(v)    SL_FIELD_PREP(INTCONA_IOC7_MASK, INTCONA_IOC7_POS, (v))\n#define INTCONA_IOC6_POS   (6u)\n#define INTCONA_IOC6_MASK  (0x1u)\n#define INTCONA_IOC6_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define INTCONA_IOC6(v)    SL_FIELD_PREP(INTCONA_IOC6_MASK, INTCONA_IOC6_POS, (v))\n#define INTCONA_IOC5_POS   (5u)\n#define INTCONA_IOC5_MASK  (0x1u)\n#define INTCONA_IOC5_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define INTCONA_IOC5(v)    SL_FIELD_PREP(INTCONA_IOC5_MASK, INTCONA_IOC5_POS, (v))\n#define INTCONA_IOC4_POS   (4u)\n#define INTCONA_IOC4_MASK  (0x1u)\n#define INTCONA_IOC4_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define INTCONA_IOC4(v)    SL_FIELD_PREP(INTCONA_IOC4_MASK, INTCONA_IOC4_POS, (v))\n#define INTCONA_IOC3_POS   (3u)\n#define INTCONA_IOC3_MASK  (0x1u)\n#define INTCONA_IOC3_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define INTCONA_IOC3(v)    SL_FIELD_PREP(INTCONA_IOC3_MASK, INTCONA_IOC3_POS, (v))\n#define INTCONA_IOC2_POS   (2u)\n#define INTCONA_IOC2_MASK  (0x1u)\n#define INTCONA_IOC2_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define INTCONA_IOC2(v)    SL_FIELD_PREP(INTCONA_IOC2_MASK, INTCONA_IOC2_POS, (v))\n#define INTCONA_IOC1_POS   (1u)\n#define INTCONA_IOC1_MASK  (0x1u)\n#define INTCONA_IOC1_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define INTCONA_IOC1(v)    SL_FIELD_PREP(INTCONA_IOC1_MASK, INTCONA_IOC1_POS, (v))\n#define INTCONA_IOC0_POS   (0u)\n#define INTCONA_IOC0_MASK  (0x1u)\n#define INTCONA_IOC0_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define INTCONA_IOC0(v)    SL_FIELD_PREP(INTCONA_IOC0_MASK, INTCONA_IOC0_POS, (v))\n\n/* GPPUA (8-bit reset=0x00) - GPPUA (8-bit register) [Datasheet p.17] */\n#define GPPUA_OFFSET    (0x06u)\n#define GPPUA_RESET     (0x00u)\n#define GPPUA_PU7_POS   (7u)\n#define GPPUA_PU7_MASK  (0x1u)\n#define GPPUA_PU7_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define GPPUA_PU7(v)    SL_FIELD_PREP(GPPUA_PU7_MASK, GPPUA_PU7_POS, (v))\n#define GPPUA_PU6_POS   (6u)\n#define GPPUA_PU6_MASK  (0x1u)\n#define GPPUA_PU6_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define GPPUA_PU6(v)    SL_FIELD_PREP(GPPUA_PU6_MASK, GPPUA_PU6_POS, (v))\n#define GPPUA_PU5_POS   (5u)\n#define GPPUA_PU5_MASK  (0x1u)\n#define GPPUA_PU5_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define GPPUA_PU5(v)    SL_FIELD_PREP(GPPUA_PU5_MASK, GPPUA_PU5_POS, (v))\n#define GPPUA_PU4_POS   (4u)\n#define GPPUA_PU4_MASK  (0x1u)\n#define GPPUA_PU4_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define GPPUA_PU4(v)    SL_FIELD_PREP(GPPUA_PU4_MASK, GPPUA_PU4_POS, (v))\n#define GPPUA_PU3_POS   (3u)\n#define GPPUA_PU3_MASK  (0x1u)\n#define GPPUA_PU3_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define GPPUA_PU3(v)    SL_FIELD_PREP(GPPUA_PU3_MASK, GPPUA_PU3_POS, (v))\n#define GPPUA_PU2_POS   (2u)\n#define GPPUA_PU2_MASK  (0x1u)\n#define GPPUA_PU2_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define GPPUA_PU2(v)    SL_FIELD_PREP(GPPUA_PU2_MASK, GPPUA_PU2_POS, (v))\n#define GPPUA_PU1_POS   (1u)\n#define GPPUA_PU1_MASK  (0x1u)\n#define GPPUA_PU1_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define GPPUA_PU1(v)    SL_FIELD_PREP(GPPUA_PU1_MASK, GPPUA_PU1_POS, (v))\n#define GPPUA_PU0_POS   (0u)\n#define GPPUA_PU0_MASK  (0x1u)\n#define GPPUA_PU0_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define GPPUA_PU0(v)    SL_FIELD_PREP(GPPUA_PU0_MASK, GPPUA_PU0_POS, (v))\n\n/* INTFA (8-bit reset=0x00) - INTFA (8-bit register) [Datasheet p.17] */\n#define INTFA_OFFSET    (0x07u)\n#define INTFA_RESET     (0x00u)\n#define INTFA_INT7_POS   (7u)\n#define INTFA_INT7_MASK  (0x1u)\n#define INTFA_INT7_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define INTFA_INT7(v)    SL_FIELD_PREP(INTFA_INT7_MASK, INTFA_INT7_POS, (v))\n#define INTFA_INT6_POS   (6u)\n#define INTFA_INT6_MASK  (0x1u)\n#define INTFA_INT6_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define INTFA_INT6(v)    SL_FIELD_PREP(INTFA_INT6_MASK, INTFA_INT6_POS, (v))\n#define INTFA_INT5_POS   (5u)\n#define INTFA_INT5_MASK  (0x1u)\n#define INTFA_INT5_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define INTFA_INT5(v)    SL_FIELD_PREP(INTFA_INT5_MASK, INTFA_INT5_POS, (v))\n#define INTFA_INT4_POS   (4u)\n#define INTFA_INT4_MASK  (0x1u)\n#define INTFA_INT4_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define INTFA_INT4(v)    SL_FIELD_PREP(INTFA_INT4_MASK, INTFA_INT4_POS, (v))\n#define INTFA_INT3_POS   (3u)\n#define INTFA_INT3_MASK  (0x1u)\n#define INTFA_INT3_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define INTFA_INT3(v)    SL_FIELD_PREP(INTFA_INT3_MASK, INTFA_INT3_POS, (v))\n#define INTFA_INT2_POS   (2u)\n#define INTFA_INT2_MASK  (0x1u)\n#define INTFA_INT2_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define INTFA_INT2(v)    SL_FIELD_PREP(INTFA_INT2_MASK, INTFA_INT2_POS, (v))\n#define INTFA_INT1_POS   (1u)\n#define INTFA_INT1_MASK  (0x1u)\n#define INTFA_INT1_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define INTFA_INT1(v)    SL_FIELD_PREP(INTFA_INT1_MASK, INTFA_INT1_POS, (v))\n#define INTFA_INTO_POS   (0u)\n#define INTFA_INTO_MASK  (0x1u)\n#define INTFA_INTO_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define INTFA_INTO(v)    SL_FIELD_PREP(INTFA_INTO_MASK, INTFA_INTO_POS, (v))\n\n/* INTCAPA (8-bit reset=0x00) - INTCAPA (8-bit register) [Datasheet p.17] */\n#define INTCAPA_OFFSET    (0x08u)\n#define INTCAPA_RESET     (0x00u)\n#define INTCAPA_ICP7_POS   (7u)\n#define INTCAPA_ICP7_MASK  (0x1u)\n#define INTCAPA_ICP7_BITS  ((0x1u) << 7u) /* [7] RW  */\n#define INTCAPA_ICP7(v)    SL_FIELD_PREP(INTCAPA_ICP7_MASK, INTCAPA_ICP7_POS, (v))\n#define INTCAPA_ICP6_POS   (6u)\n#define INTCAPA_ICP6_MASK  (0x1u)\n#define INTCAPA_ICP6_BITS  ((0x1u) << 6u) /* [6] RW  */\n#define INTCAPA_ICP6(v)    SL_FIELD_PREP(INTCAPA_ICP6_MASK, INTCAPA_ICP6_POS, (v))\n#define INTCAPA_ICP5_POS   (5u)\n#define INTCAPA_ICP5_MASK  (0x1u)\n#define INTCAPA_ICP5_BITS  ((0x1u) << 5u) /* [5] RW  */\n#define INTCAPA_ICP5(v)    SL_FIELD_PREP(INTCAPA_ICP5_MASK, INTCAPA_ICP5_POS, (v))\n#define INTCAPA_ICP4_POS   (4u)\n#define INTCAPA_ICP4_MASK  (0x1u)\n#define INTCAPA_ICP4_BITS  ((0x1u) << 4u) /* [4] RW  */\n#define INTCAPA_ICP4(v)    SL_FIELD_PREP(INTCAPA_ICP4_MASK, INTCAPA_ICP4_POS, (v))\n#define INTCAPA_ICP3_POS   (3u)\n#define INTCAPA_ICP3_MASK  (0x1u)\n#define INTCAPA_ICP3_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define INTCAPA_ICP3(v)    SL_FIELD_PREP(INTCAPA_ICP3_MASK, INTCAPA_ICP3_POS, (v))\n#define INTCAPA_ICP2_POS   (2u)\n#define INTCAPA_ICP2_MASK  (0x1u)\n#define INTCAPA_ICP2_BITS  ((0x1u) << 2u) /* [2] RW  */\n#define INTCAPA_ICP2(v)    SL_FIELD_PREP(INTCAPA_ICP2_MASK, INTCAPA_ICP2_POS, (v))\n#define INTCAPA_ICP1_POS   (1u)\n#define INTCAPA_ICP1_MASK  (0x1u)\n#define INTCAPA_ICP1_BITS  ((0x1u) << 1u) /*"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"microchip-mcp23017.svd","meta":"Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<device schemaVersion=\"1.3\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>MCP23017_MCP23S17<\/name>\n  <version>0.4<\/version>\n  <description>Locally extracted from MCP23017/MCP23S17 (42 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>8<\/width>\n  <size>8<\/size>\n  <resetValue>0x00000000<\/resetValue>\n  <resetMask>0xFFFFFFFF<\/resetMask>\n  <peripherals>\n    <peripheral>\n      <name>MCP23017_MCP23S17<\/name>\n      <description>MCP23017_MCP23S17 register block<\/description>\n      <baseAddress>0x00000000<\/baseAddress>\n      <registers>\n        <register>\n          <name>IODIRA<\/name>\n          <description>IODIRA (8-bit register) (Datasheet p.17)<\/description>\n          <addressOffset>0x00<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0xff<\/resetValue>\n          <fields>\n            <field>\n              <name>IO7<\/name>\n              <description>IO7 [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IO6<\/name>\n              <description>IO6 [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IO5<\/name>\n              <description>IO5 [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IO4<\/name>\n              <description>IO4 [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IO3<\/name>\n              <description>IO3 [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IO2<\/name>\n              <description>IO2 [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IO1<\/name>\n              <description>IO1 [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IO0<\/name>\n              <description>IO0 [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>IPOLA<\/name>\n          <description>IPOLA (8-bit register) (Datasheet p.17)<\/description>\n          <addressOffset>0x01<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>IP7<\/name>\n              <description>IP7 [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IP6<\/name>\n              <description>IP6 [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IP5<\/name>\n              <description>IP5 [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IP4<\/name>\n              <description>IP4 [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IP3<\/name>\n              <description>IP3 [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IP2<\/name>\n              <description>IP2 [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IP1<\/name>\n              <description>IP1 [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IP0<\/name>\n              <description>IP0 [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>GPINTENA<\/name>\n          <description>GPINTENA (8-bit register) (Datasheet p.17)<\/description>\n          <addressOffset>0x02<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>GPINT7<\/name>\n              <description>GPINT7 [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>GPINT6<\/name>\n              <description>GPINT6 [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>GPINT5<\/name>\n              <description>GPINT5 [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>GPINT4<\/name>\n              <description>GPINT4 [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>GPINT3<\/name>\n              <description>GPINT3 [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>GPINT2<\/name>\n              <description>GPINT2 [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>GPINT1<\/name>\n              <description>GPINT1 [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>GPINT0<\/name>\n              <description>GPINT0 [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>DEFVALA<\/name>\n          <description>DEFVALA (8-bit register) (Datasheet p.17)<\/description>\n          <addressOffset>0x03<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>DEF7<\/name>\n              <description>DEF7 [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DEF6<\/name>\n              <description>DEF6 [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DEF5<\/name>\n              <description>DEF5 [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DEF4<\/name>\n              <description>DEF4 [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DEF3<\/name>\n              <description>DEF3 [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DEF2<\/name>\n              <description>DEF2 [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DEF1<\/name>\n              <description>DEF1 [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DEF0<\/name>\n              <description>DEF0 [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>INTCONA<\/name>\n          <description>INTCONA (8-bit register) (Datasheet p.17)<\/description>\n          <addressOffset>0x04<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>IOC7<\/name>\n              <description>IOC7 [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IOC6<\/name>\n              <description>IOC6 [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IOC5<\/name>\n              <description>IOC5 [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IOC4<\/name>\n              <description>IOC4 [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IOC3<\/name>\n              <description>IOC3 [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IOC2<\/name>\n              <description>IOC2 [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IOC1<\/name>\n              <description>IOC1 [bit 1]<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IOC0<\/name>\n              <description>IOC0 [bit 0]<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>GPPUA<\/name>\n          <description>GPPUA (8-bit register) (Datasheet p.17)<\/description>\n          <addressOffset>0x06<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>PU7<\/name>\n              <description>PU7 [bit 7]<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PU6<\/name>\n              <description>PU6 [bit 6]<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PU5<\/name>\n              <description>PU5 [bit 5]<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PU4<\/name>\n              <description>PU4 [bit 4]<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PU3<\/name>\n              <description>PU3 [bit 3]<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PU2<\/name>\n              <description>PU2 [bit 2]<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PU1<\/name>\n              <description>PU1 [bit 1]<\/description>\n              <b"},"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"microchip-mcp23017.kicad_sym","meta":"28 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"MCP23017_MCP23S17\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -12.7 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"MCP23017_MCP23S17\" (at 12.7 38.1 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -38.1 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"microchip_mcp23017.pdf\" (at 0 -40.64 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (28 pins)\" (at 0 -43.18 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"MCP23017_MCP23S17_0_1\"\n      (rectangle (start -12.7 35.56) (end 12.7 -35.56)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"MCP23017_MCP23S17_1_1\"\n      (pin power_in line (at -15.24 33.02 0) (length 2.54)\n        (name \"VSS\" (effects (font (size 1.27 1.27))))\n        (number \"6\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 33.02 180) (length 2.54)\n        (name \"GPB4\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 30.48 180) (length 2.54)\n        (name \"GPB5\" (effects (font (size 1.27 1.27))))\n        (number \"2\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 27.94 180) (length 2.54)\n        (name \"GPB6\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 25.4 180) (length 2.54)\n        (name \"GPB7\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 22.86 180) (length 2.54)\n        (name \"V\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 20.32 180) (length 2.54)\n        (name \"NC/CS\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 17.78 180) (length 2.54)\n        (name \"SCK\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 15.24 180) (length 2.54)\n        (name \"SDA/SI\" (effects (font (size 1.27 1.27))))\n        (number \"9\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 12.7 180) (length 2.54)\n        (name \"NC/SO\" (effects (font (size 1.27 1.27))))\n        (number \"10\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 10.16 180) (length 2.54)\n        (name \"A0\" (effects (font (size 1.27 1.27))))\n        (number \"11\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 7.62 180) (length 2.54)\n        (name \"A1\" (effects (font (size 1.27 1.27))))\n        (number \"12\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 5.08 180) (length 2.54)\n        (name \"A2\" (effects (font (size 1.27 1.27))))\n        (number \"13\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 2.54 180) (length 2.54)\n        (name \"RESET\" (effects (font (size 1.27 1.27))))\n        (number \"14\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 0 180) (length 2.54)\n        (name \"INTB\" (effects (font (size 1.27 1.27))))\n        (number \"15\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 -2.54 180) (length 2.54)\n        (name \"INTA\" (effects (font (size 1.27 1.27))))\n        (number \"16\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -5.08 180) (length 2.54)\n        (name \"GPA0\" (effects (font (size 1.27 1.27))))\n        (number \"17\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -7.62 180) (length 2.54)\n        (name \"GPA1\" (effects (font (size 1.27 1.27))))\n        (number \"18\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -10.16 180) (length 2.54)\n        (name \"GPA2\" (effects (font (size 1.27 1.27))))\n        (number \"19\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -12.7 180) (length 2.54)\n        (name \"GPA3\" (effects (font (size 1.27 1.27))))\n        (number \"20\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -15.24 180) (length 2.54)\n        (name \"GPA4\" (effects (font (size 1.27 1.27))))\n        (number \"21\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -17.78 180) (length 2.54)\n        (name \"GPA5\" (effects (font (size 1.27 1.27))))\n        (number \"22\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -20.32 180) (length 2.54)\n        (name \"GPA6\" (effects (font (size 1.27 1.27))))\n        (number \"23\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -22.86 180) (length 2.54)\n        (name \"GPA7\" (effects (font (size 1.27 1.27))))\n        (number \"24\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -25.4 180) (length 2.54)\n        (name \"GPB0\" (effects (font (size 1.27 1.27))))\n        (number \"25\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -27.94 180) (length 2.54)\n        (name \"GPB1\" (effects (font (size 1.27 1.27))))\n        (number \"26\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -30.48 180) (length 2.54)\n        (name \"GPB2\" (effects (font (size 1.27 1.27))))\n        (number \"27\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -33.02 180) (length 2.54)\n        (name \"GPB3\" (effects (font (size 1.27 1.27))))\n        (number \"28\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"microchip-mcp23017_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n1,GPB4,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n2,GPB5,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n3,GPB6,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n4,GPB7,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n5,V,P,passive,POWER,Power,p.11\n6,VSS,P,power_in,POWER,Ground,p.11\n7,NC/CS,I,passive,SPI,NC (MCP23017)/Chip Select (MCP23S17),p.11\n8,SCK,I,passive,SPI;I2C;CLK,Serial clock input,p.11\n9,SDA/SI,I/O,bidirectional,I2C,Serial data I/O (MCP23017)/Serial data input (MCP23S17),p.11\n10,NC/SO,O,passive,,NC (MCP23017)/Serial data out (MCP23S17),p.11\n11,A0,I,passive,,Hardware address pin. Must be externally biased.,p.11\n12,A1,I,passive,,Hardware address pin. Must be externally biased.,p.11\n13,A2,I,passive,,Hardware address pin. Must be externally biased.,p.11\n14,RESET,I,passive,,Hardware reset. Must be externally biased.,p.11\n15,INTB,O,passive,CAN,\"Interrupt output for PORTB. Can be configured as active-high, active-low or open-drain.\",p.11\n16,INTA,O,passive,CAN,\"Interrupt output for PORTA. Can be configured as active-high, active-low or open-drain.\",p.11\n17,GPA0,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n18,GPA1,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n19,GPA2,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n20,GPA3,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n21,GPA4,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n22,GPA5,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n23,GPA6,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n24,GPA7,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n25,GPB0,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n26,GPB1,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n27,GPB2,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11\n28,GPB3,I/O,bidirectional,CAN,Bidirectional I/O pin. Can be enabled for interrupt-on-change and/or internal weak pull-up resistor.,p.11"}};
+
+    function cIdent(s) {
+      return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
+    }
+
+    if (CALC_REGS.length) {
+      const sel = document.getElementById("regSelect");
+      const fieldsHost = document.getElementById("calcFields");
+      const hexIn = document.getElementById("hexInput");
+      const regDesc = document.getElementById("regDesc");
+      let activeReg = CALC_REGS[0];
+      let state = {};
+      let inputMap = {};
+
+      CALC_REGS.forEach((r, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const full = r.peripheral ? r.peripheral + "_" + r.name : r.name;
+        opt.textContent = full + " (" + r.offset + " · " + r.bitWidth + "-bit · p." + r.page + ")";
+        sel.appendChild(opt);
+      });
+
+      function renderCalcOutput() {
+        const width = activeReg.bitWidth || 32;
+        const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let acc = 0n;
+        const parts = [];
+        for (const f of activeReg.fields) {
+          const maxV = (1n << BigInt(f.width)) - 1n;
+          let v = 0n;
+          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          if (v < 0n) v = 0n;
+          if (v > maxV) v = maxV;
+          state[f.name] = Number(v);
+          if (inputMap[f.name]) inputMap[f.name].value = String(v);
+          acc |= (v & maxV) << BigInt(f.lsb);
+          if (v !== 0n) {
+            parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
+          }
+        }
+        const hexDigits = Math.ceil(width / 4);
+        const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
+        const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
+        const cType = width <= 8 ? "uint8_t" : width <= 16 ? "uint16_t" : "uint32_t";
+        document.getElementById("outHex").textContent = hex + "  (" + width + "-bit)";
+        document.getElementById("outBin").textContent = "BIN: " + bin;
+        document.getElementById("outC").textContent = parts.length
+          ? cType + " val = " + parts.join(" | ") + "; /* " + hex + " */"
+          : cType + " val = " + hex + "u;";
+      }
+
+      function decodeHexString(raw) {
+        const s = String(raw || "").trim().replace(/_/g, "");
+        if (!s) return;
+        let num = 0n;
+        try {
+          num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
+        } catch { return; }
+        for (const f of activeReg.fields) {
+          const mask = (1n << BigInt(f.width)) - 1n;
+          state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
+        }
+        renderCalcOutput();
+      }
+
+      function mountReg(idx, initialHex) {
+        activeReg = CALC_REGS[idx];
+        state = {};
+        inputMap = {};
+        fieldsHost.innerHTML = "";
+        regDesc.textContent = (activeReg.description ? activeReg.description + " · " : "") + "Datasheet p." + activeReg.page + (activeReg.reset ? " · Reset " + activeReg.reset : "");
+        for (const f of activeReg.fields) {
+          state[f.name] = 0;
+          const box = document.createElement("div");
+          box.className = "cf";
+          const maxV = Math.pow(2, f.width) - 1;
+          box.innerHTML = '<div class="cf-bits">[' + f.bits + '] · max ' + maxV + '</div><div class="cf-name">' + f.name + '</div>';
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = "0";
+          inp.max = String(maxV);
+          inp.value = "0";
+          inp.addEventListener("input", () => { state[f.name] = Number(inp.value) || 0; renderCalcOutput(); });
+          inputMap[f.name] = inp;
+          box.appendChild(inp);
+          fieldsHost.appendChild(box);
+        }
+        const seed = initialHex || activeReg.reset || "";
+        hexIn.value = seed;
+        if (seed && /^0x[0-9a-f]+$/i.test(seed)) decodeHexString(seed);
+        else renderCalcOutput();
+      }
+
+      sel.addEventListener("change", () => mountReg(Number(sel.value), ""));
+      document.getElementById("btnDecode").addEventListener("click", () => decodeHexString(hexIn.value));
+      mountReg(0, DEFAULT_HEX);
+    }
+
+    const expKeys = Object.keys(EXPORTS);
+    if (expKeys.length) {
+      let curKey = expKeys[0];
+      const codeEl = document.getElementById("expCode");
+      const metaEl = document.getElementById("expMeta");
+      function setExpTab(k) {
+        curKey = k;
+        document.querySelectorAll("#expTabs .dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+        codeEl.textContent = EXPORTS[k].code;
+        metaEl.textContent = EXPORTS[k].meta;
+      }
+      document.querySelectorAll("#expTabs .dtab").forEach((b) => b.addEventListener("click", () => setExpTab(b.dataset.key)));
+      document.getElementById("btnCopyExp").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(EXPORTS[curKey].code);
+          e.target.textContent = "Copied";
+          setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+        } catch {}
+      });
+      document.getElementById("btnDlExp").addEventListener("click", () => {
+        const item = EXPORTS[curKey];
+        const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      setExpTab(curKey);
+    }
+
+    const pinFilter = document.getElementById("pinFilter");
+    if (pinFilter) {
+      pinFilter.addEventListener("input", () => {
+        const q = pinFilter.value.trim().toLowerCase();
+        document.querySelectorAll("#pinTable tbody tr").forEach((tr) => {
+          tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+      });
+    }
+  </script>
+</body>
+</html>

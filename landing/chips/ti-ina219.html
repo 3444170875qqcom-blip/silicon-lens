@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Texas Instruments INA219 Register Bitfield Calculator, Pinout &amp; KiCad Symbol — SiliconLens</title>
+  <meta name="description" content="Free offline-deterministic Texas Instruments INA219 datasheet tool: 6 registers (2 bitfield tables), 7 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 38-page official PDF." />
+  <meta name="keywords" content="INA219 configuration register 0x399F calculator, INA219 BADC SADC bitfields, INA219 KiCad symbol" />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 42px 0 34px; border-bottom: 1px solid var(--line); }
+    .crumb { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-bottom: 10px; }
+    .crumb a { color: inherit; text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; font-weight: 400; margin: 0 0 12px; }
+    .lead { color: var(--ink-dim); font-size: 16px; max-width: 760px; margin: 0 0 22px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .stat { background: var(--paper); padding: 13px 16px; }
+    .stat-v { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .stat-k { font-size: 12px; color: var(--ink-dim); }
+
+    section.band { padding: 38px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 18px; font-size: 14.5px; }
+
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-sel { background: #191d21; color: #e6eaee; border: 1px solid #303740; font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 2px; max-width: 100%; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 145px; border-radius: 2px; }
+    .calc-dec button, .btn-mini { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-mini.ghost { background: transparent; color: #c7d0d9; border: 1px solid #39424d; font-weight: 500; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; word-break: break-word; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; padding: 8px 14px 0; }
+    pre.demo-code { margin: 0; padding: 14px 16px 18px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; }
+
+    .filter-input { width: 100%; max-width: 340px; padding: 8px 11px; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 13px; border-radius: 3px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid #ece6da; vertical-align: top; }
+    th { background: var(--paper-2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-dim); }
+    .mono { font-family: var(--mono); }
+    .strong { font-weight: 700; }
+    .dim { color: var(--ink-dim); font-size: 12px; }
+
+    .cta-box { background: var(--paper-2); border: 1px solid var(--gold); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cta-box h3 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin: 0 0 6px; }
+    .cta-box p { margin: 0; color: var(--ink-dim); font-size: 14px; max-width: 600px; }
+    .btn { display: inline-block; padding: 11px 18px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .chip-link { display: block; border: 1px solid var(--line); background: #fff; padding: 14px; text-decoration: none; color: inherit; }
+    .chip-link:hover { border-color: var(--gold); }
+    .chip-link-title { font-family: var(--mono); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .chip-link-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 24px 0 38px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="../index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        <a href="#calculator">Bitfield Calculator</a>
+        <a href="#exports">C / SVD / KiCad Exports</a>
+        <a href="#pinout">Pinout Table</a>
+        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / INA219</div>
+        <h1>Texas Instruments INA219 — Register Bitfield Calculator &amp; KiCad / SVD Preview</h1>
+        <p class="lead">26V Zero-Drift Bi-Directional I2C Current &amp; Power Monitor (16-bit Registers). Parsed locally from the official 38-page datasheet PDF (ti_ina219.pdf) in 318 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <div class="stats">
+          <div class="stat"><div class="stat-v">38 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
+          <div class="stat"><div class="stat-v">6</div><div class="stat-k">Registers (2 bitfield tables)</div></div>
+          <div class="stat"><div class="stat-v">7</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">40</div><div class="stat-k">Electrical limits indexed</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="band">
+      <div class="wrap">
+        <h2>Interactive INA219 Bitfield Calculator</h2>
+        <p class="sec-sub">Paste a raw hex reading from your logic analyzer or JTAG debugger to decode every bitfield, or edit field values to generate exact hex, grouped binary, and a ready-to-paste C expression.</p>
+        <div class="calc-panel">
+          <div class="calc-top">
+            <select id="regSelect" class="calc-sel" aria-label="Select register"></select>
+            <div class="calc-dec">
+              <input id="hexInput" type="text" placeholder="0x0000" aria-label="Hex value to decode" />
+              <button id="btnDecode" type="button">Decode Hex</button>
+            </div>
+          </div>
+          <div id="regDesc" class="dim" style="color:#9aa4af;margin-bottom:12px;"></div>
+          <div class="calc-fields" id="calcFields"></div>
+          <div class="calc-res">
+            <div class="calc-res-hex" id="outHex">0x0000</div>
+            <div class="calc-res-bin" id="outBin"></div>
+            <div class="calc-res-c" id="outC"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exports" class="band">
+      <div class="wrap">
+        <h2>Real Generated Outputs (INA219)</h2>
+        <p class="sec-sub">Direct untouched output from SiliconLens v0.4 local exporters. Copy or download directly into your firmware or KiCad 7/8 schematic library.</p>
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs" id="expTabs">
+              <button class="dtab active" data-key="cheader" type="button">C Header (.h)</button><button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button><button class="dtab" data-key="kicad" type="button">KiCad 7/8 (.kicad_sym)</button><button class="dtab" data-key="csv" type="button">Pinout CSV (.csv)</button>
+            </div>
+            <div class="demo-actions">
+              <button id="btnCopyExp" class="btn-mini ghost" type="button">Copy</button>
+              <button id="btnDlExp" class="btn-mini" type="button">Download</button>
+            </div>
+          </div>
+          <div class="demo-meta" id="expMeta"></div>
+          <pre class="demo-code" id="expCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="pinout" class="band">
+      <div class="wrap">
+        <h2>INA219 Pinout &amp; Inferred KiCad Types (7 pins)</h2>
+        <p class="sec-sub">Filter by pin number, signal name, or peripheral function. Every row links back to its exact datasheet page.</p>
+        <input id="pinFilter" class="filter-input" type="search" placeholder="Filter pins (e.g. SDA, VDD, GPIO, SPI)..." />
+        <div class="tbl-wrap">
+          <table id="pinTable">
+            <thead><tr><th>Pin</th><th>Name</th><th>Vendor Type</th><th>KiCad Type</th><th>Function / Notes</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">1</td>
+      <td class="mono strong">IN+</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Positive differential shunt voltage. Connect to positive side of shunt resistor.</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">3</td>
+      <td class="mono strong">GND</td>
+      <td>Analog</td>
+      <td class="mono">power_in</td>
+      <td>Ground</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">4</td>
+      <td class="mono strong">V</td>
+      <td>Analog</td>
+      <td class="mono">passive</td>
+      <td>Power supply, 3 to 5.5 V</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">5</td>
+      <td class="mono strong">SCL</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Serial bus clock line</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">6</td>
+      <td class="mono strong">SDA</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Serial bus data line</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">7</td>
+      <td class="mono strong">A0</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Address pin. Table 1 shows pin settings and corresponding addresses.</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">8</td>
+      <td class="mono strong">A1</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>Address pin. Table 1 shows pin settings and corresponding addresses.</td>
+      <td class="mono">p.3</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="registers" class="band">
+      <div class="wrap">
+        <h2>INA219 Register Map Preview (6 of 6)</h2>
+        <p class="sec-sub">Extracted register addresses, bit widths, reset defaults, and bitfield slices with source datasheet page citations.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Offset</th><th>Register</th><th>Width</th><th>Reset</th><th>Bitfields / Summary</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">0x00</td>
+      <td class="mono strong">CONFIGURATION</td>
+      <td class="mono">16-bit</td>
+      <td class="mono">0x399f</td>
+      <td class="mono dim">RST[15], BRNG[13], PG[12:11], BADC[10:7], SADC[6:3]</td>
+      <td class="mono">p.19</td>
+    </tr>
+<tr>
+      <td class="mono">0x02</td>
+      <td class="mono strong">BUS_VOLTAGE</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">CNVR[1], OVF[0]</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x01</td>
+      <td class="mono strong">SHUNT_VOLTAGE</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">Shunt Voltage Register</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">0x03</td>
+      <td class="mono strong">POWER</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Power Register</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x04</td>
+      <td class="mono strong">CURRENT</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Current Register</td>
+      <td class="mono">p.23</td>
+    </tr>
+<tr>
+      <td class="mono">0x05</td>
+      <td class="mono strong">CALIBRATION</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">Calibration Register</td>
+      <td class="mono">p.23</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+          </div>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <div class="chip-grid"><a class="chip-link" href="./adi-adxl345.html">
+      <div class="chip-link-title">Analog Devices ADXL345</div>
+      <div class="chip-link-meta">30 regs · 1 pins · 36p PDF</div>
+    </a>
+<a class="chip-link" href="./bosch-bme280.html">
+      <div class="chip-link-title">Bosch Sensortec BME280</div>
+      <div class="chip-link-meta">13 regs · 8 pins · 60p PDF</div>
+    </a>
+<a class="chip-link" href="./esp32-c3.html">
+      <div class="chip-link-title">Espressif ESP32-C3</div>
+      <div class="chip-link-meta">0 regs · 46 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./microchip-mcp23017.html">
+      <div class="chip-link-title">Microchip MCP23017</div>
+      <div class="chip-link-meta">21 regs · 28 pins · 42p PDF</div>
+    </a>
+<a class="chip-link" href="./nxp-pca9685.html">
+      <div class="chip-link-title">NXP PCA9685</div>
+      <div class="chip-link-meta">75 regs · 27 pins · 52p PDF</div>
+    </a>
+<a class="chip-link" href="./rp2040.html">
+      <div class="chip-link-title">Raspberry Pi RP2040</div>
+      <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ads1115.html">
+      <div class="chip-link-title">Texas Instruments ADS1115</div>
+      <div class="chip-link-meta">4 regs · 2 pins · 57p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina226.html">
+      <div class="chip-link-title">Texas Instruments INA226</div>
+      <div class="chip-link-meta">10 regs · 10 pins · 41p PDF</div>
+    </a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>Generated locally by SiliconLens v0.4 · Zero cloud upload</span>
+      <span><a href="../index.html" style="color:inherit;">Back to SiliconLens Home</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const CALC_REGS = [{"name":"CONFIGURATION","peripheral":"","offset":"0x00","bitWidth":16,"reset":"0x399f","page":19,"description":"Configuration Register","fields":[{"name":"RST","bits":"15","lsb":15,"width":1,"reset":"","access":"RW","description":"Reset Bit — Setting this bit to '1' generates a system reset that is the same as power-on "},{"name":"BRNG","bits":"13","lsb":13,"width":1,"reset":"","access":"RW","description":"Bus Voltage Range — 0 = 16V FSR"},{"name":"PG","bits":"12:11","lsb":11,"width":2,"reset":"","access":"RW","description":"PGA (Shunt Voltage Only) — Sets PGA gain and range. Note that the PGA defaults to ÷8 (320m"},{"name":"BADC","bits":"10:7","lsb":7,"width":4,"reset":"","access":"RW","description":"BADC Bus ADC Resolution/Averaging — These bits adjust the Bus ADC resolution (9-, 10-, 11-"},{"name":"SADC","bits":"6:3","lsb":3,"width":4,"reset":"","access":"RW","description":"SADC Shunt ADC Resolution/Averaging — These bits adjust the Shunt ADC resolution (9-, 10-,"},{"name":"MODE","bits":"2:0","lsb":0,"width":3,"reset":"","access":"RW","description":"Operating Mode — Selects continuous, triggered, or power-down mode of operation. These bit"}]},{"name":"BUS_VOLTAGE","peripheral":"","offset":"0x02","bitWidth":8,"reset":"","page":23,"description":"Bus Voltage Register","fields":[{"name":"CNVR","bits":"1","lsb":1,"width":1,"reset":"","access":"RW","description":"Conversion Ready — Although the data from the last conversion can be read at any time, the"},{"name":"OVF","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"Math Overflow Flag — The Math Overflow Flag (OVF) is set when the Power or Current calcula"}]}];
+    const DEFAULT_HEX = "0x399F";
+    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"ti-ina219_regs.h","meta":"Texas Instruments INA219 · 6 of 6 registers shown","code":"/* Auto-generated by SiliconLens v0.2 (100% local, zero-upload) */\n/* Source: INA219 (38 pages) */\n#ifndef INA219_REGS_H\n#define INA219_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* CONFIGURATION (16-bit reset=0x399f) - Configuration Register [Datasheet p.19] */\n#define CONFIGURATION_OFFSET    (0x00u)\n#define CONFIGURATION_RESET     (0x399fu)\n#define CONFIGURATION_RST_POS   (15u)\n#define CONFIGURATION_RST_MASK  (0x1u)\n#define CONFIGURATION_RST_BITS  ((0x1u) << 15u) /* [15] RW  */\n#define CONFIGURATION_RST(v)    SL_FIELD_PREP(CONFIGURATION_RST_MASK, CONFIGURATION_RST_POS, (v))\n#define CONFIGURATION_BRNG_POS   (13u)\n#define CONFIGURATION_BRNG_MASK  (0x1u)\n#define CONFIGURATION_BRNG_BITS  ((0x1u) << 13u) /* [13] RW  */\n#define CONFIGURATION_BRNG(v)    SL_FIELD_PREP(CONFIGURATION_BRNG_MASK, CONFIGURATION_BRNG_POS, (v))\n#define CONFIGURATION_PG_POS   (11u)\n#define CONFIGURATION_PG_MASK  (0x3u)\n#define CONFIGURATION_PG_BITS  ((0x3u) << 11u) /* [12:11] RW  */\n#define CONFIGURATION_PG(v)    SL_FIELD_PREP(CONFIGURATION_PG_MASK, CONFIGURATION_PG_POS, (v))\n#define CONFIGURATION_BADC_POS   (7u)\n#define CONFIGURATION_BADC_MASK  (0xFu)\n#define CONFIGURATION_BADC_BITS  ((0xFu) << 7u) /* [10:7] RW  */\n#define CONFIGURATION_BADC(v)    SL_FIELD_PREP(CONFIGURATION_BADC_MASK, CONFIGURATION_BADC_POS, (v))\n#define CONFIGURATION_SADC_POS   (3u)\n#define CONFIGURATION_SADC_MASK  (0xFu)\n#define CONFIGURATION_SADC_BITS  ((0xFu) << 3u) /* [6:3] RW  */\n#define CONFIGURATION_SADC(v)    SL_FIELD_PREP(CONFIGURATION_SADC_MASK, CONFIGURATION_SADC_POS, (v))\n#define CONFIGURATION_MODE_POS   (0u)\n#define CONFIGURATION_MODE_MASK  (0x7u)\n#define CONFIGURATION_MODE_BITS  ((0x7u) << 0u) /* [2:0] RW  */\n#define CONFIGURATION_MODE(v)    SL_FIELD_PREP(CONFIGURATION_MODE_MASK, CONFIGURATION_MODE_POS, (v))\n\n/* BUS_VOLTAGE (8-bit) - Bus Voltage Register [Datasheet p.23] */\n#define BUS_VOLTAGE_OFFSET    (0x02u)\n#define BUS_VOLTAGE_CNVR_POS   (1u)\n#define BUS_VOLTAGE_CNVR_MASK  (0x1u)\n#define BUS_VOLTAGE_CNVR_BITS  ((0x1u) << 1u) /* [1] RW  */\n#define BUS_VOLTAGE_CNVR(v)    SL_FIELD_PREP(BUS_VOLTAGE_CNVR_MASK, BUS_VOLTAGE_CNVR_POS, (v))\n#define BUS_VOLTAGE_OVF_POS   (0u)\n#define BUS_VOLTAGE_OVF_MASK  (0x1u)\n#define BUS_VOLTAGE_OVF_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define BUS_VOLTAGE_OVF(v)    SL_FIELD_PREP(BUS_VOLTAGE_OVF_MASK, BUS_VOLTAGE_OVF_POS, (v))\n\n/* SHUNT_VOLTAGE (32-bit) - Shunt Voltage Register [Datasheet p.20] */\n#define SHUNT_VOLTAGE_OFFSET    (0x01u)\n\n/* POWER (8-bit reset=0x00) - Power Register [Datasheet p.23] */\n#define POWER_OFFSET    (0x03u)\n#define POWER_RESET     (0x00u)\n\n/* CURRENT (8-bit reset=0x00) - Current Register [Datasheet p.23] */\n#define CURRENT_OFFSET    (0x04u)\n#define CURRENT_RESET     (0x00u)\n\n/* CALIBRATION (8-bit reset=0x00) - Calibration Register [Datasheet p.23] */\n#define CALIBRATION_OFFSET    (0x05u)\n#define CALIBRATION_RESET     (0x00u)\n\n#endif /* INA219_REGS_H */"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"ti-ina219.svd","meta":"Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<device schemaVersion=\"1.3\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>INA219<\/name>\n  <version>0.4<\/version>\n  <description>Locally extracted from INA219 (38 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>16<\/width>\n  <size>16<\/size>\n  <resetValue>0x00000000<\/resetValue>\n  <resetMask>0xFFFFFFFF<\/resetMask>\n  <peripherals>\n    <peripheral>\n      <name>INA219<\/name>\n      <description>INA219 register block<\/description>\n      <baseAddress>0x00000000<\/baseAddress>\n      <registers>\n        <register>\n          <name>CONFIGURATION<\/name>\n          <description>Configuration Register (Datasheet p.19)<\/description>\n          <addressOffset>0x00<\/addressOffset>\n          <size>16<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x399f<\/resetValue>\n          <fields>\n            <field>\n              <name>RST<\/name>\n              <description>Reset Bit — Setting this bit to &apos;1&apos; generates a system reset that is the same as power-on reset. Resets all registers to default<\/description>\n              <bitOffset>15<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>BRNG<\/name>\n              <description>Bus Voltage Range — 0 = 16V FSR<\/description>\n              <bitOffset>13<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PG<\/name>\n              <description>PGA (Shunt Voltage Only) — Sets PGA gain and range. Note that the PGA defaults to ÷8 (320mV range). Table 4 shows the gain and range for<\/description>\n              <bitOffset>11<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>BADC<\/name>\n              <description>BADC Bus ADC Resolution/Averaging — These bits adjust the Bus ADC resolution (9-, 10-, 11-, or 12-bit) or set the number of samples used whe<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>4<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SADC<\/name>\n              <description>SADC Shunt ADC Resolution/Averaging — These bits adjust the Shunt ADC resolution (9-, 10-, 11-, or 12-bit) or set the number of samples used<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>4<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MODE<\/name>\n              <description>Operating Mode — Selects continuous, triggered, or power-down mode of operation. These bits default to continuous shunt and bus<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>BUS_VOLTAGE<\/name>\n          <description>Bus Voltage Register (Datasheet p.23)<\/description>\n          <addressOffset>0x02<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>CNVR<\/name>\n              <description>Conversion Ready — Although the data from the last conversion can be read at any time, the INA219 Conversion Ready bit (CNVR)<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>OVF<\/name>\n              <description>Math Overflow Flag — The Math Overflow Flag (OVF) is set when the Power or Current calculations are out of range. It indicates that<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>SHUNT_VOLTAGE<\/name>\n          <description>Shunt Voltage Register (Datasheet p.20)<\/description>\n          <addressOffset>0x01<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>POWER<\/name>\n          <description>Power Register (Datasheet p.23)<\/description>\n          <addressOffset>0x03<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n        <\/register>\n        <register>\n          <name>CURRENT<\/name>\n          <description>Current Register (Datasheet p.23)<\/description>\n          <addressOffset>0x04<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n        <\/register>\n        <register>\n          <name>CALIBRATION<\/name>\n          <description>Calibration Register (Datasheet p.23)<\/description>\n          <addressOffset>0x05<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n        <\/register>\n      <\/registers>\n    <\/peripheral>\n  <\/peripherals>\n<\/device>\n"},"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"ti-ina219.kicad_sym","meta":"7 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"INA219\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -12.7 12.7 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"INA219\" (at 12.7 12.7 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -12.7 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"ti_ina219.pdf\" (at 0 -15.24 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (7 pins)\" (at 0 -17.78 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"INA219_0_1\"\n      (rectangle (start -12.7 10.16) (end 12.7 -10.16)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"INA219_1_1\"\n      (pin power_in line (at -15.24 7.62 0) (length 2.54)\n        (name \"GND\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 7.62 180) (length 2.54)\n        (name \"IN+\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 5.08 180) (length 2.54)\n        (name \"V\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 2.54 180) (length 2.54)\n        (name \"SCL\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 0 180) (length 2.54)\n        (name \"SDA\" (effects (font (size 1.27 1.27))))\n        (number \"6\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -2.54 180) (length 2.54)\n        (name \"A0\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -5.08 180) (length 2.54)\n        (name \"A1\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"ti-ina219_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n1,IN+,I/O,bidirectional,ADC,Positive differential shunt voltage. Connect to positive side of shunt resistor.,p.3\n3,GND,Analog,power_in,POWER,Ground,p.3\n4,V,Analog,passive,POWER,\"Power supply, 3 to 5.5 V\",p.3\n5,SCL,I/O,bidirectional,I2C;CLK,Serial bus clock line,p.3\n6,SDA,I/O,bidirectional,I2C,Serial bus data line,p.3\n7,A0,I/O,bidirectional,,Address pin. Table 1 shows pin settings and corresponding addresses.,p.3\n8,A1,I/O,bidirectional,,Address pin. Table 1 shows pin settings and corresponding addresses.,p.3"}};
+
+    function cIdent(s) {
+      return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
+    }
+
+    if (CALC_REGS.length) {
+      const sel = document.getElementById("regSelect");
+      const fieldsHost = document.getElementById("calcFields");
+      const hexIn = document.getElementById("hexInput");
+      const regDesc = document.getElementById("regDesc");
+      let activeReg = CALC_REGS[0];
+      let state = {};
+      let inputMap = {};
+
+      CALC_REGS.forEach((r, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const full = r.peripheral ? r.peripheral + "_" + r.name : r.name;
+        opt.textContent = full + " (" + r.offset + " · " + r.bitWidth + "-bit · p." + r.page + ")";
+        sel.appendChild(opt);
+      });
+
+      function renderCalcOutput() {
+        const width = activeReg.bitWidth || 32;
+        const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let acc = 0n;
+        const parts = [];
+        for (const f of activeReg.fields) {
+          const maxV = (1n << BigInt(f.width)) - 1n;
+          let v = 0n;
+          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          if (v < 0n) v = 0n;
+          if (v > maxV) v = maxV;
+          state[f.name] = Number(v);
+          if (inputMap[f.name]) inputMap[f.name].value = String(v);
+          acc |= (v & maxV) << BigInt(f.lsb);
+          if (v !== 0n) {
+            parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
+          }
+        }
+        const hexDigits = Math.ceil(width / 4);
+        const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
+        const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
+        const cType = width <= 8 ? "uint8_t" : width <= 16 ? "uint16_t" : "uint32_t";
+        document.getElementById("outHex").textContent = hex + "  (" + width + "-bit)";
+        document.getElementById("outBin").textContent = "BIN: " + bin;
+        document.getElementById("outC").textContent = parts.length
+          ? cType + " val = " + parts.join(" | ") + "; /* " + hex + " */"
+          : cType + " val = " + hex + "u;";
+      }
+
+      function decodeHexString(raw) {
+        const s = String(raw || "").trim().replace(/_/g, "");
+        if (!s) return;
+        let num = 0n;
+        try {
+          num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
+        } catch { return; }
+        for (const f of activeReg.fields) {
+          const mask = (1n << BigInt(f.width)) - 1n;
+          state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
+        }
+        renderCalcOutput();
+      }
+
+      function mountReg(idx, initialHex) {
+        activeReg = CALC_REGS[idx];
+        state = {};
+        inputMap = {};
+        fieldsHost.innerHTML = "";
+        regDesc.textContent = (activeReg.description ? activeReg.description + " · " : "") + "Datasheet p." + activeReg.page + (activeReg.reset ? " · Reset " + activeReg.reset : "");
+        for (const f of activeReg.fields) {
+          state[f.name] = 0;
+          const box = document.createElement("div");
+          box.className = "cf";
+          const maxV = Math.pow(2, f.width) - 1;
+          box.innerHTML = '<div class="cf-bits">[' + f.bits + '] · max ' + maxV + '</div><div class="cf-name">' + f.name + '</div>';
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = "0";
+          inp.max = String(maxV);
+          inp.value = "0";
+          inp.addEventListener("input", () => { state[f.name] = Number(inp.value) || 0; renderCalcOutput(); });
+          inputMap[f.name] = inp;
+          box.appendChild(inp);
+          fieldsHost.appendChild(box);
+        }
+        const seed = initialHex || activeReg.reset || "";
+        hexIn.value = seed;
+        if (seed && /^0x[0-9a-f]+$/i.test(seed)) decodeHexString(seed);
+        else renderCalcOutput();
+      }
+
+      sel.addEventListener("change", () => mountReg(Number(sel.value), ""));
+      document.getElementById("btnDecode").addEventListener("click", () => decodeHexString(hexIn.value));
+      mountReg(0, DEFAULT_HEX);
+    }
+
+    const expKeys = Object.keys(EXPORTS);
+    if (expKeys.length) {
+      let curKey = expKeys[0];
+      const codeEl = document.getElementById("expCode");
+      const metaEl = document.getElementById("expMeta");
+      function setExpTab(k) {
+        curKey = k;
+        document.querySelectorAll("#expTabs .dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+        codeEl.textContent = EXPORTS[k].code;
+        metaEl.textContent = EXPORTS[k].meta;
+      }
+      document.querySelectorAll("#expTabs .dtab").forEach((b) => b.addEventListener("click", () => setExpTab(b.dataset.key)));
+      document.getElementById("btnCopyExp").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(EXPORTS[curKey].code);
+          e.target.textContent = "Copied";
+          setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+        } catch {}
+      });
+      document.getElementById("btnDlExp").addEventListener("click", () => {
+        const item = EXPORTS[curKey];
+        const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      setExpTab(curKey);
+    }
+
+    const pinFilter = document.getElementById("pinFilter");
+    if (pinFilter) {
+      pinFilter.addEventListener("input", () => {
+        const q = pinFilter.value.trim().toLowerCase();
+        document.querySelectorAll("#pinTable tbody tr").forEach((tr) => {
+          tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+      });
+    }
+  </script>
+</body>
+</html>

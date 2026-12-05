@@ -108,4 +108,59 @@ assert.ok(hits.length >= 1, "Search failed on RP2040");
 const ctx = exportLLMContext(rp, "PROC1_INTE3", hits);
 assert.ok(ctx.includes("0x13c"), "Context missing 0x13c");
 
-console.log("\nALL 4-VENDOR REAL DATASHEET & BITFIELD CALCULATOR TESTS PASSED!");
+// 5. Texas Instruments ADS1115 (57p, 16-bit I2C ADC)
+console.log("\n=== [5/9] Texas Instruments ADS1115 (16-bit I2C ADC) ===");
+const ads = await parsePdfFile("samples/ti_ads1115.pdf");
+console.log("TI ADS1115 meta:", ads.meta);
+const adsCfg = ads.registers.find((r) => r.name === "CONFIG" && r.offset === "0x01");
+assert.ok(adsCfg && adsCfg.bitWidth === 16 && adsCfg.fields.length === 9, `Expected ADS1115 CONFIG 16-bit with 9 fields, got ${adsCfg?.fields?.length}`);
+const adsDec = decodeRegisterHex(adsCfg, "0x8583");
+assert.equal(adsDec.OS, 1, "ADS1115 0x8583 OS[15] must be 1");
+assert.equal(adsDec.PGA, 2, "ADS1115 0x8583 PGA[11:9] must be 2 (+/-2.048V)");
+assert.equal(adsDec.DR, 4, "ADS1115 0x8583 DR[7:5] must be 4 (128 SPS)");
+assert.equal(adsDec.COMP_QUE, 3, "ADS1115 0x8583 COMP_QUE[1:0] must be 3");
+
+// 6. Texas Instruments INA219 (38p, 16-bit I2C Current Monitor)
+console.log("\n=== [6/9] Texas Instruments INA219 (16-bit I2C Current Monitor) ===");
+const ina219 = await parsePdfFile("samples/ti_ina219.pdf");
+console.log("TI INA219 meta:", ina219.meta);
+const ina219Cfg = ina219.registers.find((r) => r.name === "CONFIGURATION" && r.offset === "0x00");
+assert.ok(ina219Cfg && ina219Cfg.bitWidth === 16 && ina219Cfg.fields.length === 6, `Expected INA219 CONFIGURATION 16-bit with 6 fields, got ${ina219Cfg?.fields?.length}`);
+const ina219Dec = decodeRegisterHex(ina219Cfg, "0x399F");
+assert.equal(ina219Dec.BRNG, 1, "INA219 0x399F BRNG[13] must be 1 (32V)");
+assert.equal(ina219Dec.PG, 3, "INA219 0x399F PG[12:11] must be 3 (/8)");
+assert.equal(ina219Dec.MODE, 7, "INA219 0x399F MODE[2:0] must be 7");
+
+// 7. Analog Devices ADXL345 (36p, 8-bit 3-axis accelerometer)
+console.log("\n=== [7/9] Analog Devices ADXL345 (8-bit MEMS Accelerometer) ===");
+const adxl = await parsePdfFile("samples/adi_adxl345.pdf");
+console.log("ADI ADXL345 meta:", adxl.meta);
+assert.ok(adxl.meta.registerCount >= 25, `Expected >=25 ADXL345 regs, got ${adxl.meta.registerCount}`);
+const adxlFmt = adxl.registers.find((r) => r.name === "DATA_FORMAT" && r.offset === "0x31");
+assert.ok(adxlFmt && adxlFmt.bitWidth === 8 && adxlFmt.fields.length >= 5, "Expected ADXL345 DATA_FORMAT (0x31) bitfields");
+const adxlDec = decodeRegisterHex(adxlFmt, "0x0B");
+assert.equal(adxlDec.FULL_RES, 1, "ADXL345 DATA_FORMAT 0x0B FULL_RES[3] must be 1");
+assert.equal(adxlDec.RANGE, 3, "ADXL345 DATA_FORMAT 0x0B RANGE[1:0] must be 3 (+/-16g)");
+
+// 8. Microchip MCP23017 (42p, 8-bit 16-GPIO I2C Expander)
+console.log("\n=== [8/9] Microchip MCP23017 (16-Bit I2C I/O Expander) ===");
+const mcp = await parsePdfFile("samples/microchip_mcp23017.pdf");
+console.log("Microchip MCP23017 meta:", mcp.meta);
+assert.ok(mcp.meta.registerCount >= 20 && mcp.meta.bitfieldRegisterCount >= 20, "Expected >=20 MCP23017 bitfield regs");
+assert.ok(mcp.meta.pinCount >= 24, `Expected >=24 MCP23017 pins, got ${mcp.meta.pinCount}`);
+const iocon = mcp.registers.find((r) => r.name === "IOCON");
+assert.ok(iocon && iocon.fields.some((f) => f.name === "BANK" && f.lsb === 7) && iocon.fields.some((f) => f.name === "SEQOP" && f.lsb === 5), "MCP23017 IOCON bitfields invalid");
+
+// 9. NXP PCA9685 (52p, 16-Channel 12-Bit PWM LED/Servo Controller)
+console.log("\n=== [9/9] NXP PCA9685 (16-Channel I2C PWM Controller) ===");
+const pca = await parsePdfFile("samples/nxp_pca9685.pdf");
+console.log("NXP PCA9685 meta:", pca.meta);
+assert.ok(pca.meta.registerCount >= 70, `Expected >=70 PCA9685 regs, got ${pca.meta.registerCount}`);
+assert.ok(pca.meta.pinCount >= 24, `Expected >=24 PCA9685 pins, got ${pca.meta.pinCount}`);
+const mode1 = pca.registers.find((r) => r.name === "MODE1" && r.offset === "0x00");
+assert.ok(mode1 && mode1.fields.length === 8, `Expected exact 8 fields in PCA9685 MODE1, got ${mode1?.fields?.length}: ${mode1?.fields?.map((f) => f.name)}`);
+const mode1Dec = decodeRegisterHex(mode1, "0x21");
+assert.equal(mode1Dec.AI, 1, "PCA9685 MODE1 0x21 AI[5] must be 1");
+assert.equal(mode1Dec.ALLCALL, 1, "PCA9685 MODE1 0x21 ALLCALL[0] must be 1");
+
+console.log("\nALL 7-VENDOR, 9-CHIP REAL DATASHEET & BITFIELD CALCULATOR TESTS PASSED!");

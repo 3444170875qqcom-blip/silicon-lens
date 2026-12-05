@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NXP PCA9685 Register Bitfield Calculator, Pinout &amp; KiCad Symbol — SiliconLens</title>
+  <meta name="description" content="Free offline-deterministic NXP PCA9685 datasheet tool: 75 registers (2 bitfield tables), 27 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 52-page official PDF." />
+  <meta name="keywords" content="PCA9685 MODE1 0x00 calculator, PCA9685 MODE2 bitfields, PCA9685 KiCad symbol, PCA9685 C header" />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 42px 0 34px; border-bottom: 1px solid var(--line); }
+    .crumb { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-bottom: 10px; }
+    .crumb a { color: inherit; text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; font-weight: 400; margin: 0 0 12px; }
+    .lead { color: var(--ink-dim); font-size: 16px; max-width: 760px; margin: 0 0 22px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .stat { background: var(--paper); padding: 13px 16px; }
+    .stat-v { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .stat-k { font-size: 12px; color: var(--ink-dim); }
+
+    section.band { padding: 38px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 18px; font-size: 14.5px; }
+
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-sel { background: #191d21; color: #e6eaee; border: 1px solid #303740; font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 2px; max-width: 100%; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 145px; border-radius: 2px; }
+    .calc-dec button, .btn-mini { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-mini.ghost { background: transparent; color: #c7d0d9; border: 1px solid #39424d; font-weight: 500; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; word-break: break-word; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; padding: 8px 14px 0; }
+    pre.demo-code { margin: 0; padding: 14px 16px 18px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; }
+
+    .filter-input { width: 100%; max-width: 340px; padding: 8px 11px; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 13px; border-radius: 3px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid #ece6da; vertical-align: top; }
+    th { background: var(--paper-2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-dim); }
+    .mono { font-family: var(--mono); }
+    .strong { font-weight: 700; }
+    .dim { color: var(--ink-dim); font-size: 12px; }
+
+    .cta-box { background: var(--paper-2); border: 1px solid var(--gold); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cta-box h3 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin: 0 0 6px; }
+    .cta-box p { margin: 0; color: var(--ink-dim); font-size: 14px; max-width: 600px; }
+    .btn { display: inline-block; padding: 11px 18px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .chip-link { display: block; border: 1px solid var(--line); background: #fff; padding: 14px; text-decoration: none; color: inherit; }
+    .chip-link:hover { border-color: var(--gold); }
+    .chip-link-title { font-family: var(--mono); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .chip-link-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 24px 0 38px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="../index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        <a href="#calculator">Bitfield Calculator</a>
+        <a href="#exports">C / SVD / KiCad Exports</a>
+        <a href="#pinout">Pinout Table</a>
+        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / PCA9685</div>
+        <h1>NXP PCA9685 — Register Bitfield Calculator &amp; KiCad / SVD Preview</h1>
+        <p class="lead">16-Channel 12-Bit PWM Fm+ I2C-Bus LED &amp; Servo Controller (8-bit Registers). Parsed locally from the official 52-page datasheet PDF (nxp_pca9685.pdf) in 155 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <div class="stats">
+          <div class="stat"><div class="stat-v">52 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
+          <div class="stat"><div class="stat-v">75</div><div class="stat-k">Registers (2 bitfield tables)</div></div>
+          <div class="stat"><div class="stat-v">27</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">4</div><div class="stat-k">Electrical limits indexed</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="band">
+      <div class="wrap">
+        <h2>Interactive PCA9685 Bitfield Calculator</h2>
+        <p class="sec-sub">Paste a raw hex reading from your logic analyzer or JTAG debugger to decode every bitfield, or edit field values to generate exact hex, grouped binary, and a ready-to-paste C expression.</p>
+        <div class="calc-panel">
+          <div class="calc-top">
+            <select id="regSelect" class="calc-sel" aria-label="Select register"></select>
+            <div class="calc-dec">
+              <input id="hexInput" type="text" placeholder="0x0000" aria-label="Hex value to decode" />
+              <button id="btnDecode" type="button">Decode Hex</button>
+            </div>
+          </div>
+          <div id="regDesc" class="dim" style="color:#9aa4af;margin-bottom:12px;"></div>
+          <div class="calc-fields" id="calcFields"></div>
+          <div class="calc-res">
+            <div class="calc-res-hex" id="outHex">0x0000</div>
+            <div class="calc-res-bin" id="outBin"></div>
+            <div class="calc-res-c" id="outC"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exports" class="band">
+      <div class="wrap">
+        <h2>Real Generated Outputs (PCA9685)</h2>
+        <p class="sec-sub">Direct untouched output from SiliconLens v0.4 local exporters. Copy or download directly into your firmware or KiCad 7/8 schematic library.</p>
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs" id="expTabs">
+              <button class="dtab active" data-key="cheader" type="button">C Header (.h)</button><button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button><button class="dtab" data-key="kicad" type="button">KiCad 7/8 (.kicad_sym)</button><button class="dtab" data-key="csv" type="button">Pinout CSV (.csv)</button>
+            </div>
+            <div class="demo-actions">
+              <button id="btnCopyExp" class="btn-mini ghost" type="button">Copy</button>
+              <button id="btnDlExp" class="btn-mini" type="button">Download</button>
+            </div>
+          </div>
+          <div class="demo-meta" id="expMeta"></div>
+          <pre class="demo-code" id="expCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="pinout" class="band">
+      <div class="wrap">
+        <h2>PCA9685 Pinout &amp; Inferred KiCad Types (27 pins)</h2>
+        <p class="sec-sub">Filter by pin number, signal name, or peripheral function. Every row links back to its exact datasheet page.</p>
+        <input id="pinFilter" class="filter-input" type="search" placeholder="Filter pins (e.g. SDA, VDD, GPIO, SPI)..." />
+        <div class="tbl-wrap">
+          <table id="pinTable">
+            <thead><tr><th>Pin</th><th>Name</th><th>Vendor Type</th><th>KiCad Type</th><th>Function / Notes</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">1</td>
+      <td class="mono strong">A0</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>address input 0</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">2</td>
+      <td class="mono strong">A1</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>address input 1</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">3</td>
+      <td class="mono strong">A2</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>address input 2</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">4</td>
+      <td class="mono strong">A3</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>address input 3</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">5</td>
+      <td class="mono strong">A4</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>address input 4</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">6</td>
+      <td class="mono strong">LED0</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 0</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">7</td>
+      <td class="mono strong">LED1</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 1</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">8</td>
+      <td class="mono strong">LED2</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 2</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">9</td>
+      <td class="mono strong">LED3</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 3</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">10</td>
+      <td class="mono strong">LED4</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 4</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">11</td>
+      <td class="mono strong">LED5</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 5</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">12</td>
+      <td class="mono strong">LED6</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 6</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">13</td>
+      <td class="mono strong">LED7</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 7</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">15</td>
+      <td class="mono strong">LED8</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 8</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">16</td>
+      <td class="mono strong">LED9</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 9</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">17</td>
+      <td class="mono strong">LED10</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 10</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">18</td>
+      <td class="mono strong">LED11</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 11</td>
+      <td class="mono">p.6</td>
+    </tr>
+<tr>
+      <td class="mono">19</td>
+      <td class="mono strong">LED12</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 12</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">20</td>
+      <td class="mono strong">LED13</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 13</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">21</td>
+      <td class="mono strong">LED14</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 14</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">22</td>
+      <td class="mono strong">LED15</td>
+      <td>O</td>
+      <td class="mono">passive</td>
+      <td>LED driver 15</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">23</td>
+      <td class="mono strong">OE</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>active LOW output enable</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">24</td>
+      <td class="mono strong">A5</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>address input 5</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">25</td>
+      <td class="mono strong">EXTCLK</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>external clock input</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">26</td>
+      <td class="mono strong">SCL</td>
+      <td>I</td>
+      <td class="mono">passive</td>
+      <td>serial clock line</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">27</td>
+      <td class="mono strong">SDA</td>
+      <td>I/O</td>
+      <td class="mono">bidirectional</td>
+      <td>serial data line</td>
+      <td class="mono">p.7</td>
+    </tr>
+<tr>
+      <td class="mono">28</td>
+      <td class="mono strong">V</td>
+      <td>power supply</td>
+      <td class="mono">passive</td>
+      <td>supply voltage</td>
+      <td class="mono">p.7</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="registers" class="band">
+      <div class="wrap">
+        <h2>PCA9685 Register Map Preview (40 of 75)</h2>
+        <p class="sec-sub">Extracted register addresses, bit widths, reset defaults, and bitfield slices with source datasheet page citations.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Offset</th><th>Register</th><th>Width</th><th>Reset</th><th>Bitfields / Summary</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">0x00</td>
+      <td class="mono strong">MODE1</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">RESTART[7], EXTCLK[6], AI[5], SLEEP[4], SUB1[3]</td>
+      <td class="mono">p.14</td>
+    </tr>
+<tr>
+      <td class="mono">0x01</td>
+      <td class="mono strong">MODE2</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">INVRT[4], OCH[3], OUTDRV[2]</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">0x02</td>
+      <td class="mono strong">SUBADR1</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:1 A1[7:1] R/W 1110 001* I C-bus subaddress 1</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x03</td>
+      <td class="mono strong">SUBADR2</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:1 A2[7:1] R/W I C-bus subaddress 2</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x04</td>
+      <td class="mono strong">SUBADR3</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:1 A3[7:1] R/W 1110 100* I C-bus subaddress 3</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x05</td>
+      <td class="mono strong">ALLCALLADR</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:1 AC[7:1] R/W 1110 000* ALLCALL I C-bus</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x06</td>
+      <td class="mono strong">LED0_ON_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED0_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED0, 8 LSBs</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x07</td>
+      <td class="mono strong">LED0_ON_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R non-writable</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x08</td>
+      <td class="mono strong">LED0_OFF_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED0_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED0, 8 LSBs</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x09</td>
+      <td class="mono strong">LED0_OFF_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R non-writable</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x0a</td>
+      <td class="mono strong">LED1_ON_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED1_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED1, 8 LSBs</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x0b</td>
+      <td class="mono strong">LED1_ON_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R non-writable</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x0c</td>
+      <td class="mono strong">LED1_OFF_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED1_OFF_L[7:0] R/W LEDn_OFF count for LED1, 8 LSBs</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x0d</td>
+      <td class="mono strong">LED1_OFF_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x0e</td>
+      <td class="mono strong">LED2_ON_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED2_ON_L[7:0] R/W LEDn_ON count for LED2, 8 LSBs</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x0f</td>
+      <td class="mono strong">LED2_ON_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x10</td>
+      <td class="mono strong">LED2_OFF_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED2_OFF_L[7:0] R/W LEDn_OFF count for LED2, 8 LSBs</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x11</td>
+      <td class="mono strong">LED2_OFF_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x12</td>
+      <td class="mono strong">LED3_ON_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED3_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED3, 8 LSBs</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x13</td>
+      <td class="mono strong">LED3_ON_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x14</td>
+      <td class="mono strong">LED3_OFF_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED3_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED3, 8 LSBs</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x15</td>
+      <td class="mono strong">LED3_OFF_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.10</td>
+    </tr>
+<tr>
+      <td class="mono">0x16</td>
+      <td class="mono strong">LED4_ON_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED4_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED4, 8 LSBs</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x17</td>
+      <td class="mono strong">LED4_ON_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x18</td>
+      <td class="mono strong">LED4_OFF_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED4_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED4, 8 LSBs</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x19</td>
+      <td class="mono strong">LED4_OFF_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R non-writable</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x1a</td>
+      <td class="mono strong">LED5_ON_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED5_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED5, 8 LSBs</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x1b</td>
+      <td class="mono strong">LED5_ON_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R non-writable</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x1c</td>
+      <td class="mono strong">LED5_OFF_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED5_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED5, 8 LSBs</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x1d</td>
+      <td class="mono strong">LED5_OFF_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R non-writable</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x1e</td>
+      <td class="mono strong">LED6_ON_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED6_ON_L[7:0] R/W LEDn_ON count for LED6, 8 LSBs</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x1f</td>
+      <td class="mono strong">LED6_ON_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R non-writable</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x20</td>
+      <td class="mono strong">LED6_OFF_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED6_OFF_L[7:0] R/W LEDn_OFF count for LED6, 8 LSBs</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x21</td>
+      <td class="mono strong">LED6_OFF_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x22</td>
+      <td class="mono strong">LED7_ON_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED7_ON_L[7:0] R/W LEDn_ON count for LED7, 8 LSBs</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x23</td>
+      <td class="mono strong">LED7_ON_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x24</td>
+      <td class="mono strong">LED7_OFF_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED7_OFF_L[7:0] R/W LEDn_OFF count for LED7, 8 LSBs</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x25</td>
+      <td class="mono strong">LED7_OFF_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x26</td>
+      <td class="mono strong">LED8_ON_L</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:0 LED8_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED8, 8 LSBs</td>
+      <td class="mono">p.11</td>
+    </tr>
+<tr>
+      <td class="mono">0x27</td>
+      <td class="mono strong">LED8_ON_H</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">7:5 reserved R 000* non-writable</td>
+      <td class="mono">p.11</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+          </div>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <div class="chip-grid"><a class="chip-link" href="./adi-adxl345.html">
+      <div class="chip-link-title">Analog Devices ADXL345</div>
+      <div class="chip-link-meta">30 regs · 1 pins · 36p PDF</div>
+    </a>
+<a class="chip-link" href="./bosch-bme280.html">
+      <div class="chip-link-title">Bosch Sensortec BME280</div>
+      <div class="chip-link-meta">13 regs · 8 pins · 60p PDF</div>
+    </a>
+<a class="chip-link" href="./esp32-c3.html">
+      <div class="chip-link-title">Espressif ESP32-C3</div>
+      <div class="chip-link-meta">0 regs · 46 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./microchip-mcp23017.html">
+      <div class="chip-link-title">Microchip MCP23017</div>
+      <div class="chip-link-meta">21 regs · 28 pins · 42p PDF</div>
+    </a>
+<a class="chip-link" href="./rp2040.html">
+      <div class="chip-link-title">Raspberry Pi RP2040</div>
+      <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ads1115.html">
+      <div class="chip-link-title">Texas Instruments ADS1115</div>
+      <div class="chip-link-meta">4 regs · 2 pins · 57p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina219.html">
+      <div class="chip-link-title">Texas Instruments INA219</div>
+      <div class="chip-link-meta">6 regs · 7 pins · 38p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina226.html">
+      <div class="chip-link-title">Texas Instruments INA226</div>
+      <div class="chip-link-meta">10 regs · 10 pins · 41p PDF</div>
+    </a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>Generated locally by SiliconLens v0.4 · Zero cloud upload</span>
+      <span><a href="../index.html" style="color:inherit;">Back to SiliconLens Home</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const CALC_REGS = [{"name":"MODE1","peripheral":"","offset":"0x00","bitWidth":8,"reset":"","page":14,"description":"Mode register 1","fields":[{"name":"RESTART","bits":"7","lsb":7,"width":1,"reset":"","access":"R","description":"Shows state of RESTART logic. See Section 7.3.1.1 for detail."},{"name":"EXTCLK","bits":"6","lsb":6,"width":1,"reset":"","access":"R/W","description":"To use the EXTCLK pin, this bit must be set by the following sequence:"},{"name":"AI","bits":"5","lsb":5,"width":1,"reset":"","access":"R/W","description":"0* Register Auto-Increment disabled ."},{"name":"SLEEP","bits":"4","lsb":4,"width":1,"reset":"0","access":"R/W","description":"0 Normal mode"},{"name":"SUB1","bits":"3","lsb":3,"width":1,"reset":"","access":"R/W","description":"0* PCA9685 does not respond to I C-bus subaddress 1."},{"name":"SUB2","bits":"2","lsb":2,"width":1,"reset":"","access":"R/W","description":"0* PCA9685 does not respond to I C-bus subaddress 2."},{"name":"SUB3","bits":"1","lsb":1,"width":1,"reset":"","access":"R/W","description":"0* PCA9685 does not respond to I C-bus subaddress 3."},{"name":"ALLCALL","bits":"0","lsb":0,"width":1,"reset":"0","access":"R/W","description":"0 PCA9685 does not respond to LED All Call I C-bus address."}]},{"name":"MODE2","peripheral":"","offset":"0x01","bitWidth":8,"reset":"","page":16,"description":"Mode register 2","fields":[{"name":"INVRT","bits":"4","lsb":4,"width":1,"reset":"","access":"R/W","description":"0* Output logic state not inverted. Value to use when external driver used."},{"name":"OCH","bits":"3","lsb":3,"width":1,"reset":"","access":"R/W","description":"0* Outputs change on STOP command ."},{"name":"OUTDRV","bits":"2","lsb":2,"width":1,"reset":"0","access":"R/W","description":"0 The 16 LEDn outputs are configured with an open-drain structure."}]}];
+    const DEFAULT_HEX = "0x21";
+    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"nxp-pca9685_regs.h","meta":"NXP PCA9685 · 30 of 75 registers shown","code":"/* Auto-generated by SiliconLens v0.2 (100% local, zero-upload) */\n/* Source: PCA9685 (52 pages) */\n#ifndef PCA9685_REGS_H\n#define PCA9685_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* MODE1 (8-bit) - Mode register 1 [Datasheet p.14] */\n#define MODE1_OFFSET    (0x00u)\n#define MODE1_RESTART_POS   (7u)\n#define MODE1_RESTART_MASK  (0x1u)\n#define MODE1_RESTART_BITS  ((0x1u) << 7u) /* [7] R  */\n#define MODE1_RESTART(v)    SL_FIELD_PREP(MODE1_RESTART_MASK, MODE1_RESTART_POS, (v))\n#define MODE1_EXTCLK_POS   (6u)\n#define MODE1_EXTCLK_MASK  (0x1u)\n#define MODE1_EXTCLK_BITS  ((0x1u) << 6u) /* [6] R/W  */\n#define MODE1_EXTCLK(v)    SL_FIELD_PREP(MODE1_EXTCLK_MASK, MODE1_EXTCLK_POS, (v))\n#define MODE1_AI_POS   (5u)\n#define MODE1_AI_MASK  (0x1u)\n#define MODE1_AI_BITS  ((0x1u) << 5u) /* [5] R/W  */\n#define MODE1_AI(v)    SL_FIELD_PREP(MODE1_AI_MASK, MODE1_AI_POS, (v))\n#define MODE1_SLEEP_POS   (4u)\n#define MODE1_SLEEP_MASK  (0x1u)\n#define MODE1_SLEEP_BITS  ((0x1u) << 4u) /* [4] R/W 0 */\n#define MODE1_SLEEP(v)    SL_FIELD_PREP(MODE1_SLEEP_MASK, MODE1_SLEEP_POS, (v))\n#define MODE1_SUB1_POS   (3u)\n#define MODE1_SUB1_MASK  (0x1u)\n#define MODE1_SUB1_BITS  ((0x1u) << 3u) /* [3] R/W  */\n#define MODE1_SUB1(v)    SL_FIELD_PREP(MODE1_SUB1_MASK, MODE1_SUB1_POS, (v))\n#define MODE1_SUB2_POS   (2u)\n#define MODE1_SUB2_MASK  (0x1u)\n#define MODE1_SUB2_BITS  ((0x1u) << 2u) /* [2] R/W  */\n#define MODE1_SUB2(v)    SL_FIELD_PREP(MODE1_SUB2_MASK, MODE1_SUB2_POS, (v))\n#define MODE1_SUB3_POS   (1u)\n#define MODE1_SUB3_MASK  (0x1u)\n#define MODE1_SUB3_BITS  ((0x1u) << 1u) /* [1] R/W  */\n#define MODE1_SUB3(v)    SL_FIELD_PREP(MODE1_SUB3_MASK, MODE1_SUB3_POS, (v))\n#define MODE1_ALLCALL_POS   (0u)\n#define MODE1_ALLCALL_MASK  (0x1u)\n#define MODE1_ALLCALL_BITS  ((0x1u) << 0u) /* [0] R/W 0 */\n#define MODE1_ALLCALL(v)    SL_FIELD_PREP(MODE1_ALLCALL_MASK, MODE1_ALLCALL_POS, (v))\n\n/* MODE2 (8-bit) - Mode register 2 [Datasheet p.16] */\n#define MODE2_OFFSET    (0x01u)\n#define MODE2_INVRT_POS   (4u)\n#define MODE2_INVRT_MASK  (0x1u)\n#define MODE2_INVRT_BITS  ((0x1u) << 4u) /* [4] R/W  */\n#define MODE2_INVRT(v)    SL_FIELD_PREP(MODE2_INVRT_MASK, MODE2_INVRT_POS, (v))\n#define MODE2_OCH_POS   (3u)\n#define MODE2_OCH_MASK  (0x1u)\n#define MODE2_OCH_BITS  ((0x1u) << 3u) /* [3] R/W  */\n#define MODE2_OCH(v)    SL_FIELD_PREP(MODE2_OCH_MASK, MODE2_OCH_POS, (v))\n#define MODE2_OUTDRV_POS   (2u)\n#define MODE2_OUTDRV_MASK  (0x1u)\n#define MODE2_OUTDRV_BITS  ((0x1u) << 2u) /* [2] R/W 0 */\n#define MODE2_OUTDRV(v)    SL_FIELD_PREP(MODE2_OUTDRV_MASK, MODE2_OUTDRV_POS, (v))\n\n/* SUBADR1 (8-bit) - 7:1 A1[7:1] R/W 1110 001* I C-bus subaddress 1 [Datasheet p.10] */\n#define SUBADR1_OFFSET    (0x02u)\n\n/* SUBADR2 (8-bit) - 7:1 A2[7:1] R/W I C-bus subaddress 2 [Datasheet p.10] */\n#define SUBADR2_OFFSET    (0x03u)\n\n/* SUBADR3 (8-bit) - 7:1 A3[7:1] R/W 1110 100* I C-bus subaddress 3 [Datasheet p.10] */\n#define SUBADR3_OFFSET    (0x04u)\n\n/* ALLCALLADR (8-bit) - 7:1 AC[7:1] R/W 1110 000* ALLCALL I C-bus [Datasheet p.10] */\n#define ALLCALLADR_OFFSET    (0x05u)\n\n/* LED0_ON_L (8-bit) - 7:0 LED0_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED0, 8 LSBs [Datasheet p.10] */\n#define LED0_ON_L_OFFSET    (0x06u)\n\n/* LED0_ON_H (8-bit) - 7:5 reserved R non-writable [Datasheet p.10] */\n#define LED0_ON_H_OFFSET    (0x07u)\n\n/* LED0_OFF_L (8-bit) - 7:0 LED0_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED0, 8 LSBs [Datasheet p.10] */\n#define LED0_OFF_L_OFFSET    (0x08u)\n\n/* LED0_OFF_H (8-bit) - 7:5 reserved R non-writable [Datasheet p.10] */\n#define LED0_OFF_H_OFFSET    (0x09u)\n\n/* LED1_ON_L (8-bit) - 7:0 LED1_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED1, 8 LSBs [Datasheet p.10] */\n#define LED1_ON_L_OFFSET    (0x0au)\n\n/* LED1_ON_H (8-bit) - 7:5 reserved R non-writable [Datasheet p.10] */\n#define LED1_ON_H_OFFSET    (0x0bu)\n\n/* LED1_OFF_L (8-bit) - 7:0 LED1_OFF_L[7:0] R/W LEDn_OFF count for LED1, 8 LSBs [Datasheet p.10] */\n#define LED1_OFF_L_OFFSET    (0x0cu)\n\n/* LED1_OFF_H (8-bit) - 7:5 reserved R 000* non-writable [Datasheet p.10] */\n#define LED1_OFF_H_OFFSET    (0x0du)\n\n/* LED2_ON_L (8-bit) - 7:0 LED2_ON_L[7:0] R/W LEDn_ON count for LED2, 8 LSBs [Datasheet p.10] */\n#define LED2_ON_L_OFFSET    (0x0eu)\n\n/* LED2_ON_H (8-bit) - 7:5 reserved R 000* non-writable [Datasheet p.10] */\n#define LED2_ON_H_OFFSET    (0x0fu)\n\n/* LED2_OFF_L (8-bit) - 7:0 LED2_OFF_L[7:0] R/W LEDn_OFF count for LED2, 8 LSBs [Datasheet p.10] */\n#define LED2_OFF_L_OFFSET    (0x10u)\n\n/* LED2_OFF_H (8-bit) - 7:5 reserved R 000* non-writable [Datasheet p.10] */\n#define LED2_OFF_H_OFFSET    (0x11u)\n\n/* LED3_ON_L (8-bit) - 7:0 LED3_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED3, 8 LSBs [Datasheet p.10] */\n#define LED3_ON_L_OFFSET    (0x12u)\n\n/* LED3_ON_H (8-bit) - 7:5 reserved R 000* non-writable [Datasheet p.10] */\n#define LED3_ON_H_OFFSET    (0x13u)\n\n/* LED3_OFF_L (8-bit) - 7:0 LED3_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED3, 8 LSBs [Datasheet p.10] */\n#define LED3_OFF_L_OFFSET    (0x14u)\n\n/* LED3_OFF_H (8-bit) - 7:5 reserved R 000* non-writable [Datasheet p.10] */\n#define LED3_OFF_H_OFFSET    (0x15u)\n\n/* LED4_ON_L (8-bit) - 7:0 LED4_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED4, 8 LSBs [Datasheet p.11] */\n#define LED4_ON_L_OFFSET    (0x16u)\n\n/* LED4_ON_H (8-bit) - 7:5 reserved R 000* non-writable [Datasheet p.11] */\n#define LED4_ON_H_OFFSET    (0x17u)\n\n/* LED4_OFF_L (8-bit) - 7:0 LED4_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED4, 8 LSBs [Datasheet p.11] */\n#define LED4_OFF_L_OFFSET    (0x18u)\n\n/* LED4_OFF_H (8-bit) - 7:5 reserved R non-writable [Datasheet p.11] */\n#define LED4_OFF_H_OFFSET    (0x19u)\n\n/* LED5_ON_L (8-bit) - 7:0 LED5_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED5, 8 LSBs [Datasheet p.11] */\n#define LED5_ON_L_OFFSET    (0x1au)\n\n/* LED5_ON_H (8-bit) - 7:5 reserved R non-writable [Datasheet p.11] */\n#define LED5_ON_H_OFFSET    (0x1bu)\n\n/* LED5_OFF_L (8-bit) - 7:0 LED5_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED5, 8 LSBs [Datasheet p.11] */\n#define LED5_OFF_L_OFFSET    (0x1cu)\n\n/* LED5_OFF_H (8-bit) - 7:5 reserved R non-writable [Datasheet p.11] */\n#define LED5_OFF_H_OFFSET    (0x1du)\n\n#endif /* PCA9685_REGS_H */"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"nxp-pca9685.svd","meta":"Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<device schemaVersion=\"1.3\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>PCA9685<\/name>\n  <version>0.4<\/version>\n  <description>Locally extracted from PCA9685 (52 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>8<\/width>\n  <size>8<\/size>\n  <resetValue>0x00000000<\/resetValue>\n  <resetMask>0xFFFFFFFF<\/resetMask>\n  <peripherals>\n    <peripheral>\n      <name>PCA9685<\/name>\n      <description>PCA9685 register block<\/description>\n      <baseAddress>0x00000000<\/baseAddress>\n      <registers>\n        <register>\n          <name>MODE1<\/name>\n          <description>Mode register 1 (Datasheet p.14)<\/description>\n          <addressOffset>0x00<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>RESTART<\/name>\n              <description>Shows state of RESTART logic. See Section 7.3.1.1 for detail.<\/description>\n              <bitOffset>7<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n            <field>\n              <name>EXTCLK<\/name>\n              <description>To use the EXTCLK pin, this bit must be set by the following sequence:<\/description>\n              <bitOffset>6<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>AI<\/name>\n              <description>0* Register Auto-Increment disabled .<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SLEEP<\/name>\n              <description>0 Normal mode<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SUB1<\/name>\n              <description>0* PCA9685 does not respond to I C-bus subaddress 1.<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SUB2<\/name>\n              <description>0* PCA9685 does not respond to I C-bus subaddress 2.<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SUB3<\/name>\n              <description>0* PCA9685 does not respond to I C-bus subaddress 3.<\/description>\n              <bitOffset>1<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>ALLCALL<\/name>\n              <description>0 PCA9685 does not respond to LED All Call I C-bus address.<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>MODE2<\/name>\n          <description>Mode register 2 (Datasheet p.16)<\/description>\n          <addressOffset>0x01<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>INVRT<\/name>\n              <description>0* Output logic state not inverted. Value to use when external driver used.<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>OCH<\/name>\n              <description>0* Outputs change on STOP command .<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>OUTDRV<\/name>\n              <description>0 The 16 LEDn outputs are configured with an open-drain structure.<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>SUBADR1<\/name>\n          <description>7:1 A1[7:1] R/W 1110 001* I C-bus subaddress 1 (Datasheet p.10)<\/description>\n          <addressOffset>0x02<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>SUBADR2<\/name>\n          <description>7:1 A2[7:1] R/W I C-bus subaddress 2 (Datasheet p.10)<\/description>\n          <addressOffset>0x03<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>SUBADR3<\/name>\n          <description>7:1 A3[7:1] R/W 1110 100* I C-bus subaddress 3 (Datasheet p.10)<\/description>\n          <addressOffset>0x04<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>ALLCALLADR<\/name>\n          <description>7:1 AC[7:1] R/W 1110 000* ALLCALL I C-bus (Datasheet p.10)<\/description>\n          <addressOffset>0x05<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED0_ON_L<\/name>\n          <description>7:0 LED0_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED0, 8 LSBs (Datasheet p.10)<\/description>\n          <addressOffset>0x06<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED0_ON_H<\/name>\n          <description>7:5 reserved R non-writable (Datasheet p.10)<\/description>\n          <addressOffset>0x07<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED0_OFF_L<\/name>\n          <description>7:0 LED0_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED0, 8 LSBs (Datasheet p.10)<\/description>\n          <addressOffset>0x08<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED0_OFF_H<\/name>\n          <description>7:5 reserved R non-writable (Datasheet p.10)<\/description>\n          <addressOffset>0x09<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED1_ON_L<\/name>\n          <description>7:0 LED1_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED1, 8 LSBs (Datasheet p.10)<\/description>\n          <addressOffset>0x0a<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED1_ON_H<\/name>\n          <description>7:5 reserved R non-writable (Datasheet p.10)<\/description>\n          <addressOffset>0x0b<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED1_OFF_L<\/name>\n          <description>7:0 LED1_OFF_L[7:0] R/W LEDn_OFF count for LED1, 8 LSBs (Datasheet p.10)<\/description>\n          <addressOffset>0x0c<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED1_OFF_H<\/name>\n          <description>7:5 reserved R 000* non-writable (Datasheet p.10)<\/description>\n          <addressOffset>0x0d<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED2_ON_L<\/name>\n          <description>7:0 LED2_ON_L[7:0] R/W LEDn_ON count for LED2, 8 LSBs (Datasheet p.10)<\/description>\n          <addressOffset>0x0e<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED2_ON_H<\/name>\n          <description>7:5 reserved R 000* non-writable (Datasheet p.10)<\/description>\n          <addressOffset>0x0f<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED2_OFF_L<\/name>\n          <description>7:0 LED2_OFF_L[7:0] R/W LEDn_OFF count for LED2, 8 LSBs (Datasheet p.10)<\/description>\n          <addressOffset>0x10<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED2_OFF_H<\/name>\n          <description>7:5 reserved R 000* non-writable (Datasheet p.10)<\/description>\n          <addressOffset>0x11<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED3_ON_L<\/name>\n          <description>7:0 LED3_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED3, 8 LSBs (Datasheet p.10)<\/description>\n          <addressOffset>0x12<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED3_ON_H<\/name>\n          <description>7:5 reserved R 000* non-writable (Datasheet p.10)<\/description>\n          <addressOffset>0x13<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED3_OFF_L<\/name>\n          <description>7:0 LED3_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED3, 8 LSBs (Datasheet p.10)<\/description>\n          <addressOffset>0x14<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED3_OFF_H<\/name>\n          <description>7:5 reserved R 000* non-writable (Datasheet p.10)<\/description>\n          <addressOffset>0x15<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED4_ON_L<\/name>\n          <description>7:0 LED4_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED4, 8 LSBs (Datasheet p.11)<\/description>\n          <addressOffset>0x16<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED4_ON_H<\/name>\n          <description>7:5 reserved R 000* non-writable (Datasheet p.11)<\/description>\n          <addressOffset>0x17<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED4_OFF_L<\/name>\n          <description>7:0 LED4_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED4, 8 LSBs (Datasheet p.11)<\/description>\n          <addressOffset>0x18<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED4_OFF_H<\/name>\n          <description>7:5 reserved R non-writable (Datasheet p.11)<\/description>\n          <addressOffset>0x19<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED5_ON_L<\/name>\n          <description>7:0 LED5_ON_L[7:0] R/W 0000 0000* LEDn_ON count for LED5, 8 LSBs (Datasheet p.11)<\/description>\n          <addressOffset>0x1a<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED5_ON_H<\/name>\n          <description>7:5 reserved R non-writable (Datasheet p.11)<\/description>\n          <addressOffset>0x1b<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED5_OFF_L<\/name>\n          <description>7:0 LED5_OFF_L[7:0] R/W 0000 0000* LEDn_OFF count for LED5, 8 LSBs (Datasheet p.11)<\/description>\n          <addressOffset>0x1c<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED5_OFF_H<\/name>\n          <description>7:5 reserved R non-writable (Datasheet p.11)<\/description>\n          <addressOffset>0x1d<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED6_ON_L<\/name>\n          <description>7:0 LED6_ON_L[7:0] R/W LEDn_ON count for LED6, 8 LSBs (Datasheet p.11)<\/description>\n          <addressOffset>0x1e<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/register>\n        <register>\n          <name>LED6_ON_H<\/name>\n          <description>7:5 reserved R non-writable (Datasheet p.11)<\/description>\n          <addressOffset>0x1f<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n        <\/re"},"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"nxp-pca9685.kicad_sym","meta":"27 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"PCA9685\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -12.7 22.86 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"PCA9685\" (at 12.7 22.86 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -22.86 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"nxp_pca9685.pdf\" (at 0 -25.4 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (27 pins)\" (at 0 -27.94 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"PCA9685_0_1\"\n      (rectangle (start -12.7 20.32) (end 12.7 -20.32)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"PCA9685_1_1\"\n      (pin passive line (at -15.24 17.78 0) (length 2.54)\n        (name \"A0\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 15.24 0) (length 2.54)\n        (name \"A1\" (effects (font (size 1.27 1.27))))\n        (number \"2\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 12.7 0) (length 2.54)\n        (name \"A2\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 10.16 0) (length 2.54)\n        (name \"A3\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 7.62 0) (length 2.54)\n        (name \"A4\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 5.08 0) (length 2.54)\n        (name \"LED0\" (effects (font (size 1.27 1.27))))\n        (number \"6\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 2.54 0) (length 2.54)\n        (name \"LED1\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 0 0) (length 2.54)\n        (name \"LED2\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 -2.54 0) (length 2.54)\n        (name \"LED3\" (effects (font (size 1.27 1.27))))\n        (number \"9\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 -5.08 0) (length 2.54)\n        (name \"LED4\" (effects (font (size 1.27 1.27))))\n        (number \"10\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 -7.62 0) (length 2.54)\n        (name \"LED5\" (effects (font (size 1.27 1.27))))\n        (number \"11\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 -10.16 0) (length 2.54)\n        (name \"LED6\" (effects (font (size 1.27 1.27))))\n        (number \"12\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 -12.7 0) (length 2.54)\n        (name \"LED7\" (effects (font (size 1.27 1.27))))\n        (number \"13\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at -15.24 -15.24 0) (length 2.54)\n        (name \"LED8\" (effects (font (size 1.27 1.27))))\n        (number \"15\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 17.78 180) (length 2.54)\n        (name \"LED9\" (effects (font (size 1.27 1.27))))\n        (number \"16\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 15.24 180) (length 2.54)\n        (name \"LED10\" (effects (font (size 1.27 1.27))))\n        (number \"17\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 12.7 180) (length 2.54)\n        (name \"LED11\" (effects (font (size 1.27 1.27))))\n        (number \"18\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 10.16 180) (length 2.54)\n        (name \"LED12\" (effects (font (size 1.27 1.27))))\n        (number \"19\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 7.62 180) (length 2.54)\n        (name \"LED13\" (effects (font (size 1.27 1.27))))\n        (number \"20\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 5.08 180) (length 2.54)\n        (name \"LED14\" (effects (font (size 1.27 1.27))))\n        (number \"21\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 2.54 180) (length 2.54)\n        (name \"LED15\" (effects (font (size 1.27 1.27))))\n        (number \"22\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 0 180) (length 2.54)\n        (name \"OE\" (effects (font (size 1.27 1.27))))\n        (number \"23\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 -2.54 180) (length 2.54)\n        (name \"A5\" (effects (font (size 1.27 1.27))))\n        (number \"24\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 -5.08 180) (length 2.54)\n        (name \"EXTCLK\" (effects (font (size 1.27 1.27))))\n        (number \"25\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 -7.62 180) (length 2.54)\n        (name \"SCL\" (effects (font (size 1.27 1.27))))\n        (number \"26\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 -10.16 180) (length 2.54)\n        (name \"SDA\" (effects (font (size 1.27 1.27))))\n        (number \"27\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 15.24 -12.7 180) (length 2.54)\n        (name \"V\" (effects (font (size 1.27 1.27))))\n        (number \"28\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"nxp-pca9685_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n1,A0,I,passive,,address input 0,p.6\n2,A1,I,passive,,address input 1,p.6\n3,A2,I,passive,,address input 2,p.6\n4,A3,I,passive,,address input 3,p.6\n5,A4,I,passive,,address input 4,p.6\n6,LED0,O,passive,,LED driver 0,p.6\n7,LED1,O,passive,,LED driver 1,p.6\n8,LED2,O,passive,,LED driver 2,p.6\n9,LED3,O,passive,,LED driver 3,p.6\n10,LED4,O,passive,,LED driver 4,p.6\n11,LED5,O,passive,,LED driver 5,p.6\n12,LED6,O,passive,,LED driver 6,p.6\n13,LED7,O,passive,,LED driver 7,p.6\n15,LED8,O,passive,,LED driver 8,p.6\n16,LED9,O,passive,,LED driver 9,p.6\n17,LED10,O,passive,,LED driver 10,p.6\n18,LED11,O,passive,,LED driver 11,p.6\n19,LED12,O,passive,,LED driver 12,p.7\n20,LED13,O,passive,,LED driver 13,p.7\n21,LED14,O,passive,,LED driver 14,p.7\n22,LED15,O,passive,,LED driver 15,p.7\n23,OE,I,passive,,active LOW output enable,p.7\n24,A5,I,passive,,address input 5,p.7\n25,EXTCLK,I,passive,CLK,external clock input,p.7\n26,SCL,I,passive,I2C;CLK,serial clock line,p.7\n27,SDA,I/O,bidirectional,I2C,serial data line,p.7\n28,V,power supply,passive,POWER,supply voltage,p.7"}};
+
+    function cIdent(s) {
+      return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
+    }
+
+    if (CALC_REGS.length) {
+      const sel = document.getElementById("regSelect");
+      const fieldsHost = document.getElementById("calcFields");
+      const hexIn = document.getElementById("hexInput");
+      const regDesc = document.getElementById("regDesc");
+      let activeReg = CALC_REGS[0];
+      let state = {};
+      let inputMap = {};
+
+      CALC_REGS.forEach((r, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const full = r.peripheral ? r.peripheral + "_" + r.name : r.name;
+        opt.textContent = full + " (" + r.offset + " · " + r.bitWidth + "-bit · p." + r.page + ")";
+        sel.appendChild(opt);
+      });
+
+      function renderCalcOutput() {
+        const width = activeReg.bitWidth || 32;
+        const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let acc = 0n;
+        const parts = [];
+        for (const f of activeReg.fields) {
+          const maxV = (1n << BigInt(f.width)) - 1n;
+          let v = 0n;
+          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          if (v < 0n) v = 0n;
+          if (v > maxV) v = maxV;
+          state[f.name] = Number(v);
+          if (inputMap[f.name]) inputMap[f.name].value = String(v);
+          acc |= (v & maxV) << BigInt(f.lsb);
+          if (v !== 0n) {
+            parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
+          }
+        }
+        const hexDigits = Math.ceil(width / 4);
+        const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
+        const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
+        const cType = width <= 8 ? "uint8_t" : width <= 16 ? "uint16_t" : "uint32_t";
+        document.getElementById("outHex").textContent = hex + "  (" + width + "-bit)";
+        document.getElementById("outBin").textContent = "BIN: " + bin;
+        document.getElementById("outC").textContent = parts.length
+          ? cType + " val = " + parts.join(" | ") + "; /* " + hex + " */"
+          : cType + " val = " + hex + "u;";
+      }
+
+      function decodeHexString(raw) {
+        const s = String(raw || "").trim().replace(/_/g, "");
+        if (!s) return;
+        let num = 0n;
+        try {
+          num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
+        } catch { return; }
+        for (const f of activeReg.fields) {
+          const mask = (1n << BigInt(f.width)) - 1n;
+          state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
+        }
+        renderCalcOutput();
+      }
+
+      function mountReg(idx, initialHex) {
+        activeReg = CALC_REGS[idx];
+        state = {};
+        inputMap = {};
+        fieldsHost.innerHTML = "";
+        regDesc.textContent = (activeReg.description ? activeReg.description + " · " : "") + "Datasheet p." + activeReg.page + (activeReg.reset ? " · Reset " + activeReg.reset : "");
+        for (const f of activeReg.fields) {
+          state[f.name] = 0;
+          const box = document.createElement("div");
+          box.className = "cf";
+          const maxV = Math.pow(2, f.width) - 1;
+          box.innerHTML = '<div class="cf-bits">[' + f.bits + '] · max ' + maxV + '</div><div class="cf-name">' + f.name + '</div>';
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = "0";
+          inp.max = String(maxV);
+          inp.value = "0";
+          inp.addEventListener("input", () => { state[f.name] = Number(inp.value) || 0; renderCalcOutput(); });
+          inputMap[f.name] = inp;
+          box.appendChild(inp);
+          fieldsHost.appendChild(box);
+        }
+        const seed = initialHex || activeReg.reset || "";
+        hexIn.value = seed;
+        if (seed && /^0x[0-9a-f]+$/i.test(seed)) decodeHexString(seed);
+        else renderCalcOutput();
+      }
+
+      sel.addEventListener("change", () => mountReg(Number(sel.value), ""));
+      document.getElementById("btnDecode").addEventListener("click", () => decodeHexString(hexIn.value));
+      mountReg(0, DEFAULT_HEX);
+    }
+
+    const expKeys = Object.keys(EXPORTS);
+    if (expKeys.length) {
+      let curKey = expKeys[0];
+      const codeEl = document.getElementById("expCode");
+      const metaEl = document.getElementById("expMeta");
+      function setExpTab(k) {
+        curKey = k;
+        document.querySelectorAll("#expTabs .dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+        codeEl.textContent = EXPORTS[k].code;
+        metaEl.textContent = EXPORTS[k].meta;
+      }
+      document.querySelectorAll("#expTabs .dtab").forEach((b) => b.addEventListener("click", () => setExpTab(b.dataset.key)));
+      document.getElementById("btnCopyExp").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(EXPORTS[curKey].code);
+          e.target.textContent = "Copied";
+          setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+        } catch {}
+      });
+      document.getElementById("btnDlExp").addEventListener("click", () => {
+        const item = EXPORTS[curKey];
+        const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      setExpTab(curKey);
+    }
+
+    const pinFilter = document.getElementById("pinFilter");
+    if (pinFilter) {
+      pinFilter.addEventListener("input", () => {
+        const q = pinFilter.value.trim().toLowerCase();
+        document.querySelectorAll("#pinTable tbody tr").forEach((tr) => {
+          tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+      });
+    }
+  </script>
+</body>
+</html>

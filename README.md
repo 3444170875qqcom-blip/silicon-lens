@@ -13,15 +13,20 @@ Turn peripheral IC and MCU datasheets directly into width-aware **C register hea
 - **NDA-safe & deterministic**: Runs entirely offline on bundled Mozilla `pdfjs-dist` `(x, y)` glyph coordinate reconstruction — zero bytes leave your machine, and zero LLM bit-shift hallucinations.
 - **Browser-native hardware workflow**: Auto-detects open PDF tabs, sniffs datasheet PDFs from DigiKey/TI/Mouser/ST product pages (`Parse / Sniff`), right-clicks any hex register value on GitHub or web logs to decode bitfields, and jumps directly to cited datasheet page numbers (`p.X`).
 
-## Real Vendor Benchmarks (`npm test`)
+## Real Vendor Benchmarks (`npm test` — 7 Vendors, 9 Official PDFs)
 
-Verified directly against 4 unmodified official vendor PDFs in [`samples/`](samples/):
+Verified directly against 9 unmodified official vendor PDFs in [`samples/`](samples/):
 
 | Vendor & Part | PDF Pages | Parse Time | Extracted Output |
 | :--- | ---: | ---: | :--- |
 | **Texas Instruments INA226** (16-bit I2C) | 41 | ~8 ms | 10/10 registers (`0x00`–`0xFF`, 0 false positives), 18 bitfields, 10 pins, valid `.svd` + `.kicad_sym`, verified `0x4127` decode |
+| **Texas Instruments ADS1115** (16-bit I2C ADC) | 57 | ~10 ms | 4/4 registers (`CONFIG 0x01`, `0x8583` verified decode across all 9 bitfields `OS/MUX/PGA/MODE/DR/COMP_*`) |
+| **Texas Instruments INA219** (16-bit Current) | 38 | ~5 ms | 6/6 registers (`CONFIGURATION 0x00`, `0x399F` verified decode across 6 bitfields), 7 pins |
 | **Bosch Sensortec BME280** (8-bit I2C/SPI) | 60 | ~3 ms | 13 8-bit registers, `ctrl_meas (0xF4)` bitfields (`0x57` round-trip), 8 LGA pins, 16 specs |
-| **Espressif ESP32-C3** (RISC-V MCU) | 78 | ~10 ms | 48 pins with inferred KiCad electrical types, 16 electrical limits |
+| **Analog Devices ADXL345** (8-bit MEMS Accel) | 36 | ~4 ms | 30/30 registers, 8 full bitfield tables (`DATA_FORMAT 0x31`, `POWER_CTL 0x2D`, `INT_ENABLE`, `INT_MAP`), verified `0x0B` decode |
+| **Microchip MCP23017** (16-bit I2C GPIO) | 42 | ~5 ms | 21/21 registers (all 21 with full 8-bit bitfield maps including `IOCON`), 28 pins |
+| **NXP PCA9685** (16-Ch 12-bit PWM) | 52 | ~6 ms | 75/75 registers, exact 8/8 `MODE1 (0x00)` bitfields (`0x21` verified decode), 27 pins |
+| **Espressif ESP32-C3** (RISC-V MCU) | 78 | ~10 ms | 46+ pins with inferred KiCad electrical types, 16 electrical limits |
 | **Raspberry Pi RP2040** (Cortex-M0+ MCU) | 615 | ~73 ms | 1,399 registers (476 with full bitfield tables), 48 pins, 17 specs |
 
 ## Quick Start (Chrome Manifest V3 Extension)

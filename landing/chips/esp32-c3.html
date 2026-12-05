@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Espressif ESP32-C3 Pinout CSV, KiCad Symbol &amp; Electrical Limits — SiliconLens</title>
-  <meta name="description" content="Free offline-deterministic Espressif ESP32-C3 datasheet tool: 0 registers (0 bitfield tables), 48 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 78-page official PDF." />
+  <meta name="description" content="Free offline-deterministic Espressif ESP32-C3 datasheet tool: 0 registers (0 bitfield tables), 46 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 78-page official PDF." />
   <meta name="keywords" content="ESP32-C3 pinout CSV, ESP32-C3 KiCad symbol, ESP32-C3 datasheet electrical ratings" />
   <style>
     :root {
@@ -114,11 +114,11 @@
       <div class="wrap">
         <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / ESP32-C3</div>
         <h1>Espressif ESP32-C3 — Pinout CSV &amp; KiCad Symbol Preview</h1>
-        <p class="lead">RISC-V Wi-Fi &amp; Bluetooth 5 (LE) MCU Pinout, KiCad Symbol &amp; Electrical Limits. Parsed locally from the official 78-page datasheet PDF (esp32-c3_datasheet_en.pdf) in 274 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <p class="lead">RISC-V Wi-Fi &amp; Bluetooth 5 (LE) MCU Pinout, KiCad Symbol &amp; Electrical Limits. Parsed locally from the official 78-page datasheet PDF (esp32-c3_datasheet_en.pdf) in 293 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
         <div class="stats">
           <div class="stat"><div class="stat-v">78 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
           <div class="stat"><div class="stat-v">0</div><div class="stat-k">Registers (0 bitfield tables)</div></div>
-          <div class="stat"><div class="stat-v">48</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">46</div><div class="stat-k">Pins with KiCad electrical types</div></div>
           <div class="stat"><div class="stat-v">16</div><div class="stat-k">Electrical limits indexed</div></div>
         </div>
       </div>
@@ -148,43 +148,35 @@
 
     <section id="pinout" class="band">
       <div class="wrap">
-        <h2>ESP32-C3 Pinout &amp; Inferred KiCad Types (48 pins)</h2>
+        <h2>ESP32-C3 Pinout &amp; Inferred KiCad Types (46 pins)</h2>
         <p class="sec-sub">Filter by pin number, signal name, or peripheral function. Every row links back to its exact datasheet page.</p>
         <input id="pinFilter" class="filter-input" type="search" placeholder="Filter pins (e.g. SDA, VDD, GPIO, SPI)..." />
         <div class="tbl-wrap">
           <table id="pinTable">
             <thead><tr><th>Pin</th><th>Name</th><th>Vendor Type</th><th>KiCad Type</th><th>Function / Notes</th><th>Page</th></tr></thead>
             <tbody><tr>
-      <td class="mono">1</td>
-      <td class="mono strong">LNA_IN</td>
-      <td>24 SPIQ</td>
-      <td class="mono">passive</td>
-      <td>24 SPIQ</td>
-      <td class="mono">p.14</td>
-    </tr>
-<tr>
       <td class="mono">2</td>
       <td class="mono strong">VDD3P3</td>
-      <td>23 SPID</td>
+      <td>Input</td>
       <td class="mono">power_in</td>
-      <td>23 SPID</td>
-      <td class="mono">p.14</td>
+      <td>Analog power domain</td>
+      <td class="mono">p.26</td>
     </tr>
 <tr>
       <td class="mono">3</td>
       <td class="mono strong">VDD3P3</td>
-      <td>22 SPICLK</td>
+      <td>Input</td>
       <td class="mono">power_in</td>
-      <td>22 SPICLK</td>
-      <td class="mono">p.14</td>
+      <td>Analog power domain</td>
+      <td class="mono">p.26</td>
     </tr>
 <tr>
       <td class="mono">4</td>
       <td class="mono strong">XTAL_32K_P</td>
-      <td>21 SPICS0</td>
-      <td class="mono">passive</td>
-      <td>21 SPICS0</td>
-      <td class="mono">p.14</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_RTC · IO MUX · Analog</td>
+      <td class="mono">p.16</td>
     </tr>
 <tr>
       <td class="mono">4</td>
@@ -197,10 +189,10 @@
 <tr>
       <td class="mono">5</td>
       <td class="mono strong">XTAL_32K_N</td>
-      <td>20 SPIWP</td>
-      <td class="mono">passive</td>
-      <td>20 SPIWP</td>
-      <td class="mono">p.14</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_RTC · IO MUX · Analog</td>
+      <td class="mono">p.16</td>
     </tr>
 <tr>
       <td class="mono">5</td>
@@ -213,26 +205,18 @@
 <tr>
       <td class="mono">6</td>
       <td class="mono strong">GPIO2</td>
-      <td>19 SPIHD</td>
-      <td class="mono">passive</td>
-      <td>19 SPIHD</td>
-      <td class="mono">p.14</td>
-    </tr>
-<tr>
-      <td class="mono">7</td>
-      <td class="mono strong">CHIP_EN</td>
-      <td>18 VDD_SPI</td>
-      <td class="mono">passive</td>
-      <td>18 VDD_SPI</td>
-      <td class="mono">p.14</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_RTC · IE · IE · IO MUX · Analog</td>
+      <td class="mono">p.16</td>
     </tr>
 <tr>
       <td class="mono">8</td>
       <td class="mono strong">GPIO3</td>
-      <td>17 VDD3P3_CPU</td>
-      <td class="mono">passive</td>
-      <td>17 VDD3P3_CPU</td>
-      <td class="mono">p.14</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_RTC · IE · IE · IO MUX · Analog</td>
+      <td class="mono">p.16</td>
     </tr>
 <tr>
       <td class="mono">9</td>
@@ -560,13 +544,33 @@
     <section class="band">
       <div class="wrap">
         <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
-        <div class="chip-grid"><a class="chip-link" href="./bosch-bme280.html">
+        <div class="chip-grid"><a class="chip-link" href="./adi-adxl345.html">
+      <div class="chip-link-title">Analog Devices ADXL345</div>
+      <div class="chip-link-meta">30 regs · 1 pins · 36p PDF</div>
+    </a>
+<a class="chip-link" href="./bosch-bme280.html">
       <div class="chip-link-title">Bosch Sensortec BME280</div>
       <div class="chip-link-meta">13 regs · 8 pins · 60p PDF</div>
+    </a>
+<a class="chip-link" href="./microchip-mcp23017.html">
+      <div class="chip-link-title">Microchip MCP23017</div>
+      <div class="chip-link-meta">21 regs · 28 pins · 42p PDF</div>
+    </a>
+<a class="chip-link" href="./nxp-pca9685.html">
+      <div class="chip-link-title">NXP PCA9685</div>
+      <div class="chip-link-meta">75 regs · 27 pins · 52p PDF</div>
     </a>
 <a class="chip-link" href="./rp2040.html">
       <div class="chip-link-title">Raspberry Pi RP2040</div>
       <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ads1115.html">
+      <div class="chip-link-title">Texas Instruments ADS1115</div>
+      <div class="chip-link-meta">4 regs · 2 pins · 57p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina219.html">
+      <div class="chip-link-title">Texas Instruments INA219</div>
+      <div class="chip-link-meta">6 regs · 7 pins · 38p PDF</div>
     </a>
 <a class="chip-link" href="./ti-ina226.html">
       <div class="chip-link-title">Texas Instruments INA226</div>
@@ -586,7 +590,7 @@
   <script>
     const CALC_REGS = [];
     const DEFAULT_HEX = "";
-    const EXPORTS = {"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"esp32-c3.kicad_sym","meta":"48 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"ESP32_C3_SERIES\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -17.78 53.34 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"ESP32_C3_SERIES\" (at 17.78 53.34 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -53.34 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"esp32-c3_datasheet_en.pdf\" (at 0 -55.88 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (48 pins)\" (at 0 -58.42 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"ESP32_C3_SERIES_0_1\"\n      (rectangle (start -17.78 50.8) (end 17.78 -50.8)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"ESP32_C3_SERIES_1_1\"\n      (pin power_in line (at -20.32 48.26 0) (length 2.54)\n        (name \"VDD3P3\" (effects (font (size 1.27 1.27))))\n        (number \"2\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 45.72 0) (length 2.54)\n        (name \"VDD3P3\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 43.18 0) (length 2.54)\n        (name \"VDD3P3_RTC\" (effects (font (size 1.27 1.27))))\n        (number \"15\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 40.64 0) (length 2.54)\n        (name \"VDD3P3_CPU\" (effects (font (size 1.27 1.27))))\n        (number \"23\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 38.1 0) (length 2.54)\n        (name \"VDD_SPI\" (effects (font (size 1.27 1.27))))\n        (number \"24\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 35.56 0) (length 2.54)\n        (name \"VDDA\" (effects (font (size 1.27 1.27))))\n        (number \"44\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 33.02 0) (length 2.54)\n        (name \"VDDA\" (effects (font (size 1.27 1.27))))\n        (number \"45\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 30.48 0) (length 2.54)\n        (name \"VDD3P3_CPU\" (effects (font (size 1.27 1.27))))\n        (number \"47\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 27.94 0) (length 2.54)\n        (name \"VDDA\" (effects (font (size 1.27 1.27))))\n        (number \"48\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 25.4 0) (length 2.54)\n        (name \"GND\" (effects (font (size 1.27 1.27))))\n        (number \"46\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 48.26 180) (length 2.54)\n        (name \"LNA_IN\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 45.72 180) (length 2.54)\n        (name \"XTAL_32K_P\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 43.18 180) (length 2.54)\n        (name \"GPIO0\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 40.64 180) (length 2.54)\n        (name \"XTAL_32K_N\" (effects (font (size 1.27 1.27))))\n        (number \"6\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 38.1 180) (length 2.54)\n        (name \"GPIO1\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 35.56 180) (length 2.54)\n        (name \"GPIO2\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 33.02 180) (length 2.54)\n        (name \"CHIP_EN\" (effects (font (size 1.27 1.27))))\n        (number \"9\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 30.48 180) (length 2.54)\n        (name \"GPIO3\" (effects (font (size 1.27 1.27))))\n        (number \"10\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 27.94 180) (length 2.54)\n        (name \"MTMS\" (effects (font (size 1.27 1.27))))\n        (number \"11\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 25.4 180) (length 2.54)\n        (name \"GPIO4\" (effects (font (size 1.27 1.27))))\n        (number \"12\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 22.86 180) (length 2.54)\n        (name \"MTDI\" (effects (font (size 1.27 1.27))))\n        (number \"13\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 20.32 180) (length 2.54)\n        (name \"GPIO5\" (effects (font (size 1.27 1.27))))\n        (number \"14\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 17.78 180) (length 2.54)\n        (name \"MTCK\" (effects (font (size 1.27 1.27))))\n        (number \"16\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 15.24 180) (length 2.54)\n        (name \"GPIO6\" (effects (font (size 1.27 1.27))))\n        (number \"17\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 12.7 180) (length 2.54)\n        (name \"MTDO\" (effects (font (size 1.27 1.27))))\n        (number \"18\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 10.16 180) (length 2.54)\n        (name \"GPIO7\" (effects (font (size 1.27 1.27))))\n        (number \"19\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 7.62 180) (length 2.54)\n        (name \"GPIO8\" (effects (font (size 1.27 1.27))))\n        (number \"20\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 5.08 180) (length 2.54)\n        (name \"GPIO9\" (effects (font (size 1.27 1.27))))\n        (number \"21\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 2.54 180) (length 2.54)\n        (name \"GPIO10\" (effects (font (size 1.27 1.27))))\n        (number \"22\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 0 180) (length 2.54)\n        (name \"GPIO11\" (effects (font (size 1.27 1.27))))\n        (number \"25\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -2.54 180) (length 2.54)\n        (name \"SPIHD\" (effects (font (size 1.27 1.27))))\n        (number \"26\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -5.08 180) (length 2.54)\n        (name \"GPIO12\" (effects (font (size 1.27 1.27))))\n        (number \"27\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -7.62 180) (length 2.54)\n        (name \"SPIWP\" (effects (font (size 1.27 1.27))))\n        (number \"28\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -10.16 180) (length 2.54)\n        (name \"GPIO13\" (effects (font (size 1.27 1.27))))\n        (number \"29\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -12.7 180) (length 2.54)\n        (name \"SPICS0\" (effects (font (size 1.27 1.27))))\n        (number \"30\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -15.24 180) (length 2.54)\n        (name \"GPIO14\" (effects (font (size 1.27 1.27))))\n        (number \"31\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -17.78 180) (length 2.54)\n        (name \"SPICLK\" (effects (font (size 1.27 1.27))))\n        (number \"32\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -20.32 180) (length 2.54)\n        (name \"GPIO15\" (effects (font (size 1.27 1.27))))\n        (number \"33\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -22.86 180) (length 2.54)\n        (name \"SPID\" (effects (font (size 1.27 1.27))))\n        (number \"34\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -25.4 180) (length 2.54)\n        (name \"GPIO16\" (effects (font (size 1.27 1.27))))\n        (number \"35\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -27.94 180) (length 2.54)\n        (name \"SPIQ\" (effects (font (size 1.27 1.27))))\n        (number \"36\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -30.48 180) (length 2.54)\n        (name \"GPIO17\" (effects (font (size 1.27 1.27))))\n        (number \"37\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -33.02 180) (length 2.54)\n        (name \"GPIO18\" (effects (font (size 1.27 1.27))))\n        (number \"38\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -35.56 180) (length 2.54)\n        (name \"GPIO19\" (effects (font (size 1.27 1.27))))\n        (number \"39\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -38.1 180) (length 2.54)\n        (name \"U0RXD\" (effects (font (size 1.27 1.27))))\n        (number \"40\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -40.64 180) (length 2.54)\n        (name \"GPIO20\" (effects (font (size 1.27 1.27))))\n        (number \"41\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -43.18 180) (length 2.54)\n        (name \"U0TXD\" (effects (font (size 1.27 1.27))))\n        (number \"42\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -45.72 180) (length 2.54)\n        (name \"GPIO21\" (effects (font (size 1.27 1.27))))\n        (number \"43\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"esp32-c3_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n1,LNA_IN,24 SPIQ,passive,SPI,24 SPIQ,p.14\n2,VDD3P3,23 SPID,power_in,SPI,23 SPID,p.14\n3,VDD3P3,22 SPICLK,power_in,SPI,22 SPICLK,p.14\n4,XTAL_32K_P,21 SPICS0,passive,,21 SPICS0,p.14\n4,GPIO0,GPIO0,passive,,I/O/T · GPIO0 · I/O/T,p.19\n5,XTAL_32K_N,20 SPIWP,passive,,20 SPIWP,p.14\n5,GPIO1,GPIO1,passive,,I/O/T · GPIO1 · I/O/T,p.20\n6,GPIO2,19 SPIHD,passive,,19 SPIHD,p.14\n7,CHIP_EN,18 VDD_SPI,passive,,18 VDD_SPI,p.14\n8,GPIO3,17 VDD3P3_CPU,passive,,17 VDD3P3_CPU,p.14\n9,MTMS,IO,bidirectional,SWD/JTAG,VDD3P3_RTC · IE · IO MUX · Analog,p.16\n9,GPIO4,MTMS,passive,SWD/JTAG,I1 · GPIO4 · I/O/T · FSPIHD · I1/O/T,p.20\n10,MTDI,IO,bidirectional,SWD/JTAG,VDD3P3_RTC · IE · IO MUX · Analog,p.16\n10,GPIO5,MTDI,passive,SWD/JTAG,I1 · GPIO5 · I/O/T · FSPIWP · I1/O/T,p.20\n11,VDD3P3_RTC,Input,power_in,POWER,RTC and part of Digital power domains · RTC IO,p.26\n12,MTCK,IO,bidirectional,SWD/JTAG,VDD3P3_CPU · IE · IO MUX,p.16\n12,GPIO6,MTCK,passive,SWD/JTAG,I1 · GPIO6 · I/O/T · FSPICLK · I1/O/T,p.20\n13,MTDO,IO,bidirectional,SWD/JTAG,VDD3P3_CPU · IE · IO MUX,p.16\n13,GPIO7,MTDO,passive,SWD/JTAG,O/T · GPIO7 · I/O/T · FSPID · I1/O/T,p.20\n14,GPIO8,IO,bidirectional,,VDD3P3_CPU · IE · IE · IO MUX,p.16\n15,GPIO9,IO,bidirectional,,\"VDD3P3_CPU · IE, WPU · IE, WPU · IO MUX\",p.16\n16,GPIO10,IO,bidirectional,,VDD3P3_CPU · IE · IO MUX,p.16\n17,VDD3P3_CPU,Input,power_in,POWER,Digital power domain · Digital IO,p.26\n18,VDD_SPI,Power,power_in,POWER,VDD3P3_CPU · IO MUX,p.16\n18,GPIO11,GPIO11,passive,,I/O/T · GPIO11 · I/O/T,p.20\n19,SPIHD,IO,bidirectional,,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.16\n19,GPIO12,SPIHD,passive,,I1/O/T · GPIO12 · I/O/T,p.20\n20,SPIWP,IO,bidirectional,,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.16\n20,GPIO13,SPIWP,passive,,I1/O/T · GPIO13 · I/O/T,p.20\n21,SPICS0,IO,bidirectional,,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n21,GPIO14,SPICS0,passive,,O/T · GPIO14 · I/O/T,p.20\n22,SPICLK,IO,bidirectional,SPI,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n22,GPIO15,SPICLK,passive,SPI,O/T · GPIO15 · I/O/T,p.20\n23,SPID,IO,bidirectional,SPI,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n23,GPIO16,SPID,passive,SPI,I1/O/T · GPIO16 · I/O/T,p.20\n24,SPIQ,IO,bidirectional,SPI,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n24,GPIO17,SPIQ,passive,SPI,I1/O/T · GPIO17 · I/O/T,p.20\n25,GPIO18,IO,bidirectional,,VDD3P3_CPU · IO MUX · Analog,p.17\n26,GPIO19,IO,bidirectional,,VDD3P3_CPU · USB_PU · IO MUX · Analog,p.17\n27,U0RXD,IO,bidirectional,UART,\"VDD3P3_CPU · IE, WPU · IO MUX\",p.17\n27,GPIO20,U0RXD,passive,UART,I1 · GPIO20 · I/O/T,p.20\n28,U0TXD,IO,bidirectional,UART,VDD3P3_CPU · WPU · IO MUX,p.17\n28,GPIO21,U0TXD,passive,UART,O · GPIO21 · I/O/T,p.20\n31,VDDA,Input,power_in,POWER,Analog power domain,p.26\n32,VDDA,Input,power_in,POWER,Analog power domain,p.26\n33,GND,—,power_in,POWER,External ground connection,p.26\n,VDD3P3_CPU,Power,power_in,,Recommended input voltage 3.0 3.3 3.6 V,p.55\n,VDDA,Power,power_in,UART,VDDA XTAL_P XTAL_NU0TXD U0RXD GPIO19GPIO18,p.14"}};
+    const EXPORTS = {"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"esp32-c3.kicad_sym","meta":"46 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"ESP32_C3_SERIES\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -17.78 50.8 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"ESP32_C3_SERIES\" (at 17.78 50.8 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -50.8 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"esp32-c3_datasheet_en.pdf\" (at 0 -53.34 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (46 pins)\" (at 0 -55.88 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"ESP32_C3_SERIES_0_1\"\n      (rectangle (start -17.78 48.26) (end 17.78 -48.26)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"ESP32_C3_SERIES_1_1\"\n      (pin power_in line (at -20.32 45.72 0) (length 2.54)\n        (name \"VDD3P3\" (effects (font (size 1.27 1.27))))\n        (number \"2\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 43.18 0) (length 2.54)\n        (name \"VDD3P3\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 40.64 0) (length 2.54)\n        (name \"VDD3P3_RTC\" (effects (font (size 1.27 1.27))))\n        (number \"13\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 38.1 0) (length 2.54)\n        (name \"VDD3P3_CPU\" (effects (font (size 1.27 1.27))))\n        (number \"21\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 35.56 0) (length 2.54)\n        (name \"VDD_SPI\" (effects (font (size 1.27 1.27))))\n        (number \"22\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 33.02 0) (length 2.54)\n        (name \"VDDA\" (effects (font (size 1.27 1.27))))\n        (number \"42\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 30.48 0) (length 2.54)\n        (name \"VDDA\" (effects (font (size 1.27 1.27))))\n        (number \"43\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 27.94 0) (length 2.54)\n        (name \"VDD3P3_CPU\" (effects (font (size 1.27 1.27))))\n        (number \"45\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 25.4 0) (length 2.54)\n        (name \"VDDA\" (effects (font (size 1.27 1.27))))\n        (number \"46\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 22.86 0) (length 2.54)\n        (name \"GND\" (effects (font (size 1.27 1.27))))\n        (number \"44\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 45.72 180) (length 2.54)\n        (name \"XTAL_32K_P\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 43.18 180) (length 2.54)\n        (name \"GPIO0\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 40.64 180) (length 2.54)\n        (name \"XTAL_32K_N\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 38.1 180) (length 2.54)\n        (name \"GPIO1\" (effects (font (size 1.27 1.27))))\n        (number \"6\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 35.56 180) (length 2.54)\n        (name \"GPIO2\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 33.02 180) (length 2.54)\n        (name \"GPIO3\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 30.48 180) (length 2.54)\n        (name \"MTMS\" (effects (font (size 1.27 1.27))))\n        (number \"9\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 27.94 180) (length 2.54)\n        (name \"GPIO4\" (effects (font (size 1.27 1.27))))\n        (number \"10\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 25.4 180) (length 2.54)\n        (name \"MTDI\" (effects (font (size 1.27 1.27))))\n        (number \"11\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 22.86 180) (length 2.54)\n        (name \"GPIO5\" (effects (font (size 1.27 1.27))))\n        (number \"12\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 20.32 180) (length 2.54)\n        (name \"MTCK\" (effects (font (size 1.27 1.27))))\n        (number \"14\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 17.78 180) (length 2.54)\n        (name \"GPIO6\" (effects (font (size 1.27 1.27))))\n        (number \"15\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 15.24 180) (length 2.54)\n        (name \"MTDO\" (effects (font (size 1.27 1.27))))\n        (number \"16\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 12.7 180) (length 2.54)\n        (name \"GPIO7\" (effects (font (size 1.27 1.27))))\n        (number \"17\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 10.16 180) (length 2.54)\n        (name \"GPIO8\" (effects (font (size 1.27 1.27))))\n        (number \"18\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 7.62 180) (length 2.54)\n        (name \"GPIO9\" (effects (font (size 1.27 1.27))))\n        (number \"19\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 5.08 180) (length 2.54)\n        (name \"GPIO10\" (effects (font (size 1.27 1.27))))\n        (number \"20\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 2.54 180) (length 2.54)\n        (name \"GPIO11\" (effects (font (size 1.27 1.27))))\n        (number \"23\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 0 180) (length 2.54)\n        (name \"SPIHD\" (effects (font (size 1.27 1.27))))\n        (number \"24\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -2.54 180) (length 2.54)\n        (name \"GPIO12\" (effects (font (size 1.27 1.27))))\n        (number \"25\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -5.08 180) (length 2.54)\n        (name \"SPIWP\" (effects (font (size 1.27 1.27))))\n        (number \"26\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -7.62 180) (length 2.54)\n        (name \"GPIO13\" (effects (font (size 1.27 1.27))))\n        (number \"27\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -10.16 180) (length 2.54)\n        (name \"SPICS0\" (effects (font (size 1.27 1.27))))\n        (number \"28\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -12.7 180) (length 2.54)\n        (name \"GPIO14\" (effects (font (size 1.27 1.27))))\n        (number \"29\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -15.24 180) (length 2.54)\n        (name \"SPICLK\" (effects (font (size 1.27 1.27))))\n        (number \"30\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -17.78 180) (length 2.54)\n        (name \"GPIO15\" (effects (font (size 1.27 1.27))))\n        (number \"31\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -20.32 180) (length 2.54)\n        (name \"SPID\" (effects (font (size 1.27 1.27))))\n        (number \"32\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -22.86 180) (length 2.54)\n        (name \"GPIO16\" (effects (font (size 1.27 1.27))))\n        (number \"33\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -25.4 180) (length 2.54)\n        (name \"SPIQ\" (effects (font (size 1.27 1.27))))\n        (number \"34\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -27.94 180) (length 2.54)\n        (name \"GPIO17\" (effects (font (size 1.27 1.27))))\n        (number \"35\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -30.48 180) (length 2.54)\n        (name \"GPIO18\" (effects (font (size 1.27 1.27))))\n        (number \"36\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -33.02 180) (length 2.54)\n        (name \"GPIO19\" (effects (font (size 1.27 1.27))))\n        (number \"37\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -35.56 180) (length 2.54)\n        (name \"U0RXD\" (effects (font (size 1.27 1.27))))\n        (number \"38\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -38.1 180) (length 2.54)\n        (name \"GPIO20\" (effects (font (size 1.27 1.27))))\n        (number \"39\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -40.64 180) (length 2.54)\n        (name \"U0TXD\" (effects (font (size 1.27 1.27))))\n        (number \"40\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -43.18 180) (length 2.54)\n        (name \"GPIO21\" (effects (font (size 1.27 1.27))))\n        (number \"41\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"esp32-c3_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n2,VDD3P3,Input,power_in,POWER,Analog power domain,p.26\n3,VDD3P3,Input,power_in,POWER,Analog power domain,p.26\n4,XTAL_32K_P,IO,bidirectional,,VDD3P3_RTC · IO MUX · Analog,p.16\n4,GPIO0,GPIO0,passive,,I/O/T · GPIO0 · I/O/T,p.19\n5,XTAL_32K_N,IO,bidirectional,,VDD3P3_RTC · IO MUX · Analog,p.16\n5,GPIO1,GPIO1,passive,,I/O/T · GPIO1 · I/O/T,p.20\n6,GPIO2,IO,bidirectional,,VDD3P3_RTC · IE · IE · IO MUX · Analog,p.16\n8,GPIO3,IO,bidirectional,,VDD3P3_RTC · IE · IE · IO MUX · Analog,p.16\n9,MTMS,IO,bidirectional,SWD/JTAG,VDD3P3_RTC · IE · IO MUX · Analog,p.16\n9,GPIO4,MTMS,passive,SWD/JTAG,I1 · GPIO4 · I/O/T · FSPIHD · I1/O/T,p.20\n10,MTDI,IO,bidirectional,SWD/JTAG,VDD3P3_RTC · IE · IO MUX · Analog,p.16\n10,GPIO5,MTDI,passive,SWD/JTAG,I1 · GPIO5 · I/O/T · FSPIWP · I1/O/T,p.20\n11,VDD3P3_RTC,Input,power_in,POWER,RTC and part of Digital power domains · RTC IO,p.26\n12,MTCK,IO,bidirectional,SWD/JTAG,VDD3P3_CPU · IE · IO MUX,p.16\n12,GPIO6,MTCK,passive,SWD/JTAG,I1 · GPIO6 · I/O/T · FSPICLK · I1/O/T,p.20\n13,MTDO,IO,bidirectional,SWD/JTAG,VDD3P3_CPU · IE · IO MUX,p.16\n13,GPIO7,MTDO,passive,SWD/JTAG,O/T · GPIO7 · I/O/T · FSPID · I1/O/T,p.20\n14,GPIO8,IO,bidirectional,,VDD3P3_CPU · IE · IE · IO MUX,p.16\n15,GPIO9,IO,bidirectional,,\"VDD3P3_CPU · IE, WPU · IE, WPU · IO MUX\",p.16\n16,GPIO10,IO,bidirectional,,VDD3P3_CPU · IE · IO MUX,p.16\n17,VDD3P3_CPU,Input,power_in,POWER,Digital power domain · Digital IO,p.26\n18,VDD_SPI,Power,power_in,POWER,VDD3P3_CPU · IO MUX,p.16\n18,GPIO11,GPIO11,passive,,I/O/T · GPIO11 · I/O/T,p.20\n19,SPIHD,IO,bidirectional,,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.16\n19,GPIO12,SPIHD,passive,,I1/O/T · GPIO12 · I/O/T,p.20\n20,SPIWP,IO,bidirectional,,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.16\n20,GPIO13,SPIWP,passive,,I1/O/T · GPIO13 · I/O/T,p.20\n21,SPICS0,IO,bidirectional,,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n21,GPIO14,SPICS0,passive,,O/T · GPIO14 · I/O/T,p.20\n22,SPICLK,IO,bidirectional,SPI,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n22,GPIO15,SPICLK,passive,SPI,O/T · GPIO15 · I/O/T,p.20\n23,SPID,IO,bidirectional,SPI,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n23,GPIO16,SPID,passive,SPI,I1/O/T · GPIO16 · I/O/T,p.20\n24,SPIQ,IO,bidirectional,SPI,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n24,GPIO17,SPIQ,passive,SPI,I1/O/T · GPIO17 · I/O/T,p.20\n25,GPIO18,IO,bidirectional,,VDD3P3_CPU · IO MUX · Analog,p.17\n26,GPIO19,IO,bidirectional,,VDD3P3_CPU · USB_PU · IO MUX · Analog,p.17\n27,U0RXD,IO,bidirectional,UART,\"VDD3P3_CPU · IE, WPU · IO MUX\",p.17\n27,GPIO20,U0RXD,passive,UART,I1 · GPIO20 · I/O/T,p.20\n28,U0TXD,IO,bidirectional,UART,VDD3P3_CPU · WPU · IO MUX,p.17\n28,GPIO21,U0TXD,passive,UART,O · GPIO21 · I/O/T,p.20\n31,VDDA,Input,power_in,POWER,Analog power domain,p.26\n32,VDDA,Input,power_in,POWER,Analog power domain,p.26\n33,GND,—,power_in,POWER,External ground connection,p.26\n,VDD3P3_CPU,Power,power_in,,Recommended input voltage 3.0 3.3 3.6 V,p.55\n,VDDA,Power,power_in,UART,VDDA XTAL_P XTAL_NU0TXD U0RXD GPIO19GPIO18,p.14"}};
 
     function cIdent(s) {
       return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
