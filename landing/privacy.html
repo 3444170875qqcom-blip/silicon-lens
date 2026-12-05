@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — SiliconLens Chrome Extension</title>
+  <meta name="description" content="SiliconLens processes semiconductor PDF datasheets 100% locally in your browser with zero cloud uploads, zero telemetry, and zero tracking." />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --gold: #8c5e1a;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15.5px; line-height: 1.7; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 36px 22px 60px; }
+    .top { font-family: var(--mono); font-size: 13px; margin-bottom: 24px; }
+    .top a { color: var(--gold); text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: 32px; font-weight: 400; margin: 0 0 8px; }
+    .meta { font-family: var(--mono); font-size: 12.5px; color: var(--ink-dim); margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 21px; font-weight: 400; margin: 28px 0 10px; }
+    p, li { color: #262b31; }
+    code { font-family: var(--mono); font-size: 13.5px; background: #efeae0; padding: 1px 5px; border-radius: 2px; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top"><a href="./index.html">&larr; Back to SiliconLens</a></div>
+    <h1>Privacy Policy</h1>
+    <div class="meta">Effective Date: December 5, 2026 &middot; Product: SiliconLens Chrome Extension (v0.5.0)</div>
+
+    <h2>1. Core Principle: 100% Local, Zero Cloud Upload</h2>
+    <p>
+      SiliconLens is designed specifically for embedded and hardware engineers working with public or confidential (NDA) semiconductor datasheets.
+      All PDF parsing, register/bitfield extraction, pinout parsing, C header generation, ARM CMSIS-SVD export, and KiCad symbol export run
+      <strong>100% locally inside your browser</strong> using a locally bundled copy of Mozilla <code>pdfjs-dist</code>.
+    </p>
+
+    <h2>2. Data We Do NOT Collect</h2>
+    <ul>
+      <li>We do <strong>not</strong> upload, transmit, log, or store your PDF files or extracted register/pinout data on any SiliconLens server.</li>
+      <li>We do <strong>not</strong> collect browsing history, personally identifiable information, analytics, cookies, or usage telemetry.</li>
+      <li>We do <strong>not</strong> sell, share, or transfer any user data to third parties.</li>
+    </ul>
+
+    <h2>3. Local Browser Storage</h2>
+    <p>
+      SiliconLens uses <code>chrome.storage.local</code> solely on your local machine to store:
+    </p>
+    <ul>
+      <li>Your recently parsed datasheet cache (up to 5 manuals for instant switching), which stays strictly on your device and can be cleared at any time.</li>
+      <li>Optional user-supplied BYOK (Bring Your Own Key) API endpoint and key, if you explicitly choose to enable the optional AI Q&amp;A tab.</li>
+    </ul>
+
+    <h2>4. Optional User-Initiated Network Requests</h2>
+    <p>SiliconLens makes network requests <strong>only</strong> when you explicitly trigger one of these two user-initiated features:</p>
+    <ul>
+      <li><strong>Parse / Sniff Datasheet PDF</strong>: When you click "Parse Current PDF" or "Sniff PDF", the extension fetches the PDF document from the webpage you are currently viewing directly into local browser memory so PDF.js can parse it offline.</li>
+      <li><strong>Optional BYOK AI Assistant</strong>: Only if you manually enter your own API endpoint (such as local Ollama, OpenAI, or DeepSeek) and click "Ask", SiliconLens sends only the trimmed text snippet of your question directly from your browser to the endpoint you configured.</li>
+    </ul>
+
+    <h2>5. Chrome Permissions Used</h2>
+    <ul>
+      <li><code>sidePanel</code>: Renders the SiliconLens engineering side panel alongside your active datasheet tab.</li>
+      <li><code>activeTab</code> &amp; <code>tabs</code>: Detects when the active tab is a PDF datasheet or vendor part page, and navigates to cited page numbers (<code>#page=N</code>) when you click a page badge.</li>
+      <li><code>scripting</code>: Runs on demand only when you click "Parse / Sniff" to locate datasheet PDF links on the current vendor product page.</li>
+      <li><code>contextMenus</code>: Provides the right-click "Decode hex in SiliconLens" menu item for selected hex strings (e.g., <code>0x4127</code>).</li>
+      <li><code>storage</code>: Saves your local 5-manual cache and optional BYOK configuration in <code>chrome.storage.local</code>.</li>
+    </ul>
+
+    <h2>6. Contact</h2>
+    <p>
+      If you have questions about this Privacy Policy or want to audit the open-source code, visit
+      <a href="https://github.com/3444170875qqcom-blip/silicon-lens">github.com/3444170875qqcom-blip/silicon-lens</a>
+      or email <code>3444170875@qq.com</code>.
+    </p>
+  </div>
+</body>
+</html>
