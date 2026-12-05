@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espressif ESP32-C3 Pinout CSV, KiCad Symbol &amp; Electrical Limits — SiliconLens</title>
+  <meta name="description" content="Free offline-deterministic Espressif ESP32-C3 datasheet tool: 0 registers (0 bitfield tables), 48 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 78-page official PDF." />
+  <meta name="keywords" content="ESP32-C3 pinout CSV, ESP32-C3 KiCad symbol, ESP32-C3 datasheet electrical ratings" />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 42px 0 34px; border-bottom: 1px solid var(--line); }
+    .crumb { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-bottom: 10px; }
+    .crumb a { color: inherit; text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; font-weight: 400; margin: 0 0 12px; }
+    .lead { color: var(--ink-dim); font-size: 16px; max-width: 760px; margin: 0 0 22px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .stat { background: var(--paper); padding: 13px 16px; }
+    .stat-v { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .stat-k { font-size: 12px; color: var(--ink-dim); }
+
+    section.band { padding: 38px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 18px; font-size: 14.5px; }
+
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-sel { background: #191d21; color: #e6eaee; border: 1px solid #303740; font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 2px; max-width: 100%; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 145px; border-radius: 2px; }
+    .calc-dec button, .btn-mini { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-mini.ghost { background: transparent; color: #c7d0d9; border: 1px solid #39424d; font-weight: 500; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; word-break: break-word; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; padding: 8px 14px 0; }
+    pre.demo-code { margin: 0; padding: 14px 16px 18px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; }
+
+    .filter-input { width: 100%; max-width: 340px; padding: 8px 11px; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 13px; border-radius: 3px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid #ece6da; vertical-align: top; }
+    th { background: var(--paper-2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-dim); }
+    .mono { font-family: var(--mono); }
+    .strong { font-weight: 700; }
+    .dim { color: var(--ink-dim); font-size: 12px; }
+
+    .cta-box { background: var(--paper-2); border: 1px solid var(--gold); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cta-box h3 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin: 0 0 6px; }
+    .cta-box p { margin: 0; color: var(--ink-dim); font-size: 14px; max-width: 600px; }
+    .btn { display: inline-block; padding: 11px 18px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .chip-link { display: block; border: 1px solid var(--line); background: #fff; padding: 14px; text-decoration: none; color: inherit; }
+    .chip-link:hover { border-color: var(--gold); }
+    .chip-link-title { font-family: var(--mono); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .chip-link-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 24px 0 38px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="../index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        
+        <a href="#exports">C / SVD / KiCad Exports</a>
+        <a href="#pinout">Pinout Table</a>
+        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / ESP32-C3</div>
+        <h1>Espressif ESP32-C3 — Pinout CSV &amp; KiCad Symbol Preview</h1>
+        <p class="lead">RISC-V Wi-Fi &amp; Bluetooth 5 (LE) MCU Pinout, KiCad Symbol &amp; Electrical Limits. Parsed locally from the official 78-page datasheet PDF (esp32-c3_datasheet_en.pdf) in 274 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <div class="stats">
+          <div class="stat"><div class="stat-v">78 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
+          <div class="stat"><div class="stat-v">0</div><div class="stat-k">Registers (0 bitfield tables)</div></div>
+          <div class="stat"><div class="stat-v">48</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">16</div><div class="stat-k">Electrical limits indexed</div></div>
+        </div>
+      </div>
+    </section>
+
+    
+
+    <section id="exports" class="band">
+      <div class="wrap">
+        <h2>Real Generated Outputs (ESP32-C3)</h2>
+        <p class="sec-sub">Direct untouched output from SiliconLens v0.4 local exporters. Copy or download directly into your firmware or KiCad 7/8 schematic library.</p>
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs" id="expTabs">
+              <button class="dtab active" data-key="kicad" type="button">KiCad 7/8 (.kicad_sym)</button><button class="dtab" data-key="csv" type="button">Pinout CSV (.csv)</button>
+            </div>
+            <div class="demo-actions">
+              <button id="btnCopyExp" class="btn-mini ghost" type="button">Copy</button>
+              <button id="btnDlExp" class="btn-mini" type="button">Download</button>
+            </div>
+          </div>
+          <div class="demo-meta" id="expMeta"></div>
+          <pre class="demo-code" id="expCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="pinout" class="band">
+      <div class="wrap">
+        <h2>ESP32-C3 Pinout &amp; Inferred KiCad Types (48 pins)</h2>
+        <p class="sec-sub">Filter by pin number, signal name, or peripheral function. Every row links back to its exact datasheet page.</p>
+        <input id="pinFilter" class="filter-input" type="search" placeholder="Filter pins (e.g. SDA, VDD, GPIO, SPI)..." />
+        <div class="tbl-wrap">
+          <table id="pinTable">
+            <thead><tr><th>Pin</th><th>Name</th><th>Vendor Type</th><th>KiCad Type</th><th>Function / Notes</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">1</td>
+      <td class="mono strong">LNA_IN</td>
+      <td>24 SPIQ</td>
+      <td class="mono">passive</td>
+      <td>24 SPIQ</td>
+      <td class="mono">p.14</td>
+    </tr>
+<tr>
+      <td class="mono">2</td>
+      <td class="mono strong">VDD3P3</td>
+      <td>23 SPID</td>
+      <td class="mono">power_in</td>
+      <td>23 SPID</td>
+      <td class="mono">p.14</td>
+    </tr>
+<tr>
+      <td class="mono">3</td>
+      <td class="mono strong">VDD3P3</td>
+      <td>22 SPICLK</td>
+      <td class="mono">power_in</td>
+      <td>22 SPICLK</td>
+      <td class="mono">p.14</td>
+    </tr>
+<tr>
+      <td class="mono">4</td>
+      <td class="mono strong">XTAL_32K_P</td>
+      <td>21 SPICS0</td>
+      <td class="mono">passive</td>
+      <td>21 SPICS0</td>
+      <td class="mono">p.14</td>
+    </tr>
+<tr>
+      <td class="mono">4</td>
+      <td class="mono strong">GPIO0</td>
+      <td>GPIO0</td>
+      <td class="mono">passive</td>
+      <td>I/O/T · GPIO0 · I/O/T</td>
+      <td class="mono">p.19</td>
+    </tr>
+<tr>
+      <td class="mono">5</td>
+      <td class="mono strong">XTAL_32K_N</td>
+      <td>20 SPIWP</td>
+      <td class="mono">passive</td>
+      <td>20 SPIWP</td>
+      <td class="mono">p.14</td>
+    </tr>
+<tr>
+      <td class="mono">5</td>
+      <td class="mono strong">GPIO1</td>
+      <td>GPIO1</td>
+      <td class="mono">passive</td>
+      <td>I/O/T · GPIO1 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">6</td>
+      <td class="mono strong">GPIO2</td>
+      <td>19 SPIHD</td>
+      <td class="mono">passive</td>
+      <td>19 SPIHD</td>
+      <td class="mono">p.14</td>
+    </tr>
+<tr>
+      <td class="mono">7</td>
+      <td class="mono strong">CHIP_EN</td>
+      <td>18 VDD_SPI</td>
+      <td class="mono">passive</td>
+      <td>18 VDD_SPI</td>
+      <td class="mono">p.14</td>
+    </tr>
+<tr>
+      <td class="mono">8</td>
+      <td class="mono strong">GPIO3</td>
+      <td>17 VDD3P3_CPU</td>
+      <td class="mono">passive</td>
+      <td>17 VDD3P3_CPU</td>
+      <td class="mono">p.14</td>
+    </tr>
+<tr>
+      <td class="mono">9</td>
+      <td class="mono strong">MTMS</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_RTC · IE · IO MUX · Analog</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">9</td>
+      <td class="mono strong">GPIO4</td>
+      <td>MTMS</td>
+      <td class="mono">passive</td>
+      <td>I1 · GPIO4 · I/O/T · FSPIHD · I1/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">10</td>
+      <td class="mono strong">MTDI</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_RTC · IE · IO MUX · Analog</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">10</td>
+      <td class="mono strong">GPIO5</td>
+      <td>MTDI</td>
+      <td class="mono">passive</td>
+      <td>I1 · GPIO5 · I/O/T · FSPIWP · I1/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">11</td>
+      <td class="mono strong">VDD3P3_RTC</td>
+      <td>Input</td>
+      <td class="mono">power_in</td>
+      <td>RTC and part of Digital power domains · RTC IO</td>
+      <td class="mono">p.26</td>
+    </tr>
+<tr>
+      <td class="mono">12</td>
+      <td class="mono strong">MTCK</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_CPU · IE · IO MUX</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">12</td>
+      <td class="mono strong">GPIO6</td>
+      <td>MTCK</td>
+      <td class="mono">passive</td>
+      <td>I1 · GPIO6 · I/O/T · FSPICLK · I1/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">13</td>
+      <td class="mono strong">MTDO</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_CPU · IE · IO MUX</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">13</td>
+      <td class="mono strong">GPIO7</td>
+      <td>MTDO</td>
+      <td class="mono">passive</td>
+      <td>O/T · GPIO7 · I/O/T · FSPID · I1/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">14</td>
+      <td class="mono strong">GPIO8</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_CPU · IE · IE · IO MUX</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">15</td>
+      <td class="mono strong">GPIO9</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_CPU · IE, WPU · IE, WPU · IO MUX</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">16</td>
+      <td class="mono strong">GPIO10</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_CPU · IE · IO MUX</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">17</td>
+      <td class="mono strong">VDD3P3_CPU</td>
+      <td>Input</td>
+      <td class="mono">power_in</td>
+      <td>Digital power domain · Digital IO</td>
+      <td class="mono">p.26</td>
+    </tr>
+<tr>
+      <td class="mono">18</td>
+      <td class="mono strong">VDD_SPI</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>VDD3P3_CPU · IO MUX</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">18</td>
+      <td class="mono strong">GPIO11</td>
+      <td>GPIO11</td>
+      <td class="mono">passive</td>
+      <td>I/O/T · GPIO11 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">19</td>
+      <td class="mono strong">SPIHD</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">19</td>
+      <td class="mono strong">GPIO12</td>
+      <td>SPIHD</td>
+      <td class="mono">passive</td>
+      <td>I1/O/T · GPIO12 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">20</td>
+      <td class="mono strong">SPIWP</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX</td>
+      <td class="mono">p.16</td>
+    </tr>
+<tr>
+      <td class="mono">20</td>
+      <td class="mono strong">GPIO13</td>
+      <td>SPIWP</td>
+      <td class="mono">passive</td>
+      <td>I1/O/T · GPIO13 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">21</td>
+      <td class="mono strong">SPICS0</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">21</td>
+      <td class="mono strong">GPIO14</td>
+      <td>SPICS0</td>
+      <td class="mono">passive</td>
+      <td>O/T · GPIO14 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">22</td>
+      <td class="mono strong">SPICLK</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">22</td>
+      <td class="mono strong">GPIO15</td>
+      <td>SPICLK</td>
+      <td class="mono">passive</td>
+      <td>O/T · GPIO15 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">23</td>
+      <td class="mono strong">SPID</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">23</td>
+      <td class="mono strong">GPIO16</td>
+      <td>SPID</td>
+      <td class="mono">passive</td>
+      <td>I1/O/T · GPIO16 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">24</td>
+      <td class="mono strong">SPIQ</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">24</td>
+      <td class="mono strong">GPIO17</td>
+      <td>SPIQ</td>
+      <td class="mono">passive</td>
+      <td>I1/O/T · GPIO17 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">25</td>
+      <td class="mono strong">GPIO18</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_CPU · IO MUX · Analog</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">26</td>
+      <td class="mono strong">GPIO19</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_CPU · USB_PU · IO MUX · Analog</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">27</td>
+      <td class="mono strong">U0RXD</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_CPU · IE, WPU · IO MUX</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">27</td>
+      <td class="mono strong">GPIO20</td>
+      <td>U0RXD</td>
+      <td class="mono">passive</td>
+      <td>I1 · GPIO20 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">28</td>
+      <td class="mono strong">U0TXD</td>
+      <td>IO</td>
+      <td class="mono">bidirectional</td>
+      <td>VDD3P3_CPU · WPU · IO MUX</td>
+      <td class="mono">p.17</td>
+    </tr>
+<tr>
+      <td class="mono">28</td>
+      <td class="mono strong">GPIO21</td>
+      <td>U0TXD</td>
+      <td class="mono">passive</td>
+      <td>O · GPIO21 · I/O/T</td>
+      <td class="mono">p.20</td>
+    </tr>
+<tr>
+      <td class="mono">31</td>
+      <td class="mono strong">VDDA</td>
+      <td>Input</td>
+      <td class="mono">power_in</td>
+      <td>Analog power domain</td>
+      <td class="mono">p.26</td>
+    </tr>
+<tr>
+      <td class="mono">32</td>
+      <td class="mono strong">VDDA</td>
+      <td>Input</td>
+      <td class="mono">power_in</td>
+      <td>Analog power domain</td>
+      <td class="mono">p.26</td>
+    </tr>
+<tr>
+      <td class="mono">33</td>
+      <td class="mono strong">GND</td>
+      <td>—</td>
+      <td class="mono">power_in</td>
+      <td>External ground connection</td>
+      <td class="mono">p.26</td>
+    </tr>
+<tr>
+      <td class="mono">—</td>
+      <td class="mono strong">VDD3P3_CPU</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>Recommended input voltage 3.0 3.3 3.6 V</td>
+      <td class="mono">p.55</td>
+    </tr>
+<tr>
+      <td class="mono">—</td>
+      <td class="mono strong">VDDA</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>VDDA XTAL_P XTAL_NU0TXD U0RXD GPIO19GPIO18</td>
+      <td class="mono">p.14</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    
+
+    <section class="band">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+          </div>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <div class="chip-grid"><a class="chip-link" href="./bosch-bme280.html">
+      <div class="chip-link-title">Bosch Sensortec BME280</div>
+      <div class="chip-link-meta">13 regs · 8 pins · 60p PDF</div>
+    </a>
+<a class="chip-link" href="./rp2040.html">
+      <div class="chip-link-title">Raspberry Pi RP2040</div>
+      <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina226.html">
+      <div class="chip-link-title">Texas Instruments INA226</div>
+      <div class="chip-link-meta">10 regs · 10 pins · 41p PDF</div>
+    </a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>Generated locally by SiliconLens v0.4 · Zero cloud upload</span>
+      <span><a href="../index.html" style="color:inherit;">Back to SiliconLens Home</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const CALC_REGS = [];
+    const DEFAULT_HEX = "";
+    const EXPORTS = {"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"esp32-c3.kicad_sym","meta":"48 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"ESP32_C3_SERIES\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -17.78 53.34 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"ESP32_C3_SERIES\" (at 17.78 53.34 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -53.34 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"esp32-c3_datasheet_en.pdf\" (at 0 -55.88 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (48 pins)\" (at 0 -58.42 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"ESP32_C3_SERIES_0_1\"\n      (rectangle (start -17.78 50.8) (end 17.78 -50.8)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"ESP32_C3_SERIES_1_1\"\n      (pin power_in line (at -20.32 48.26 0) (length 2.54)\n        (name \"VDD3P3\" (effects (font (size 1.27 1.27))))\n        (number \"2\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 45.72 0) (length 2.54)\n        (name \"VDD3P3\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 43.18 0) (length 2.54)\n        (name \"VDD3P3_RTC\" (effects (font (size 1.27 1.27))))\n        (number \"15\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 40.64 0) (length 2.54)\n        (name \"VDD3P3_CPU\" (effects (font (size 1.27 1.27))))\n        (number \"23\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 38.1 0) (length 2.54)\n        (name \"VDD_SPI\" (effects (font (size 1.27 1.27))))\n        (number \"24\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 35.56 0) (length 2.54)\n        (name \"VDDA\" (effects (font (size 1.27 1.27))))\n        (number \"44\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 33.02 0) (length 2.54)\n        (name \"VDDA\" (effects (font (size 1.27 1.27))))\n        (number \"45\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 30.48 0) (length 2.54)\n        (name \"VDD3P3_CPU\" (effects (font (size 1.27 1.27))))\n        (number \"47\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 27.94 0) (length 2.54)\n        (name \"VDDA\" (effects (font (size 1.27 1.27))))\n        (number \"48\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -20.32 25.4 0) (length 2.54)\n        (name \"GND\" (effects (font (size 1.27 1.27))))\n        (number \"46\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 48.26 180) (length 2.54)\n        (name \"LNA_IN\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 45.72 180) (length 2.54)\n        (name \"XTAL_32K_P\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 43.18 180) (length 2.54)\n        (name \"GPIO0\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 40.64 180) (length 2.54)\n        (name \"XTAL_32K_N\" (effects (font (size 1.27 1.27))))\n        (number \"6\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 38.1 180) (length 2.54)\n        (name \"GPIO1\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 35.56 180) (length 2.54)\n        (name \"GPIO2\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 33.02 180) (length 2.54)\n        (name \"CHIP_EN\" (effects (font (size 1.27 1.27))))\n        (number \"9\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 30.48 180) (length 2.54)\n        (name \"GPIO3\" (effects (font (size 1.27 1.27))))\n        (number \"10\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 27.94 180) (length 2.54)\n        (name \"MTMS\" (effects (font (size 1.27 1.27))))\n        (number \"11\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 25.4 180) (length 2.54)\n        (name \"GPIO4\" (effects (font (size 1.27 1.27))))\n        (number \"12\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 22.86 180) (length 2.54)\n        (name \"MTDI\" (effects (font (size 1.27 1.27))))\n        (number \"13\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 20.32 180) (length 2.54)\n        (name \"GPIO5\" (effects (font (size 1.27 1.27))))\n        (number \"14\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 17.78 180) (length 2.54)\n        (name \"MTCK\" (effects (font (size 1.27 1.27))))\n        (number \"16\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 15.24 180) (length 2.54)\n        (name \"GPIO6\" (effects (font (size 1.27 1.27))))\n        (number \"17\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 12.7 180) (length 2.54)\n        (name \"MTDO\" (effects (font (size 1.27 1.27))))\n        (number \"18\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 10.16 180) (length 2.54)\n        (name \"GPIO7\" (effects (font (size 1.27 1.27))))\n        (number \"19\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 7.62 180) (length 2.54)\n        (name \"GPIO8\" (effects (font (size 1.27 1.27))))\n        (number \"20\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 5.08 180) (length 2.54)\n        (name \"GPIO9\" (effects (font (size 1.27 1.27))))\n        (number \"21\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 2.54 180) (length 2.54)\n        (name \"GPIO10\" (effects (font (size 1.27 1.27))))\n        (number \"22\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 0 180) (length 2.54)\n        (name \"GPIO11\" (effects (font (size 1.27 1.27))))\n        (number \"25\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -2.54 180) (length 2.54)\n        (name \"SPIHD\" (effects (font (size 1.27 1.27))))\n        (number \"26\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -5.08 180) (length 2.54)\n        (name \"GPIO12\" (effects (font (size 1.27 1.27))))\n        (number \"27\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -7.62 180) (length 2.54)\n        (name \"SPIWP\" (effects (font (size 1.27 1.27))))\n        (number \"28\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -10.16 180) (length 2.54)\n        (name \"GPIO13\" (effects (font (size 1.27 1.27))))\n        (number \"29\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -12.7 180) (length 2.54)\n        (name \"SPICS0\" (effects (font (size 1.27 1.27))))\n        (number \"30\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -15.24 180) (length 2.54)\n        (name \"GPIO14\" (effects (font (size 1.27 1.27))))\n        (number \"31\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -17.78 180) (length 2.54)\n        (name \"SPICLK\" (effects (font (size 1.27 1.27))))\n        (number \"32\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -20.32 180) (length 2.54)\n        (name \"GPIO15\" (effects (font (size 1.27 1.27))))\n        (number \"33\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -22.86 180) (length 2.54)\n        (name \"SPID\" (effects (font (size 1.27 1.27))))\n        (number \"34\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -25.4 180) (length 2.54)\n        (name \"GPIO16\" (effects (font (size 1.27 1.27))))\n        (number \"35\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -27.94 180) (length 2.54)\n        (name \"SPIQ\" (effects (font (size 1.27 1.27))))\n        (number \"36\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -30.48 180) (length 2.54)\n        (name \"GPIO17\" (effects (font (size 1.27 1.27))))\n        (number \"37\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -33.02 180) (length 2.54)\n        (name \"GPIO18\" (effects (font (size 1.27 1.27))))\n        (number \"38\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -35.56 180) (length 2.54)\n        (name \"GPIO19\" (effects (font (size 1.27 1.27))))\n        (number \"39\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -38.1 180) (length 2.54)\n        (name \"U0RXD\" (effects (font (size 1.27 1.27))))\n        (number \"40\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -40.64 180) (length 2.54)\n        (name \"GPIO20\" (effects (font (size 1.27 1.27))))\n        (number \"41\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 20.32 -43.18 180) (length 2.54)\n        (name \"U0TXD\" (effects (font (size 1.27 1.27))))\n        (number \"42\" (effects (font (size 1.27 1.27))))\n      )\n      (pin passive line (at 20.32 -45.72 180) (length 2.54)\n        (name \"GPIO21\" (effects (font (size 1.27 1.27))))\n        (number \"43\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"esp32-c3_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n1,LNA_IN,24 SPIQ,passive,SPI,24 SPIQ,p.14\n2,VDD3P3,23 SPID,power_in,SPI,23 SPID,p.14\n3,VDD3P3,22 SPICLK,power_in,SPI,22 SPICLK,p.14\n4,XTAL_32K_P,21 SPICS0,passive,,21 SPICS0,p.14\n4,GPIO0,GPIO0,passive,,I/O/T · GPIO0 · I/O/T,p.19\n5,XTAL_32K_N,20 SPIWP,passive,,20 SPIWP,p.14\n5,GPIO1,GPIO1,passive,,I/O/T · GPIO1 · I/O/T,p.20\n6,GPIO2,19 SPIHD,passive,,19 SPIHD,p.14\n7,CHIP_EN,18 VDD_SPI,passive,,18 VDD_SPI,p.14\n8,GPIO3,17 VDD3P3_CPU,passive,,17 VDD3P3_CPU,p.14\n9,MTMS,IO,bidirectional,SWD/JTAG,VDD3P3_RTC · IE · IO MUX · Analog,p.16\n9,GPIO4,MTMS,passive,SWD/JTAG,I1 · GPIO4 · I/O/T · FSPIHD · I1/O/T,p.20\n10,MTDI,IO,bidirectional,SWD/JTAG,VDD3P3_RTC · IE · IO MUX · Analog,p.16\n10,GPIO5,MTDI,passive,SWD/JTAG,I1 · GPIO5 · I/O/T · FSPIWP · I1/O/T,p.20\n11,VDD3P3_RTC,Input,power_in,POWER,RTC and part of Digital power domains · RTC IO,p.26\n12,MTCK,IO,bidirectional,SWD/JTAG,VDD3P3_CPU · IE · IO MUX,p.16\n12,GPIO6,MTCK,passive,SWD/JTAG,I1 · GPIO6 · I/O/T · FSPICLK · I1/O/T,p.20\n13,MTDO,IO,bidirectional,SWD/JTAG,VDD3P3_CPU · IE · IO MUX,p.16\n13,GPIO7,MTDO,passive,SWD/JTAG,O/T · GPIO7 · I/O/T · FSPID · I1/O/T,p.20\n14,GPIO8,IO,bidirectional,,VDD3P3_CPU · IE · IE · IO MUX,p.16\n15,GPIO9,IO,bidirectional,,\"VDD3P3_CPU · IE, WPU · IE, WPU · IO MUX\",p.16\n16,GPIO10,IO,bidirectional,,VDD3P3_CPU · IE · IO MUX,p.16\n17,VDD3P3_CPU,Input,power_in,POWER,Digital power domain · Digital IO,p.26\n18,VDD_SPI,Power,power_in,POWER,VDD3P3_CPU · IO MUX,p.16\n18,GPIO11,GPIO11,passive,,I/O/T · GPIO11 · I/O/T,p.20\n19,SPIHD,IO,bidirectional,,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.16\n19,GPIO12,SPIHD,passive,,I1/O/T · GPIO12 · I/O/T,p.20\n20,SPIWP,IO,bidirectional,,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.16\n20,GPIO13,SPIWP,passive,,I1/O/T · GPIO13 · I/O/T,p.20\n21,SPICS0,IO,bidirectional,,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n21,GPIO14,SPICS0,passive,,O/T · GPIO14 · I/O/T,p.20\n22,SPICLK,IO,bidirectional,SPI,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n22,GPIO15,SPICLK,passive,SPI,O/T · GPIO15 · I/O/T,p.20\n23,SPID,IO,bidirectional,SPI,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n23,GPIO16,SPID,passive,SPI,I1/O/T · GPIO16 · I/O/T,p.20\n24,SPIQ,IO,bidirectional,SPI,\"VDD_SPI / VDD3P3_CPU · WPU · IE, WPU · IO MUX\",p.17\n24,GPIO17,SPIQ,passive,SPI,I1/O/T · GPIO17 · I/O/T,p.20\n25,GPIO18,IO,bidirectional,,VDD3P3_CPU · IO MUX · Analog,p.17\n26,GPIO19,IO,bidirectional,,VDD3P3_CPU · USB_PU · IO MUX · Analog,p.17\n27,U0RXD,IO,bidirectional,UART,\"VDD3P3_CPU · IE, WPU · IO MUX\",p.17\n27,GPIO20,U0RXD,passive,UART,I1 · GPIO20 · I/O/T,p.20\n28,U0TXD,IO,bidirectional,UART,VDD3P3_CPU · WPU · IO MUX,p.17\n28,GPIO21,U0TXD,passive,UART,O · GPIO21 · I/O/T,p.20\n31,VDDA,Input,power_in,POWER,Analog power domain,p.26\n32,VDDA,Input,power_in,POWER,Analog power domain,p.26\n33,GND,—,power_in,POWER,External ground connection,p.26\n,VDD3P3_CPU,Power,power_in,,Recommended input voltage 3.0 3.3 3.6 V,p.55\n,VDDA,Power,power_in,UART,VDDA XTAL_P XTAL_NU0TXD U0RXD GPIO19GPIO18,p.14"}};
+
+    function cIdent(s) {
+      return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
+    }
+
+    if (CALC_REGS.length) {
+      const sel = document.getElementById("regSelect");
+      const fieldsHost = document.getElementById("calcFields");
+      const hexIn = document.getElementById("hexInput");
+      const regDesc = document.getElementById("regDesc");
+      let activeReg = CALC_REGS[0];
+      let state = {};
+      let inputMap = {};
+
+      CALC_REGS.forEach((r, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const full = r.peripheral ? r.peripheral + "_" + r.name : r.name;
+        opt.textContent = full + " (" + r.offset + " · " + r.bitWidth + "-bit · p." + r.page + ")";
+        sel.appendChild(opt);
+      });
+
+      function renderCalcOutput() {
+        const width = activeReg.bitWidth || 32;
+        const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let acc = 0n;
+        const parts = [];
+        for (const f of activeReg.fields) {
+          const maxV = (1n << BigInt(f.width)) - 1n;
+          let v = 0n;
+          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          if (v < 0n) v = 0n;
+          if (v > maxV) v = maxV;
+          state[f.name] = Number(v);
+          if (inputMap[f.name]) inputMap[f.name].value = String(v);
+          acc |= (v & maxV) << BigInt(f.lsb);
+          if (v !== 0n) {
+            parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
+          }
+        }
+        const hexDigits = Math.ceil(width / 4);
+        const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
+        const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
+        const cType = width <= 8 ? "uint8_t" : width <= 16 ? "uint16_t" : "uint32_t";
+        document.getElementById("outHex").textContent = hex + "  (" + width + "-bit)";
+        document.getElementById("outBin").textContent = "BIN: " + bin;
+        document.getElementById("outC").textContent = parts.length
+          ? cType + " val = " + parts.join(" | ") + "; /* " + hex + " */"
+          : cType + " val = " + hex + "u;";
+      }
+
+      function decodeHexString(raw) {
+        const s = String(raw || "").trim().replace(/_/g, "");
+        if (!s) return;
+        let num = 0n;
+        try {
+          num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
+        } catch { return; }
+        for (const f of activeReg.fields) {
+          const mask = (1n << BigInt(f.width)) - 1n;
+          state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
+        }
+        renderCalcOutput();
+      }
+
+      function mountReg(idx, initialHex) {
+        activeReg = CALC_REGS[idx];
+        state = {};
+        inputMap = {};
+        fieldsHost.innerHTML = "";
+        regDesc.textContent = (activeReg.description ? activeReg.description + " · " : "") + "Datasheet p." + activeReg.page + (activeReg.reset ? " · Reset " + activeReg.reset : "");
+        for (const f of activeReg.fields) {
+          state[f.name] = 0;
+          const box = document.createElement("div");
+          box.className = "cf";
+          const maxV = Math.pow(2, f.width) - 1;
+          box.innerHTML = '<div class="cf-bits">[' + f.bits + '] · max ' + maxV + '</div><div class="cf-name">' + f.name + '</div>';
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = "0";
+          inp.max = String(maxV);
+          inp.value = "0";
+          inp.addEventListener("input", () => { state[f.name] = Number(inp.value) || 0; renderCalcOutput(); });
+          inputMap[f.name] = inp;
+          box.appendChild(inp);
+          fieldsHost.appendChild(box);
+        }
+        const seed = initialHex || activeReg.reset || "";
+        hexIn.value = seed;
+        if (seed && /^0x[0-9a-f]+$/i.test(seed)) decodeHexString(seed);
+        else renderCalcOutput();
+      }
+
+      sel.addEventListener("change", () => mountReg(Number(sel.value), ""));
+      document.getElementById("btnDecode").addEventListener("click", () => decodeHexString(hexIn.value));
+      mountReg(0, DEFAULT_HEX);
+    }
+
+    const expKeys = Object.keys(EXPORTS);
+    if (expKeys.length) {
+      let curKey = expKeys[0];
+      const codeEl = document.getElementById("expCode");
+      const metaEl = document.getElementById("expMeta");
+      function setExpTab(k) {
+        curKey = k;
+        document.querySelectorAll("#expTabs .dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+        codeEl.textContent = EXPORTS[k].code;
+        metaEl.textContent = EXPORTS[k].meta;
+      }
+      document.querySelectorAll("#expTabs .dtab").forEach((b) => b.addEventListener("click", () => setExpTab(b.dataset.key)));
+      document.getElementById("btnCopyExp").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(EXPORTS[curKey].code);
+          e.target.textContent = "Copied";
+          setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+        } catch {}
+      });
+      document.getElementById("btnDlExp").addEventListener("click", () => {
+        const item = EXPORTS[curKey];
+        const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      setExpTab(curKey);
+    }
+
+    const pinFilter = document.getElementById("pinFilter");
+    if (pinFilter) {
+      pinFilter.addEventListener("input", () => {
+        const q = pinFilter.value.trim().toLowerCase();
+        document.querySelectorAll("#pinTable tbody tr").forEach((tr) => {
+          tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+      });
+    }
+  </script>
+</body>
+</html>

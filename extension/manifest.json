@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "SiliconLens — Local Datasheet Register & Pinout Side Panel",
+  "short_name": "SiliconLens",
+  "version": "0.4.0",
+  "description": "Zero-upload datasheet side panel: sniff PDFs on DigiKey/TI/Mouser pages, right-click hex bitfield decoder, C headers, CMSIS-SVD, and KiCad .kicad_sym export.",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "tabs",
+    "storage",
+    "contextMenus",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://*/*.pdf*",
+    "http://*/*.pdf*",
+    "https://www.ti.com/lit/*",
+    "https://www.st.com/resource/*",
+    "https://datasheets.raspberrypi.com/*",
+    "https://www.espressif.com/sites/default/files/documentation/*",
+    "https://www.bosch-sensortec.com/media/*"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open SiliconLens Datasheet Panel",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

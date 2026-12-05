@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bosch Sensortec BME280 Register Bitfield Calculator, Pinout &amp; KiCad Symbol — SiliconLens</title>
+  <meta name="description" content="Free offline-deterministic Bosch Sensortec BME280 datasheet tool: 13 registers (4 bitfield tables), 8 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 60-page official PDF." />
+  <meta name="keywords" content="BME280 ctrl_meas calculator, BME280 0xF4 bitfields, BME280 KiCad symbol, BME280 C header" />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 42px 0 34px; border-bottom: 1px solid var(--line); }
+    .crumb { font-family: var(--mono); font-size: 12px; color: var(--gold); margin-bottom: 10px; }
+    .crumb a { color: inherit; text-decoration: none; }
+    h1 { font-family: var(--serif); font-size: clamp(28px, 4.5vw, 42px); line-height: 1.15; font-weight: 400; margin: 0 0 12px; }
+    .lead { color: var(--ink-dim); font-size: 16px; max-width: 760px; margin: 0 0 22px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .stat { background: var(--paper); padding: 13px 16px; }
+    .stat-v { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+    .stat-k { font-size: 12px; color: var(--ink-dim); }
+
+    section.band { padding: 38px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 24px; font-weight: 400; margin: 0 0 8px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 18px; font-size: 14.5px; }
+
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-sel { background: #191d21; color: #e6eaee; border: 1px solid #303740; font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 2px; max-width: 100%; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 145px; border-radius: 2px; }
+    .calc-dec button, .btn-mini { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 6px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-mini.ghost { background: transparent; color: #c7d0d9; border: 1px solid #39424d; font-weight: 500; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; word-break: break-word; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; padding: 8px 14px 0; }
+    pre.demo-code { margin: 0; padding: 14px 16px 18px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; }
+
+    .filter-input { width: 100%; max-width: 340px; padding: 8px 11px; margin-bottom: 12px; border: 1px solid var(--line); background: #fff; font-family: var(--mono); font-size: 13px; border-radius: 3px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid #ece6da; vertical-align: top; }
+    th { background: var(--paper-2); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--ink-dim); }
+    .mono { font-family: var(--mono); }
+    .strong { font-weight: 700; }
+    .dim { color: var(--ink-dim); font-size: 12px; }
+
+    .cta-box { background: var(--paper-2); border: 1px solid var(--gold); padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cta-box h3 { font-family: var(--serif); font-size: 22px; font-weight: 400; margin: 0 0 6px; }
+    .cta-box p { margin: 0; color: var(--ink-dim); font-size: 14px; max-width: 600px; }
+    .btn { display: inline-block; padding: 11px 18px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+
+    .chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .chip-link { display: block; border: 1px solid var(--line); background: #fff; padding: 14px; text-decoration: none; color: inherit; }
+    .chip-link:hover { border-color: var(--gold); }
+    .chip-link-title { font-family: var(--mono); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .chip-link-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 24px 0 38px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="../index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        <a href="#calculator">Bitfield Calculator</a>
+        <a href="#exports">C / SVD / KiCad Exports</a>
+        <a href="#pinout">Pinout Table</a>
+        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / BME280</div>
+        <h1>Bosch Sensortec BME280 — Register Bitfield Calculator &amp; KiCad / SVD Preview</h1>
+        <p class="lead">I2C/SPI Combined Humidity, Pressure &amp; Temperature Sensor (8-bit Registers). Parsed locally from the official 60-page datasheet PDF (bosch_bme280.pdf) in 414 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <div class="stats">
+          <div class="stat"><div class="stat-v">60 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
+          <div class="stat"><div class="stat-v">13</div><div class="stat-k">Registers (4 bitfield tables)</div></div>
+          <div class="stat"><div class="stat-v">8</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">16</div><div class="stat-k">Electrical limits indexed</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator" class="band">
+      <div class="wrap">
+        <h2>Interactive BME280 Bitfield Calculator</h2>
+        <p class="sec-sub">Paste a raw hex reading from your logic analyzer or JTAG debugger to decode every bitfield, or edit field values to generate exact hex, grouped binary, and a ready-to-paste C expression.</p>
+        <div class="calc-panel">
+          <div class="calc-top">
+            <select id="regSelect" class="calc-sel" aria-label="Select register"></select>
+            <div class="calc-dec">
+              <input id="hexInput" type="text" placeholder="0x0000" aria-label="Hex value to decode" />
+              <button id="btnDecode" type="button">Decode Hex</button>
+            </div>
+          </div>
+          <div id="regDesc" class="dim" style="color:#9aa4af;margin-bottom:12px;"></div>
+          <div class="calc-fields" id="calcFields"></div>
+          <div class="calc-res">
+            <div class="calc-res-hex" id="outHex">0x0000</div>
+            <div class="calc-res-bin" id="outBin"></div>
+            <div class="calc-res-c" id="outC"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exports" class="band">
+      <div class="wrap">
+        <h2>Real Generated Outputs (BME280)</h2>
+        <p class="sec-sub">Direct untouched output from SiliconLens v0.4 local exporters. Copy or download directly into your firmware or KiCad 7/8 schematic library.</p>
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs" id="expTabs">
+              <button class="dtab active" data-key="cheader" type="button">C Header (.h)</button><button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button><button class="dtab" data-key="kicad" type="button">KiCad 7/8 (.kicad_sym)</button><button class="dtab" data-key="csv" type="button">Pinout CSV (.csv)</button>
+            </div>
+            <div class="demo-actions">
+              <button id="btnCopyExp" class="btn-mini ghost" type="button">Copy</button>
+              <button id="btnDlExp" class="btn-mini" type="button">Download</button>
+            </div>
+          </div>
+          <div class="demo-meta" id="expMeta"></div>
+          <pre class="demo-code" id="expCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="pinout" class="band">
+      <div class="wrap">
+        <h2>BME280 Pinout &amp; Inferred KiCad Types (8 pins)</h2>
+        <p class="sec-sub">Filter by pin number, signal name, or peripheral function. Every row links back to its exact datasheet page.</p>
+        <input id="pinFilter" class="filter-input" type="search" placeholder="Filter pins (e.g. SDA, VDD, GPIO, SPI)..." />
+        <div class="tbl-wrap">
+          <table id="pinTable">
+            <thead><tr><th>Pin</th><th>Name</th><th>Vendor Type</th><th>KiCad Type</th><th>Function / Notes</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">1</td>
+      <td class="mono strong">GND</td>
+      <td>Supply</td>
+      <td class="mono">power_in</td>
+      <td>Ground · GND</td>
+      <td class="mono">p.38</td>
+    </tr>
+<tr>
+      <td class="mono">3</td>
+      <td class="mono strong">GPIO3</td>
+      <td>GPIO</td>
+      <td class="mono">bidirectional</td>
+      <td>SDI · In/Out · Serial data input · SDI · SDI/SDO · SDA</td>
+      <td class="mono">p.38</td>
+    </tr>
+<tr>
+      <td class="mono">4</td>
+      <td class="mono strong">GPIO4</td>
+      <td>GPIO</td>
+      <td class="mono">bidirectional</td>
+      <td>SCK · In · Serial clock input · SCK · SCK · SCL</td>
+      <td class="mono">p.38</td>
+    </tr>
+<tr>
+      <td class="mono">5</td>
+      <td class="mono strong">GPIO5</td>
+      <td>GPIO</td>
+      <td class="mono">bidirectional</td>
+      <td>SDO · In/Out · Serial data output · SDO · DNC · GND for</td>
+      <td class="mono">p.38</td>
+    </tr>
+<tr>
+      <td class="mono">6</td>
+      <td class="mono strong">VDDIO</td>
+      <td>Supply</td>
+      <td class="mono">power_in</td>
+      <td>Digital / Interface · VDDIO</td>
+      <td class="mono">p.38</td>
+    </tr>
+<tr>
+      <td class="mono">7</td>
+      <td class="mono strong">GND</td>
+      <td>Supply</td>
+      <td class="mono">power_in</td>
+      <td>Ground · GND</td>
+      <td class="mono">p.38</td>
+    </tr>
+<tr>
+      <td class="mono">8</td>
+      <td class="mono strong">VDD</td>
+      <td>Supply</td>
+      <td class="mono">power_in</td>
+      <td>Analog supply · VDD</td>
+      <td class="mono">p.38</td>
+    </tr>
+<tr>
+      <td class="mono">—</td>
+      <td class="mono strong">GND</td>
+      <td>Power</td>
+      <td class="mono">power_in</td>
+      <td>CSB CSB GND</td>
+      <td class="mono">p.38</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="registers" class="band">
+      <div class="wrap">
+        <h2>BME280 Register Map Preview (13 of 13)</h2>
+        <p class="sec-sub">Extracted register addresses, bit widths, reset defaults, and bitfield slices with source datasheet page citations.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Offset</th><th>Register</th><th>Width</th><th>Reset</th><th>Bitfields / Summary</th><th>Page</th></tr></thead>
+            <tbody><tr>
+      <td class="mono">0xf4</td>
+      <td class="mono strong">CTRL_MEAS</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">OSRS_T[7:5], OSRS_P[4:2], MODE[1:0]</td>
+      <td class="mono">p.29</td>
+    </tr>
+<tr>
+      <td class="mono">0xf5</td>
+      <td class="mono strong">CONFIG</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">—</td>
+      <td class="mono dim">T_SB[7:5], FILTER[4:2], SPI3W_EN[0]</td>
+      <td class="mono">p.30</td>
+    </tr>
+<tr>
+      <td class="mono">0xf3</td>
+      <td class="mono strong">STATUS</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">MEASURING[3], IM_UPDATE[0]</td>
+      <td class="mono">p.28</td>
+    </tr>
+<tr>
+      <td class="mono">0xf2</td>
+      <td class="mono strong">CTRL_HUM</td>
+      <td class="mono">8-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">OSRS_H[2:0]</td>
+      <td class="mono">p.28</td>
+    </tr>
+<tr>
+      <td class="mono">0xfe</td>
+      <td class="mono strong">HUM_LSB</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">hum_lsb&lt;7:0&gt;</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0xfd</td>
+      <td class="mono strong">HUM_MSB</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">0x80</td>
+      <td class="mono dim">hum_msb&lt;7:0&gt;</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0xfc</td>
+      <td class="mono strong">TEMP_XLSB</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">temp_xlsb&lt;7:4&gt; · 0 · 0 · 0 · 0</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0xfb</td>
+      <td class="mono strong">TEMP_LSB</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim"></td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0xfa</td>
+      <td class="mono strong">TEMP_MSB</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">0x80</td>
+      <td class="mono dim">temp_msb&lt;7:0&gt;</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0xf9</td>
+      <td class="mono strong">PRESS_XLSB</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">press_xlsb&lt;7:4&gt; · 0 · 0 · 0 · 0</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0xf8</td>
+      <td class="mono strong">PRESS_LSB</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">0x00</td>
+      <td class="mono dim">press_lsb&lt;7:0&gt;</td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0xf7</td>
+      <td class="mono strong">PRESS_MSB</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">0x80</td>
+      <td class="mono dim"></td>
+      <td class="mono">p.27</td>
+    </tr>
+<tr>
+      <td class="mono">0xd0</td>
+      <td class="mono strong">ID</td>
+      <td class="mono">32-bit</td>
+      <td class="mono">0x60</td>
+      <td class="mono dim">chip_id[7:0]</td>
+      <td class="mono">p.27</td>
+    </tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <div class="cta-box">
+          <div>
+            <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+          </div>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <div class="chip-grid"><a class="chip-link" href="./esp32-c3.html">
+      <div class="chip-link-title">Espressif ESP32-C3</div>
+      <div class="chip-link-meta">0 regs · 48 pins · 78p PDF</div>
+    </a>
+<a class="chip-link" href="./rp2040.html">
+      <div class="chip-link-title">Raspberry Pi RP2040</div>
+      <div class="chip-link-meta">1399 regs · 48 pins · 615p PDF</div>
+    </a>
+<a class="chip-link" href="./ti-ina226.html">
+      <div class="chip-link-title">Texas Instruments INA226</div>
+      <div class="chip-link-meta">10 regs · 10 pins · 41p PDF</div>
+    </a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>Generated locally by SiliconLens v0.4 · Zero cloud upload</span>
+      <span><a href="../index.html" style="color:inherit;">Back to SiliconLens Home</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const CALC_REGS = [{"name":"CTRL_MEAS","peripheral":"","offset":"0xf4","bitWidth":8,"reset":"0x00","page":29,"description":"osrs_t[2:0] · osrs_p[2:0] · mode[1:0]","fields":[{"name":"OSRS_T","bits":"7:5","lsb":5,"width":3,"reset":"","access":"RW","description":"Controls oversampling of temperature data. See"},{"name":"OSRS_P","bits":"4:2","lsb":2,"width":3,"reset":"","access":"RW","description":"Controls oversampling of pressure data. See"},{"name":"MODE","bits":"1:0","lsb":0,"width":2,"reset":"","access":"RW","description":"Controls the sensor mode of the device. See Table"}]},{"name":"CONFIG","peripheral":"","offset":"0xf5","bitWidth":8,"reset":"","page":30,"description":"","fields":[{"name":"T_SB","bits":"7:5","lsb":5,"width":3,"reset":"","access":"RW","description":"Controls inactive duration tstandby in normal mode."},{"name":"FILTER","bits":"4:2","lsb":2,"width":3,"reset":"","access":"RW","description":"Controls the time constant of the IIR filter. See Table"},{"name":"SPI3W_EN","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"Enables 3-wire SPI interface when set to ‘1’. See"}]},{"name":"STATUS","peripheral":"","offset":"0xf3","bitWidth":8,"reset":"0x00","page":28,"description":"measuring[0] · im_update[0]","fields":[{"name":"MEASURING","bits":"3","lsb":3,"width":1,"reset":"","access":"RW","description":"Automatically set to ‘1’ whenever a conversion is"},{"name":"IM_UPDATE","bits":"0","lsb":0,"width":1,"reset":"","access":"RW","description":"Automatically set to ‘1’ when the NVM data are being"}]}];
+    const DEFAULT_HEX = "0x57";
+    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"bosch-bme280_regs.h","meta":"Bosch Sensortec BME280 · 13 of 13 registers shown","code":"/* Auto-generated by SiliconLens v0.2 (100% local, zero-upload) */\n/* Source: BME280 (60 pages) */\n#ifndef BME280_REGS_H\n#define BME280_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* CTRL_MEAS (8-bit reset=0x00) - osrs_t[2:0] · osrs_p[2:0] · mode[1:0] [Datasheet p.29] */\n#define CTRL_MEAS_OFFSET    (0xf4u)\n#define CTRL_MEAS_RESET     (0x00u)\n#define CTRL_MEAS_OSRS_T_POS   (5u)\n#define CTRL_MEAS_OSRS_T_MASK  (0x7u)\n#define CTRL_MEAS_OSRS_T_BITS  ((0x7u) << 5u) /* [7:5] RW  */\n#define CTRL_MEAS_OSRS_T(v)    SL_FIELD_PREP(CTRL_MEAS_OSRS_T_MASK, CTRL_MEAS_OSRS_T_POS, (v))\n#define CTRL_MEAS_OSRS_P_POS   (2u)\n#define CTRL_MEAS_OSRS_P_MASK  (0x7u)\n#define CTRL_MEAS_OSRS_P_BITS  ((0x7u) << 2u) /* [4:2] RW  */\n#define CTRL_MEAS_OSRS_P(v)    SL_FIELD_PREP(CTRL_MEAS_OSRS_P_MASK, CTRL_MEAS_OSRS_P_POS, (v))\n#define CTRL_MEAS_MODE_POS   (0u)\n#define CTRL_MEAS_MODE_MASK  (0x3u)\n#define CTRL_MEAS_MODE_BITS  ((0x3u) << 0u) /* [1:0] RW  */\n#define CTRL_MEAS_MODE(v)    SL_FIELD_PREP(CTRL_MEAS_MODE_MASK, CTRL_MEAS_MODE_POS, (v))\n\n/* CONFIG (8-bit) [Datasheet p.30] */\n#define CONFIG_OFFSET    (0xf5u)\n#define CONFIG_T_SB_POS   (5u)\n#define CONFIG_T_SB_MASK  (0x7u)\n#define CONFIG_T_SB_BITS  ((0x7u) << 5u) /* [7:5] RW  */\n#define CONFIG_T_SB(v)    SL_FIELD_PREP(CONFIG_T_SB_MASK, CONFIG_T_SB_POS, (v))\n#define CONFIG_FILTER_POS   (2u)\n#define CONFIG_FILTER_MASK  (0x7u)\n#define CONFIG_FILTER_BITS  ((0x7u) << 2u) /* [4:2] RW  */\n#define CONFIG_FILTER(v)    SL_FIELD_PREP(CONFIG_FILTER_MASK, CONFIG_FILTER_POS, (v))\n#define CONFIG_SPI3W_EN_POS   (0u)\n#define CONFIG_SPI3W_EN_MASK  (0x1u)\n#define CONFIG_SPI3W_EN_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define CONFIG_SPI3W_EN(v)    SL_FIELD_PREP(CONFIG_SPI3W_EN_MASK, CONFIG_SPI3W_EN_POS, (v))\n\n/* STATUS (8-bit reset=0x00) - measuring[0] · im_update[0] [Datasheet p.28] */\n#define STATUS_OFFSET    (0xf3u)\n#define STATUS_RESET     (0x00u)\n#define STATUS_MEASURING_POS   (3u)\n#define STATUS_MEASURING_MASK  (0x1u)\n#define STATUS_MEASURING_BITS  ((0x1u) << 3u) /* [3] RW  */\n#define STATUS_MEASURING(v)    SL_FIELD_PREP(STATUS_MEASURING_MASK, STATUS_MEASURING_POS, (v))\n#define STATUS_IM_UPDATE_POS   (0u)\n#define STATUS_IM_UPDATE_MASK  (0x1u)\n#define STATUS_IM_UPDATE_BITS  ((0x1u) << 0u) /* [0] RW  */\n#define STATUS_IM_UPDATE(v)    SL_FIELD_PREP(STATUS_IM_UPDATE_MASK, STATUS_IM_UPDATE_POS, (v))\n\n/* CTRL_HUM (8-bit reset=0x00) - osrs_h[2:0] [Datasheet p.28] */\n#define CTRL_HUM_OFFSET    (0xf2u)\n#define CTRL_HUM_RESET     (0x00u)\n#define CTRL_HUM_OSRS_H_POS   (0u)\n#define CTRL_HUM_OSRS_H_MASK  (0x7u)\n#define CTRL_HUM_OSRS_H_BITS  ((0x7u) << 0u) /* [2:0] RW  */\n#define CTRL_HUM_OSRS_H(v)    SL_FIELD_PREP(CTRL_HUM_OSRS_H_MASK, CTRL_HUM_OSRS_H_POS, (v))\n\n/* HUM_LSB (32-bit reset=0x00) - hum_lsb<7:0> [Datasheet p.27] */\n#define HUM_LSB_OFFSET    (0xfeu)\n#define HUM_LSB_RESET     (0x00u)\n\n/* HUM_MSB (32-bit reset=0x80) - hum_msb<7:0> [Datasheet p.27] */\n#define HUM_MSB_OFFSET    (0xfdu)\n#define HUM_MSB_RESET     (0x80u)\n\n/* TEMP_XLSB (32-bit reset=0x00) - temp_xlsb<7:4> · 0 · 0 · 0 · 0 [Datasheet p.27] */\n#define TEMP_XLSB_OFFSET    (0xfcu)\n#define TEMP_XLSB_RESET     (0x00u)\n\n/* TEMP_LSB (32-bit reset=0x00) [Datasheet p.27] */\n#define TEMP_LSB_OFFSET    (0xfbu)\n#define TEMP_LSB_RESET     (0x00u)\n\n/* TEMP_MSB (32-bit reset=0x80) - temp_msb<7:0> [Datasheet p.27] */\n#define TEMP_MSB_OFFSET    (0xfau)\n#define TEMP_MSB_RESET     (0x80u)\n\n/* PRESS_XLSB (32-bit reset=0x00) - press_xlsb<7:4> · 0 · 0 · 0 · 0 [Datasheet p.27] */\n#define PRESS_XLSB_OFFSET    (0xf9u)\n#define PRESS_XLSB_RESET     (0x00u)\n\n/* PRESS_LSB (32-bit reset=0x00) - press_lsb<7:0> [Datasheet p.27] */\n#define PRESS_LSB_OFFSET    (0xf8u)\n#define PRESS_LSB_RESET     (0x00u)\n\n/* PRESS_MSB (32-bit reset=0x80) [Datasheet p.27] */\n#define PRESS_MSB_OFFSET    (0xf7u)\n#define PRESS_MSB_RESET     (0x80u)\n\n/* ID (32-bit reset=0x60) - chip_id[7:0] [Datasheet p.27] */\n#define ID_OFFSET    (0xd0u)\n#define ID_RESET     (0x60u)\n\n#endif /* BME280_REGS_H */"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"bosch-bme280.svd","meta":"Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<device schemaVersion=\"1.3\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>BME280<\/name>\n  <version>0.4<\/version>\n  <description>Locally extracted from BME280 (60 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>8<\/width>\n  <size>8<\/size>\n  <resetValue>0x00000000<\/resetValue>\n  <resetMask>0xFFFFFFFF<\/resetMask>\n  <peripherals>\n    <peripheral>\n      <name>BME280<\/name>\n      <description>BME280 register block<\/description>\n      <baseAddress>0x00000000<\/baseAddress>\n      <registers>\n        <register>\n          <name>CTRL_MEAS<\/name>\n          <description>osrs_t[2:0] · osrs_p[2:0] · mode[1:0] (Datasheet p.29)<\/description>\n          <addressOffset>0xf4<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>OSRS_T<\/name>\n              <description>Controls oversampling of temperature data. See<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>OSRS_P<\/name>\n              <description>Controls oversampling of pressure data. See<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MODE<\/name>\n              <description>Controls the sensor mode of the device. See Table<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>CONFIG<\/name>\n          <description>CONFIG (Datasheet p.30)<\/description>\n          <addressOffset>0xf5<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0<\/resetValue>\n          <fields>\n            <field>\n              <name>T_SB<\/name>\n              <description>Controls inactive duration tstandby in normal mode.<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>FILTER<\/name>\n              <description>Controls the time constant of the IIR filter. See Table<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>SPI3W_EN<\/name>\n              <description>Enables 3-wire SPI interface when set to ‘1’. See<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>STATUS<\/name>\n          <description>measuring[0] · im_update[0] (Datasheet p.28)<\/description>\n          <addressOffset>0xf3<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>MEASURING<\/name>\n              <description>Automatically set to ‘1’ whenever a conversion is<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>IM_UPDATE<\/name>\n              <description>Automatically set to ‘1’ when the NVM data are being<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>CTRL_HUM<\/name>\n          <description>osrs_h[2:0] (Datasheet p.28)<\/description>\n          <addressOffset>0xf2<\/addressOffset>\n          <size>8<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n          <fields>\n            <field>\n              <name>OSRS_H<\/name>\n              <description>Controls oversampling of humidity data. See Table<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>HUM_LSB<\/name>\n          <description>hum_lsb&lt;7:0&gt; (Datasheet p.27)<\/description>\n          <addressOffset>0xfe<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n        <\/register>\n        <register>\n          <name>HUM_MSB<\/name>\n          <description>hum_msb&lt;7:0&gt; (Datasheet p.27)<\/description>\n          <addressOffset>0xfd<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x80<\/resetValue>\n        <\/register>\n        <register>\n          <name>TEMP_XLSB<\/name>\n          <description>temp_xlsb&lt;7:4&gt; · 0 · 0 · 0 · 0 (Datasheet p.27)<\/description>\n          <addressOffset>0xfc<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n        <\/register>\n        <register>\n          <name>TEMP_LSB<\/name>\n          <description>TEMP_LSB (Datasheet p.27)<\/description>\n          <addressOffset>0xfb<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n        <\/register>\n        <register>\n          <name>TEMP_MSB<\/name>\n          <description>temp_msb&lt;7:0&gt; (Datasheet p.27)<\/description>\n          <addressOffset>0xfa<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x80<\/resetValue>\n        <\/register>\n        <register>\n          <name>PRESS_XLSB<\/name>\n          <description>press_xlsb&lt;7:4&gt; · 0 · 0 · 0 · 0 (Datasheet p.27)<\/description>\n          <addressOffset>0xf9<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n        <\/register>\n        <register>\n          <name>PRESS_LSB<\/name>\n          <description>press_lsb&lt;7:0&gt; (Datasheet p.27)<\/description>\n          <addressOffset>0xf8<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x00<\/resetValue>\n        <\/register>\n        <register>\n          <name>PRESS_MSB<\/name>\n          <description>PRESS_MSB (Datasheet p.27)<\/description>\n          <addressOffset>0xf7<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x80<\/resetValue>\n        <\/register>\n        <register>\n          <name>ID<\/name>\n          <description>chip_id[7:0] (Datasheet p.27)<\/description>\n          <addressOffset>0xd0<\/addressOffset>\n          <size>32<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x60<\/resetValue>\n        <\/register>\n      <\/registers>\n    <\/peripheral>\n  <\/peripherals>\n<\/device>\n"},"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"bosch-bme280.kicad_sym","meta":"8 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"BME280\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -12.7 10.16 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"BME280\" (at 12.7 10.16 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -10.16 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"bosch_bme280.pdf\" (at 0 -12.7 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (8 pins)\" (at 0 -15.24 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"BME280_0_1\"\n      (rectangle (start -12.7 7.62) (end 12.7 -7.62)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"BME280_1_1\"\n      (pin power_in line (at -15.24 5.08 0) (length 2.54)\n        (name \"VDDIO\" (effects (font (size 1.27 1.27))))\n        (number \"6\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 2.54 0) (length 2.54)\n        (name \"VDD\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 0 0) (length 2.54)\n        (name \"GND\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 -2.54 0) (length 2.54)\n        (name \"GND\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -15.24 -5.08 0) (length 2.54)\n        (name \"GND\" (effects (font (size 1.27 1.27))))\n        (number \"2\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 5.08 180) (length 2.54)\n        (name \"GPIO3\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 2.54 180) (length 2.54)\n        (name \"GPIO4\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 0 180) (length 2.54)\n        (name \"GPIO5\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"bosch-bme280_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n1,GND,Supply,power_in,POWER,Ground · GND,p.38\n3,GPIO3,GPIO,bidirectional,SPI;I2C,SDI · In/Out · Serial data input · SDI · SDI/SDO · SDA,p.38\n4,GPIO4,GPIO,bidirectional,SPI;I2C;CLK,SCK · In · Serial clock input · SCK · SCK · SCL,p.38\n5,GPIO5,GPIO,bidirectional,SPI;POWER,SDO · In/Out · Serial data output · SDO · DNC · GND for,p.38\n6,VDDIO,Supply,power_in,POWER,Digital / Interface · VDDIO,p.38\n7,GND,Supply,power_in,POWER,Ground · GND,p.38\n8,VDD,Supply,power_in,POWER,Analog supply · VDD,p.38\n,GND,Power,power_in,SPI;POWER,CSB CSB GND,p.38"}};
+
+    function cIdent(s) {
+      return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
+    }
+
+    if (CALC_REGS.length) {
+      const sel = document.getElementById("regSelect");
+      const fieldsHost = document.getElementById("calcFields");
+      const hexIn = document.getElementById("hexInput");
+      const regDesc = document.getElementById("regDesc");
+      let activeReg = CALC_REGS[0];
+      let state = {};
+      let inputMap = {};
+
+      CALC_REGS.forEach((r, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        const full = r.peripheral ? r.peripheral + "_" + r.name : r.name;
+        opt.textContent = full + " (" + r.offset + " · " + r.bitWidth + "-bit · p." + r.page + ")";
+        sel.appendChild(opt);
+      });
+
+      function renderCalcOutput() {
+        const width = activeReg.bitWidth || 32;
+        const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let acc = 0n;
+        const parts = [];
+        for (const f of activeReg.fields) {
+          const maxV = (1n << BigInt(f.width)) - 1n;
+          let v = 0n;
+          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          if (v < 0n) v = 0n;
+          if (v > maxV) v = maxV;
+          state[f.name] = Number(v);
+          if (inputMap[f.name]) inputMap[f.name].value = String(v);
+          acc |= (v & maxV) << BigInt(f.lsb);
+          if (v !== 0n) {
+            parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
+          }
+        }
+        const hexDigits = Math.ceil(width / 4);
+        const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
+        const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
+        const cType = width <= 8 ? "uint8_t" : width <= 16 ? "uint16_t" : "uint32_t";
+        document.getElementById("outHex").textContent = hex + "  (" + width + "-bit)";
+        document.getElementById("outBin").textContent = "BIN: " + bin;
+        document.getElementById("outC").textContent = parts.length
+          ? cType + " val = " + parts.join(" | ") + "; /* " + hex + " */"
+          : cType + " val = " + hex + "u;";
+      }
+
+      function decodeHexString(raw) {
+        const s = String(raw || "").trim().replace(/_/g, "");
+        if (!s) return;
+        let num = 0n;
+        try {
+          num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
+        } catch { return; }
+        for (const f of activeReg.fields) {
+          const mask = (1n << BigInt(f.width)) - 1n;
+          state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
+        }
+        renderCalcOutput();
+      }
+
+      function mountReg(idx, initialHex) {
+        activeReg = CALC_REGS[idx];
+        state = {};
+        inputMap = {};
+        fieldsHost.innerHTML = "";
+        regDesc.textContent = (activeReg.description ? activeReg.description + " · " : "") + "Datasheet p." + activeReg.page + (activeReg.reset ? " · Reset " + activeReg.reset : "");
+        for (const f of activeReg.fields) {
+          state[f.name] = 0;
+          const box = document.createElement("div");
+          box.className = "cf";
+          const maxV = Math.pow(2, f.width) - 1;
+          box.innerHTML = '<div class="cf-bits">[' + f.bits + '] · max ' + maxV + '</div><div class="cf-name">' + f.name + '</div>';
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.min = "0";
+          inp.max = String(maxV);
+          inp.value = "0";
+          inp.addEventListener("input", () => { state[f.name] = Number(inp.value) || 0; renderCalcOutput(); });
+          inputMap[f.name] = inp;
+          box.appendChild(inp);
+          fieldsHost.appendChild(box);
+        }
+        const seed = initialHex || activeReg.reset || "";
+        hexIn.value = seed;
+        if (seed && /^0x[0-9a-f]+$/i.test(seed)) decodeHexString(seed);
+        else renderCalcOutput();
+      }
+
+      sel.addEventListener("change", () => mountReg(Number(sel.value), ""));
+      document.getElementById("btnDecode").addEventListener("click", () => decodeHexString(hexIn.value));
+      mountReg(0, DEFAULT_HEX);
+    }
+
+    const expKeys = Object.keys(EXPORTS);
+    if (expKeys.length) {
+      let curKey = expKeys[0];
+      const codeEl = document.getElementById("expCode");
+      const metaEl = document.getElementById("expMeta");
+      function setExpTab(k) {
+        curKey = k;
+        document.querySelectorAll("#expTabs .dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+        codeEl.textContent = EXPORTS[k].code;
+        metaEl.textContent = EXPORTS[k].meta;
+      }
+      document.querySelectorAll("#expTabs .dtab").forEach((b) => b.addEventListener("click", () => setExpTab(b.dataset.key)));
+      document.getElementById("btnCopyExp").addEventListener("click", async (e) => {
+        try {
+          await navigator.clipboard.writeText(EXPORTS[curKey].code);
+          e.target.textContent = "Copied";
+          setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
+        } catch {}
+      });
+      document.getElementById("btnDlExp").addEventListener("click", () => {
+        const item = EXPORTS[curKey];
+        const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+      setExpTab(curKey);
+    }
+
+    const pinFilter = document.getElementById("pinFilter");
+    if (pinFilter) {
+      pinFilter.addEventListener("input", () => {
+        const q = pinFilter.value.trim().toLowerCase();
+        document.querySelectorAll("#pinTable tbody tr").forEach((tr) => {
+          tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+      });
+    }
+  </script>
+</body>
+</html>

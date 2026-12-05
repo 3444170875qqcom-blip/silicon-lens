@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiliconLens — Local Datasheet Side Panel</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <div class="brand-name">SiliconLens</div>
+        <div class="brand-sub">100% Local · Zero Upload</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnParseTab" class="btn btn-primary" type="button" title="Parse PDF or sniff datasheet links on active tab">Parse / Sniff</button>
+      <label class="btn btn-ghost" for="fileInput" title="Open local datasheet PDF">
+        Open PDF
+        <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden />
+      </label>
+    </div>
+  </header>
+
+  <section id="tabBanner" class="tab-banner hidden">
+    <div class="tab-banner-info">
+      <span class="tab-dot"></span>
+      <span id="tabBannerText" class="mono"></span>
+    </div>
+    <button id="btnBannerAction" class="btn btn-primary" type="button">Parse Now</button>
+  </section>
+
+  <section id="sniffBox" class="sniff-box hidden">
+    <div class="sniff-head">
+      <span class="mono">Datasheets found on this page</span>
+      <button id="btnCloseSniff" class="btn btn-ghost" type="button">Close</button>
+    </div>
+    <div id="sniffList" class="sniff-list"></div>
+  </section>
+
+  <section id="dropZone" class="drop-zone">
+    <div class="drop-title">Drop a semiconductor datasheet PDF here</div>
+    <div class="drop-hint">Or open any vendor PDF tab (TI, Bosch, ST, Espressif, Raspberry Pi, NXP) and click <strong>Parse Tab PDF</strong>. Files never leave your browser.</div>
+    <div class="empty-grid">
+      <div class="empty-item"><span class="empty-k">01 · BITFIELD CALC</span><span class="empty-v">Decode hex readings (e.g. 0x4127) &amp; emit exact C macros</span></div>
+      <div class="empty-item"><span class="empty-k">02 · KICAD CSV</span><span class="empty-v">Extract pinout tables with electrical types for schematic libs</span></div>
+      <div class="empty-item"><span class="empty-k">03 · NDA SAFE</span><span class="empty-v">100% in-browser PDF.js parsing · 0 bytes uploaded</span></div>
+    </div>
+  </section>
+
+  <section id="progressBar" class="progress-wrap hidden">
+    <div class="progress-row">
+      <span id="progressText">Indexing datasheet…</span>
+      <span id="progressPct" class="mono">0%</span>
+    </div>
+    <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+  </section>
+
+  <section id="statusBanner" class="status-banner hidden"></section>
+
+  <main id="workspace" class="workspace hidden">
+    <section class="doc-meta">
+      <div class="doc-meta-top">
+        <div class="doc-title" id="docTitle">—</div>
+        <select id="docSwitcher" class="doc-switcher mono hidden" title="Switch cached datasheet"></select>
+      </div>
+      <div class="doc-stats mono" id="docStats"></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="registers" type="button">Registers <span id="cntRegs" class="badge">0</span></button>
+      <button class="tab" data-tab="pins" type="button">Pinout <span id="cntPins" class="badge">0</span></button>
+      <button class="tab" data-tab="specs" type="button">Limits <span id="cntSpecs" class="badge">0</span></button>
+      <button class="tab" data-tab="search" type="button">Search / AI</button>
+    </nav>
+
+    <!-- REGISTERS TAB -->
+    <section id="panel-registers" class="panel active">
+      <div class="toolbar">
+        <input id="regSearch" class="input mono" type="search" placeholder="Filter by name, peripheral, or 0x offset…" />
+        <label class="chk-inline">
+          <input id="chkBitfieldsOnly" type="checkbox" />
+          <span>Bitfields only</span>
+        </label>
+      </div>
+      <div class="action-strip">
+        <button id="btnExportC" class="btn btn-primary" type="button">Export C (.h)</button>
+        <button id="btnExportSVD" class="btn btn-accent" type="button">Export SVD (.svd)</button>
+        <button id="btnCopyRegMd" class="btn btn-ghost" type="button">Copy MD</button>
+        <span id="regSelectionNote" class="muted mono"></span>
+      </div>
+      <div id="regList" class="list"></div>
+    </section>
+
+    <!-- PINOUT TAB -->
+    <section id="panel-pins" class="panel">
+      <div class="toolbar">
+        <input id="pinSearch" class="input mono" type="search" placeholder="Filter GPIO, pin number, SPI0, SDA, ADC…" />
+      </div>
+      <div id="periphChips" class="chips"></div>
+      <div class="action-strip">
+        <button id="btnExportKiCadSym" class="btn btn-primary" type="button">KiCad Symbol (.kicad_sym)</button>
+        <button id="btnExportKiCad" class="btn btn-accent" type="button">KiCad CSV</button>
+        <button id="btnCopyPinMd" class="btn btn-ghost" type="button">Copy MD</button>
+        <span id="pinMatchNote" class="muted mono"></span>
+      </div>
+      <div id="pinList" class="list"></div>
+    </section>
+
+    <!-- LIMITS / SPECS TAB -->
+    <section id="panel-specs" class="panel">
+      <div class="toolbar">
+        <input id="specSearch" class="input mono" type="search" placeholder="Filter voltage, current, temp, VDD, MHz…" />
+      </div>
+      <div id="specList" class="list"></div>
+    </section>
+
+    <!-- SEARCH & BYOK AI TAB -->
+    <section id="panel-search" class="panel">
+      <div class="toolbar">
+        <input id="fullSearch" class="input mono" type="search" placeholder="Search full datasheet text (e.g. PROC1_INTE3, strapping)…" />
+        <button id="btnRunSearch" class="btn btn-primary" type="button">Find</button>
+      </div>
+      <div class="action-strip">
+        <button id="btnCopyContext" class="btn btn-accent" type="button">Copy Clean AI Context</button>
+        <button id="btnToggleByok" class="btn btn-ghost" type="button">BYOK Settings</button>
+      </div>
+
+      <div id="byokBox" class="byok-box hidden">
+        <div class="byok-note">Optional Bring-Your-Own-Key (stored locally in chrome.storage.local, sent directly to your endpoint). Works with OpenAI, DeepSeek, or local Ollama.</div>
+        <div class="byok-grid">
+          <input id="byokUrl" class="input mono" type="url" placeholder="Base URL (e.g. https://api.openai.com/v1 or http://127.0.0.1:11434/v1)" />
+          <input id="byokModel" class="input mono" type="text" placeholder="Model (e.g. gpt-4o-mini / deepseek-chat / qwen2.5)" />
+          <input id="byokKey" class="input mono" type="password" placeholder="API Key (leave blank for local Ollama)" />
+        </div>
+        <div class="action-strip">
+          <button id="btnSaveByok" class="btn btn-primary" type="button">Save Local Config</button>
+          <button id="btnAskByok" class="btn btn-accent" type="button">Ask BYOK Model</button>
+        </div>
+        <pre id="byokAnswer" class="answer-box hidden"></pre>
+      </div>
+
+      <div id="searchResults" class="list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

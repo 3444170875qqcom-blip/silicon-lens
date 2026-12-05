@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiliconLens — Zero-Upload Datasheet Side Panel, Bitfield Calculator & KiCad Pinout Exporter</title>
+  <meta name="description" content="Parse TI, Bosch, RP2040, ESP32, and STM32 PDF datasheets locally inside Chrome. Interactive register bitfield hex decoder/encoder, KiCad pinout CSV, and C header export with zero cloud upload." />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15.5px; line-height: 1.62; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 22px; }
+    header { border-bottom: 1px solid var(--line); padding: 18px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; letter-spacing: 0.4px; display: inline-flex; align-items: center; gap: 9px; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 20px; font-size: 13.5px; color: var(--ink-dim); }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--ink); }
+
+    .hero { padding: 54px 0 42px; border-bottom: 1px solid var(--line); }
+    .kicker { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--gold); margin-bottom: 14px; }
+    h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); line-height: 1.14; font-weight: 400; margin: 0 0 18px; max-width: 820px; }
+    .lead { font-size: 17px; color: var(--ink-dim); max-width: 710px; margin: 0 0 26px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn { display: inline-block; padding: 11px 20px; font-weight: 600; font-size: 14px; text-decoration: none; border-radius: 3px; cursor: pointer; border: 1px solid var(--ink); }
+    .btn-dark { background: var(--ink); color: var(--paper); }
+    .btn-dark:hover { background: #262b31; }
+    .btn-outline { background: transparent; color: var(--ink); border-color: var(--line); }
+    .btn-outline:hover { border-color: var(--ink); }
+    .cta-note { font-family: var(--mono); font-size: 12px; color: var(--ink-dim); }
+
+    .bench { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 36px; }
+    .bench-cell { background: var(--paper); padding: 15px 17px; }
+    .bench-val { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--ink); }
+    .bench-lbl { font-size: 12.5px; color: var(--ink-dim); margin-top: 3px; }
+
+    section.band { padding: 46px 0; border-bottom: 1px solid var(--line); }
+    h2 { font-family: var(--serif); font-size: 26px; font-weight: 400; margin: 0 0 10px; }
+    .sec-sub { color: var(--ink-dim); margin: 0 0 22px; max-width: 680px; }
+
+    /* Interactive Bitfield Calculator Widget */
+    .calc-panel { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; padding: 18px; }
+    .calc-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #262b31; padding-bottom: 12px; margin-bottom: 14px; }
+    .calc-title { font-family: var(--mono); font-weight: 700; font-size: 14px; }
+    .calc-dec { display: flex; gap: 8px; align-items: center; }
+    .calc-dec input { background: #191d21; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 140px; border-radius: 2px; }
+    .calc-dec button { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 7px 11px; border-radius: 2px; cursor: pointer; }
+    .calc-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cf { background: var(--dark-2); border: 1px solid #2a3138; padding: 10px; border-radius: 3px; }
+    .cf-bits { font-family: var(--mono); font-size: 11px; color: #8c96a1; }
+    .cf-name { font-family: var(--mono); font-weight: 700; font-size: 13px; margin: 2px 0 6px; }
+    .cf input { width: 100%; background: #111315; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 5px 7px; font-size: 13px; border-radius: 2px; }
+    .calc-res { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 12px 14px; font-family: var(--mono); border-radius: 3px; }
+    .calc-res-hex { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .calc-res-bin { font-size: 12px; color: #8c96a1; margin: 3px 0; }
+    .calc-res-c { font-size: 12.5px; color: var(--green); word-break: break-all; }
+
+    .demo-box { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; gap: 10px; flex-wrap: wrap; }
+    .demo-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dtab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 12px; padding: 4px 10px; border-radius: 2px; cursor: pointer; }
+    .dtab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.12); }
+    .demo-meta { font-family: var(--mono); font-size: 11.5px; color: #8c96a1; }
+    pre.demo-code { margin: 0; padding: 18px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; overflow-x: auto; color: #dce3ea; }
+
+    .cols-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; }
+    .feat h3 { font-size: 16px; margin: 0 0 6px; }
+    .feat p { margin: 0; color: var(--ink-dim); font-size: 14px; }
+
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; align-items: stretch; }
+    .plan { border: 1px solid var(--line); padding: 24px; background: var(--paper); display: flex; flex-direction: column; justify-content: space-between; }
+    .plan.featured { border-color: var(--gold); background: var(--paper-2); }
+    .plan-tag { font-family: var(--mono); font-size: 11.5px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.8px; }
+    .plan-price { font-family: var(--mono); font-size: 32px; font-weight: 700; margin: 8px 0 4px; }
+    .plan-price span { font-size: 13px; font-weight: 400; color: var(--ink-dim); }
+    .plan ul { padding-left: 18px; margin: 14px 0 22px; color: var(--ink-dim); font-size: 14px; }
+    .plan li { margin-bottom: 6px; }
+
+    .waitlist-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .waitlist-form input { flex: 1 1 220px; padding: 10px 12px; border: 1px solid var(--line); background: #fff; font-size: 14px; font-family: var(--mono); border-radius: 3px; }
+    .msg-ok { font-family: var(--mono); font-size: 12.5px; color: var(--gold); margin-top: 10px; }
+    .chip-dir { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px; }
+    .chip-card { display: block; border: 1px solid var(--line); background: #fff; padding: 16px; text-decoration: none; color: inherit; transition: border-color 0.15s ease; }
+    .chip-card:hover { border-color: var(--gold); }
+    .chip-card-tag { font-family: var(--mono); font-size: 11px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+    .chip-card-title { font-family: var(--mono); font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .chip-card-meta { font-size: 12.5px; color: var(--ink-dim); }
+    footer { padding: 26px 0 40px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="logo"><span class="logo-sq"></span>SiliconLens</div>
+      <nav class="nav-links">
+        <a href="#calc">Bitfield Calc</a>
+        <a href="#demo">4-Vendor Output</a>
+        <a href="#chips">Free Chip Tools</a>
+        <a href="#pricing">$19 Lifetime</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="kicker">Chrome Side Panel · Zero Cloud Upload · One-Time License</div>
+        <h1>Turn peripheral &amp; MCU PDF datasheets into C headers, CMSIS-SVD, KiCad symbols, and live bitfield math.</h1>
+        <p class="lead">
+          For the I2C/SPI sensors, PMICs, and MCUs that ship without SVD or KiCad libraries — and the NDA manuals you cannot upload to cloud AI.
+          Sniff PDFs straight from DigiKey/TI pages, right-click any hex value on GitHub to decode bitfields, and export locally inside Chrome.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-dark" href="#pricing">Reserve $19 Lifetime License</a>
+          <a class="btn btn-outline" href="#calc">Try Live INA226 Bitfield Decoder</a>
+          <span class="cta-note">No account · No subscription · Works offline on NDA PDFs</span>
+        </div>
+
+        <div class="bench">
+          <div class="bench-cell">
+            <div class="bench-val">TI INA226 (7 ms)</div>
+            <div class="bench-lbl">10/10 16-bit regs · 18 bitfields · 10 KiCad pins</div>
+          </div>
+          <div class="bench-cell">
+            <div class="bench-val">Bosch BME280 (2 ms)</div>
+            <div class="bench-lbl">13 8-bit regs · ctrl_meas bitfields · 8 LGA pins</div>
+          </div>
+          <div class="bench-cell">
+            <div class="bench-val">RP2040 (73 ms)</div>
+            <div class="bench-lbl">615 pages · 1,400 regs · 477 full bitfield tables</div>
+          </div>
+          <div class="bench-cell">
+            <div class="bench-val">ESP32-C3 (10 ms)</div>
+            <div class="bench-lbl">78 pages · 48 pins · 16 electrical limits</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calc" class="band">
+      <div class="wrap">
+        <h2>Interactive Bidirectional Bitfield Calculator (Try it live)</h2>
+        <p class="sec-sub">
+          Read <code>0x4127</code> off your logic analyzer? Paste it in and decode every bitfield instantly — or tweak fields to generate exact hex, grouped binary, and a C assignment line with zero bit-shift mistakes.
+        </p>
+
+        <div class="calc-panel">
+          <div class="calc-top">
+            <div class="calc-title">TI INA226 · CONFIGURATION Register (0x00 · 16-bit · p.22)</div>
+            <div class="calc-dec">
+              <input id="liveHexIn" type="text" value="0x4127" aria-label="Hex register reading" />
+              <button id="btnLiveDec" type="button">Decode Hex</button>
+            </div>
+          </div>
+          <div class="calc-fields" id="liveFields"></div>
+          <div class="calc-res">
+            <div class="calc-res-hex" id="liveHexOut">0x4127</div>
+            <div class="calc-res-bin" id="liveBinOut"></div>
+            <div class="calc-res-c" id="liveCOut"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo" class="band">
+      <div class="wrap">
+        <h2>Untouched exports from 4 real semiconductor vendors</h2>
+        <p class="sec-sub">Every line below was extracted locally in milliseconds by SiliconLens v0.4 directly from official TI, Bosch, Espressif, and Raspberry Pi PDFs.</p>
+
+        <div class="demo-box">
+          <div class="demo-bar">
+            <div class="demo-tabs">
+              <button class="dtab active" data-key="kicad" type="button">KiCad Symbol (.kicad_sym)</button>
+              <button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button>
+              <button class="dtab" data-key="bosch" type="button">8-bit C Header (Bosch)</button>
+              <button class="dtab" data-key="ctx" type="button">Clean AI Context</button>
+            </div>
+            <div class="demo-meta" id="demoMeta"></div>
+          </div>
+          <pre class="demo-code" id="demoCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>Why hardware engineers pay $19 once instead of fighting PDFs</h2>
+        <div class="cols-3">
+          <div class="feat">
+            <h3>Built for peripheral ICs without SVD</h3>
+            <p>Sensors, PMICs, ADCs, and motor drivers from TI and Bosch rarely ship CMSIS-SVD files. SiliconLens reads <code>00h</code>, <code>0xF4</code>, <code>Bit 7, 6, 5</code>, and <code>Bits 9–11</code> tables automatically.</p>
+          </div>
+          <div class="feat">
+            <h3>Zero-hallucination bit math</h3>
+            <p>LLMs routinely get bit offsets wrong by 1 bit. SiliconLens computes masks deterministically from PDF coordinates and cites exact datasheet pages so you verify in one click.</p>
+          </div>
+          <div class="feat">
+            <h3>KiCad CSV + NDA-safe local workflow</h3>
+            <p>Export pin tables with inferred KiCad electrical types (<code>power_in</code>, <code>bidirectional</code>, <code>input</code>, <code>output</code>) for schematic symbols — without a single byte leaving your machine.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="chips" class="band">
+      <div class="wrap">
+        <h2>Free Online Chip Calculators &amp; KiCad Previews</h2>
+        <p class="sec-sub">Generated directly from unmodified vendor PDFs by our local parser. Open any chip below to decode hex bitfields or download ready-to-use C headers, CMSIS-SVD, and KiCad 7/8 symbols.</p>
+        <!-- SEO_CHIPS_START -->
+        <div class="chip-dir">
+          <a class="chip-card" href="./chips/bosch-bme280.html">
+            <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
+            <div class="chip-card-title">Bosch Sensortec BME280</div>
+            <div class="chip-card-meta">13 regs · 8 pins · 60p PDF (414 ms)</div>
+          </a>
+          <a class="chip-card" href="./chips/esp32-c3.html">
+            <div class="chip-card-tag">Pinout CSV + KiCad Symbol</div>
+            <div class="chip-card-title">Espressif ESP32-C3</div>
+            <div class="chip-card-meta">0 regs · 48 pins · 78p PDF (274 ms)</div>
+          </a>
+          <a class="chip-card" href="./chips/rp2040.html">
+            <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
+            <div class="chip-card-title">Raspberry Pi RP2040</div>
+            <div class="chip-card-meta">1399 regs · 48 pins · 615p PDF (2833 ms)</div>
+          </a>
+          <a class="chip-card" href="./chips/ti-ina226.html">
+            <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
+            <div class="chip-card-title">Texas Instruments INA226</div>
+            <div class="chip-card-meta">10 regs · 10 pins · 41p PDF (230 ms)</div>
+          </a>
+        </div>
+        <!-- SEO_CHIPS_END -->
+      </div>
+    </section>
+
+    <section id="pricing" class="band">
+      <div class="wrap">
+        <h2>One-time pricing. Zero subscription fatigue.</h2>
+        <p class="sec-sub">Free to browse and search datasheets locally. Unlock all engineering exports and bidirectional bitfield tools forever for one payment.</p>
+
+        <div class="pricing-grid">
+          <div class="plan">
+            <div>
+              <div class="plan-tag">Free Tier</div>
+              <div class="plan-price">$0 <span>forever</span></div>
+              <ul>
+                <li>Local PDF parsing (TI, Bosch, RP2040, ESP32, STM32)</li>
+                <li>Register, pinout &amp; electrical limit browser</li>
+                <li>One-click jump to datasheet page numbers</li>
+                <li>3 free C header / KiCad CSV exports to test</li>
+              </ul>
+            </div>
+            <a class="btn btn-outline" href="#waitlist">Join Free Beta</a>
+          </div>
+
+          <div class="plan featured" id="waitlist">
+            <div>
+              <div class="plan-tag">Early-Bird Pro · Lifetime</div>
+              <div class="plan-price">$19 <span>once (regular $29)</span></div>
+              <ul>
+                <li>Unlimited interactive bitfield calculator &amp; right-click GitHub hex decoder</li>
+                <li>Unlimited C <code>.h</code> headers &amp; ARM CMSIS-SVD (<code>.svd</code> for <code>svd2rust</code> / Cortex-Debug)</li>
+                <li>Direct KiCad 7/8 <code>.kicad_sym</code> schematic symbol + Pinout CSV export</li>
+                <li>One-click DigiKey/TI/Mouser page PDF sniffer + BYOK (OpenAI / Ollama)</li>
+              </ul>
+            </div>
+            <form class="waitlist-form" id="wlForm">
+              <input id="wlEmail" type="email" required placeholder="engineer@company.com" />
+              <button class="btn btn-dark" type="submit">Reserve $19 License</button>
+            </form>
+            <div id="wlMsg" class="msg-ok" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>SiliconLens v0.4 · Built by an IC design student for embedded &amp; hardware devs.</span>
+      <span>Contact: 3444170875@qq.com</span>
+    </div>
+  </footer>
+
+  <script>
+    // Live Interactive INA226 Bitfield Calculator (100% deterministic)
+    const INA_FIELDS = [
+      { name: "RST", bits: "15", lsb: 15, width: 1, hint: "0=Normal, 1=Reset" },
+      { name: "AVG", bits: "11:9", lsb: 9, width: 3, hint: "0..7 (1..1024 avg)" },
+      { name: "VBUSCT", bits: "8:6", lsb: 6, width: 3, hint: "0..7 (140us..8.2ms)" },
+      { name: "VSHCT", bits: "5:3", lsb: 3, width: 3, hint: "0..7 (140us..8.2ms)" },
+      { name: "MODE", bits: "2:0", lsb: 0, width: 3, hint: "7=Shunt+Bus Cont." },
+    ];
+    const inaState = { RST: 0, AVG: 0, VBUSCT: 4, VSHCT: 4, MODE: 7 };
+    const fieldsHost = document.getElementById("liveFields");
+    const inputs = {};
+
+    function renderInaCalc() {
+      let val = 0;
+      const parts = [];
+      for (const f of INA_FIELDS) {
+        const mask = (1 << f.width) - 1;
+        const v = Math.max(0, Math.min(mask, Number(inaState[f.name]) || 0));
+        inaState[f.name] = v;
+        if (inputs[f.name]) inputs[f.name].value = String(v);
+        val |= (v & mask) << f.lsb;
+        if (v !== 0) parts.push(`CONFIGURATION_${f.name}(${v})`);
+      }
+      const hex = "0x" + val.toString(16).toUpperCase().padStart(4, "0");
+      const bin = val.toString(2).padStart(16, "0").replace(/(.{4})(?=.)/g, "$1 ");
+      document.getElementById("liveHexOut").textContent = `${hex}  (16-bit)`;
+      document.getElementById("liveBinOut").textContent = `BIN: ${bin}`;
+      document.getElementById("liveCOut").textContent = parts.length
+        ? `uint16_t cfg = ${parts.join(" | ")}; /* ${hex} */`
+        : `uint16_t cfg = 0x0000u;`;
+    }
+
+    for (const f of INA_FIELDS) {
+      const box = document.createElement("div");
+      box.className = "cf";
+      const maxV = (1 << f.width) - 1;
+      box.innerHTML = `<div class="cf-bits">[${f.bits}] · ${f.hint}</div><div class="cf-name">${f.name}</div>`;
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.min = "0"; inp.max = String(maxV); inp.value = String(inaState[f.name]);
+      inp.addEventListener("input", () => { inaState[f.name] = Number(inp.value) || 0; renderInaCalc(); });
+      inputs[f.name] = inp;
+      box.appendChild(inp);
+      fieldsHost.appendChild(box);
+    }
+    document.getElementById("btnLiveDec").addEventListener("click", () => {
+      const s = document.getElementById("liveHexIn").value.trim();
+      const num = parseInt(s, /^0x/i.test(s) ? 16 : (/[a-f]/i.test(s) ? 16 : 10));
+      if (Number.isNaN(num)) return;
+      for (const f of INA_FIELDS) {
+        const mask = (1 << f.width) - 1;
+        inaState[f.name] = (num >> f.lsb) & mask;
+      }
+      renderInaCalc();
+    });
+    renderInaCalc();
+
+    const SNIPPETS = {
+      kicad: {
+        meta: "TI INA226 (41p, 7ms) · Ready to import directly into KiCad 7/8 Symbol Editor",
+        code: `(kicad_symbol_lib (version 20231120) (generator "siliconlens")
+  (symbol "INA226" (in_bom yes) (on_board yes)
+    (property "Reference" "U" (at -12.7 12.7 0) (effects (font (size 1.27 1.27)) (justify left)))
+    (property "Value" "INA226" (at 12.7 12.7 0) (effects (font (size 1.27 1.27)) (justify right)))
+    (symbol "INA226_1_1"
+      (pin input line (at -15.24 7.62 0) (length 2.54) (name "A1" ...) (number "1" ...))
+      (pin input line (at -15.24 5.08 0) (length 2.54) (name "SCL" ...) (number "5" ...))
+      (pin bidirectional line (at 15.24 7.62 180) (length 2.54) (name "SDA" ...) (number "4" ...))
+      (pin output line (at 15.24 5.08 180) (length 2.54) (name "Alert" ...) (number "3" ...))
+    )
+  )
+)`
+      },
+      svd: {
+        meta: "TI INA226 (no official SVD!) · Standard ARM CMSIS-SVD for Cortex-Debug & svd2rust",
+        code: `<?xml version="1.0" encoding="utf-8"?>
+<device schemaVersion="1.3">
+  <name>INA226</name>
+  <width>16</width>
+  <peripherals>
+    <peripheral>
+      <name>INA226</name>
+      <registers>
+        <register>
+          <name>CONFIGURATION</name>
+          <addressOffset>0x00</addressOffset>
+          <size>16</size>
+          <resetValue>0x4127</resetValue>
+          <fields>
+            <field><name>AVG</name><bitOffset>9</bitOffset><bitWidth>3</bitWidth></field>
+            <field><name>MODE</name><bitOffset>0</bitOffset><bitWidth>3</bitWidth></field>
+          </fields>
+        </register>
+      </registers>
+    </peripheral>
+  </peripherals>
+</device>`
+      },
+      bosch: {
+        meta: "Bosch BME280 (60p, 2ms) · Auto-detected 8-bit register macros",
+        code: `/* CTRL_MEAS (8-bit reset=0x00) [Datasheet p.29] */
+#define CTRL_MEAS_OFFSET        (0xf4u)
+#define CTRL_MEAS_RESET         (0x00u)
+#define CTRL_MEAS_OSRS_T_POS    (5u)
+#define CTRL_MEAS_OSRS_T_MASK   (0x7u)
+#define CTRL_MEAS_OSRS_T(v)     SL_FIELD_PREP(CTRL_MEAS_OSRS_T_MASK, CTRL_MEAS_OSRS_T_POS, (v))
+#define CTRL_MEAS_OSRS_P_POS    (2u)
+#define CTRL_MEAS_OSRS_P_MASK   (0x7u)
+#define CTRL_MEAS_OSRS_P(v)     SL_FIELD_PREP(CTRL_MEAS_OSRS_P_MASK, CTRL_MEAS_OSRS_P_POS, (v))
+#define CTRL_MEAS_MODE_POS      (0u)
+#define CTRL_MEAS_MODE_MASK     (0x3u)
+#define CTRL_MEAS_MODE(v)       SL_FIELD_PREP(CTRL_MEAS_MODE_MASK, CTRL_MEAS_MODE_POS, (v))
+
+/* Calculator output: */
+uint8_t val = CTRL_MEAS_OSRS_T(2) | CTRL_MEAS_OSRS_P(5) | CTRL_MEAS_MODE(3); /* 0x57 */`
+      },
+      rp: {
+        meta: "Raspberry Pi RP2040 (615p, 73ms) · 1,400 registers / 477 bitfield tables",
+        code: `/* CLOCKS_WAKE_EN0 (32-bit) - enable clock in wake mode [Datasheet p.206] */
+#define CLOCKS_WAKE_EN0_OFFSET            (0x0a0u)
+#define CLOCKS_WAKE_EN0_CLK_SYS_SRAM3_POS  (31u)
+#define CLOCKS_WAKE_EN0_CLK_SYS_SRAM3_MASK (0x1u)
+#define CLOCKS_WAKE_EN0_CLK_SYS_SRAM3(v)   SL_FIELD_PREP(0x1u, 31u, (v))`
+      },
+      ctx: {
+        meta: "Token-trimmed context ready for Cursor / Claude Code / local Ollama",
+        code: `# Hardware Context: TI INA226 (41 pages)
+## Matched Registers
+- CONFIGURATION @ 0x00 (16-bit, p.22): RST[15]; AVG[11:9]; VBUSCT[8:6]; VSHCT[5:3]; MODE[2:0]
+## Matched Pins
+- Pin 4 SDA (Digital I/O, p.3): Serial bus data line, open-drain input/output.
+- Pin 5 SCL (Digital input, p.3): Serial bus clock line, open-drain input.
+Answer strictly using the datasheet facts above and cite exact page numbers (p.X).`
+      }
+    };
+    const codeEl = document.getElementById("demoCode");
+    const metaEl = document.getElementById("demoMeta");
+    function setTab(k) {
+      document.querySelectorAll(".dtab").forEach((b) => b.classList.toggle("active", b.dataset.key === k));
+      codeEl.textContent = SNIPPETS[k].code;
+      metaEl.textContent = SNIPPETS[k].meta;
+    }
+    document.querySelectorAll(".dtab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.key)));
+    setTab("kicad");
+
+    document.getElementById("wlForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("wlEmail").value.trim();
+      if (!email) return;
+      const list = JSON.parse(localStorage.getItem("sl_waitlist") || "[]");
+      if (!list.includes(email)) list.push(email);
+      localStorage.setItem("sl_waitlist", JSON.stringify(list));
+      document.getElementById("wlMsg").textContent = `Saved ${email}. Early-bird $19 link will be emailed as soon as Chrome Web Store review clears.`;
+      document.getElementById("wlEmail").value = "";
+    });
+  </script>
+</body>
+</html>

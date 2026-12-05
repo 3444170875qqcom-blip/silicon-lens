@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+
+# Internal ops & private launch drafts (kept local, never published)
+launch/
+上线与收费操作手册.md
