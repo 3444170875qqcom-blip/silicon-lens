@@ -8,3 +8,5 @@ Thumbs.db
 # Internal ops & private launch drafts (kept local, never published)
 launch/
 上线与收费操作手册.md
+demo/*.mp4
+demo/screenshots/

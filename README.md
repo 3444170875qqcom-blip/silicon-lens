@@ -3,6 +3,10 @@
 **Zero-upload Chrome Side Panel & local parser for semiconductor PDF datasheets.**  
 Turn peripheral IC and MCU datasheets directly into width-aware **C register headers (`.h`)**, **ARM CMSIS-SVD (`.svd`)**, **KiCad 7/8 schematic symbols (`.kicad_sym`)**, **KiCad/Altium Pinout CSV**, and interactive **bidirectional hex bitfield calculations** — 100% locally in the browser with zero cloud upload.
 
+- **Live Online Chip Calculators & KiCad/SVD Previews**: https://3444170875qqcom-blip.github.io/silicon-lens/
+
+![SiliconLens Live Demo](demo/siliconlens_demo.gif)
+
 ## Why SiliconLens
 
 - **Built for peripheral ICs without SVD**: Mainstream MCUs often ship official CMSIS-SVD files, while thousands of I2C/SPI sensors, PMICs, ADCs, and motor drivers (e.g., TI INA226, Bosch BME280) ship only as unstructured PDFs.
