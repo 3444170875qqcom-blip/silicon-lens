@@ -2,7 +2,7 @@
 <device schemaVersion="1.3" xmlns:xs="http://www.w3.org/2001/XMLSchema-instance">
   <vendor>SiliconLens-Extracted</vendor>
   <name>INA226</name>
-  <version>0.4</version>
+  <version>0.6.0</version>
   <description>Locally extracted from INA226 (41 pages)</description>
   <addressUnitBits>8</addressUnitBits>
   <width>16</width>
@@ -154,6 +154,13 @@
               <bitOffset>4</bitOffset>
               <bitWidth>12</bitWidth>
               <access>read-write</access>
+            </field>
+            <field>
+              <name>NAME</name>
+              <description>NAME bit [7]</description>
+              <bitOffset>7</bitOffset>
+              <bitWidth>1</bitWidth>
+              <access>read-only</access>
             </field>
             <field>
               <name>RID</name>

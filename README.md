@@ -1,13 +1,14 @@
-# SiliconLens (v0.5.0)
+# SiliconLens (v0.6.0)
 
 [![CI — Multi-Vendor Datasheet Regression Suite](https://github.com/3444170875qqcom-blip/silicon-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/3444170875qqcom-blip/silicon-lens/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Zero-upload Chrome Side Panel, CLI & local parser for semiconductor PDF datasheets.**  
-Turn peripheral IC and MCU datasheets directly into width-aware **C register headers (`.h`)**, **ARM CMSIS-SVD (`.svd`)**, **KiCad 7/8 schematic symbols (`.kicad_sym`)**, **KiCad/Altium Pinout CSV**, and interactive **bidirectional hex bitfield calculations** — 100% locally in the browser or terminal with zero cloud upload.
+**Zero-upload Browser Extension (Chrome / Edge / Firefox), CLI & Live Web PDF Playground for semiconductor datasheets.**  
+Turn peripheral IC and MCU PDFs directly into width-aware **C register headers (`.h`)**, zero-dependency **Rust `#![no_std]` bitfield modules (`.rs`)**, **ARM CMSIS-SVD (`.svd`)**, **KiCad 7/8 schematic symbols (`.kicad_sym`)**, **KiCad/Altium Pinout CSV**, interactive **bidirectional hex bitfield calculations**, and **before/after register hex-dump diffs** — 100% locally with zero cloud upload.
 
+- **Zero-Install Live PDF Playground (Drop Any PDF in Browser)**: https://3444170875qqcom-blip.github.io/silicon-lens/playground.html
 - **Live Online Chip Calculators (12 Chips, 10 Vendors)**: https://3444170875qqcom-blip.github.io/silicon-lens/
-- **Direct Extension Download (ZIP)**: https://github.com/3444170875qqcom-blip/silicon-lens/releases/latest
+- **Direct Extension Downloads (Chrome/Edge & Firefox ZIPs)**: https://github.com/3444170875qqcom-blip/silicon-lens/releases/latest
 - **Demo Video (92s)**: https://youtu.be/2lfaJVnIv8s
 
 ![SiliconLens Live Demo](demo/siliconlens_demo.gif)
@@ -42,6 +43,8 @@ Verified directly in CI against 12 unmodified official vendor PDFs in [`samples/
 ```bash
 npm install
 node bin/siliconlens.mjs samples/ti_ina226.pdf --decode CONFIGURATION=0x4127
+node bin/siliconlens.mjs samples/ti_ina226.pdf --diff CONFIGURATION=0x4127:0x4927
+node bin/siliconlens.mjs samples/ti_ina226.pdf --format rust --out ina226_regs.rs
 node bin/siliconlens.mjs samples/ti_ina226.pdf --format svd --out ina226.svd
 node bin/siliconlens.mjs samples/microchip_mcp23017.pdf --format kicad --out mcp23017.kicad_sym
 node bin/siliconlens.mjs samples/invensense_mpu6050.pdf --format header --out mpu6050_regs.h
@@ -59,7 +62,7 @@ node bin/siliconlens.mjs samples/invensense_mpu6050.pdf --format header --out mp
 
 ```bash
 npm install
-npm test          # Runs 4-vendor parser, bitfield math, KiCad S-expression, and CMSIS-SVD regression tests
+npm test          # Runs 10-vendor / 12-chip parser, Rust no_std, hex diff, KiCad S-expr, and CMSIS-SVD tests
 npm run build:seo # Generates standalone interactive HTML calculators & sitemap.xml in landing/
 ```
 

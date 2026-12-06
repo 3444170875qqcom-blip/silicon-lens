@@ -1,6 +1,6 @@
 {
   "name": "silicon-lens",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Zero-upload local semiconductor datasheet parser, Chrome side panel, and CLI -> C headers, CMSIS-SVD, KiCad symbols",
   "main": "extension/lib/parser.js",
   "bin": {

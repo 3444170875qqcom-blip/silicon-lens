@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiliconLens Live PDF Playground — Zero-Upload Datasheet Parser, Hex Diff &amp; Rust/C/SVD/KiCad Exporter</title>
+  <meta name="description" content="Drop any semiconductor PDF datasheet locally in your browser. Zero bytes uploaded. Extract registers, bitfields, pinouts, diff hex dumps, and export C headers, Rust no_std, CMSIS-SVD, and KiCad 7/8 symbols." />
+  <style>
+    :root {
+      --paper: #f7f4ee;
+      --paper-2: #efeae0;
+      --ink: #16191c;
+      --ink-dim: #525962;
+      --line: #d7d0c3;
+      --dark: #111315;
+      --dark-2: #191d21;
+      --dark-3: #222830;
+      --gold: #8c5e1a;
+      --gold-bright: #d49a3a;
+      --green: #4fb37c;
+      --red: #e06c75;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 14.5px; line-height: 1.55; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 0 20px; }
+
+    header { border-bottom: 1px solid var(--line); padding: 14px 0; background: var(--paper); }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .logo { font-family: var(--mono); font-weight: 700; font-size: 15px; letter-spacing: 0.4px; display: inline-flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; }
+    .logo-sq { width: 13px; height: 13px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--gold) 0 42%, transparent 42%); }
+    .nav-links { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink-dim); flex-wrap: wrap; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover, .nav-links a.active { color: var(--ink); font-weight: 600; }
+
+    .hero-mini { padding: 24px 0 18px; border-bottom: 1px solid var(--line); }
+    .kicker { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); margin-bottom: 6px; }
+    h1 { font-family: var(--serif); font-size: clamp(24px, 3.4vw, 34px); font-weight: 400; margin: 0 0 8px; line-height: 1.18; }
+    .lead { margin: 0 0 16px; color: var(--ink-dim); max-width: 820px; }
+
+    .drop-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      padding: 14px 16px; background: var(--paper-2); border: 1.5px dashed var(--gold); border-radius: 4px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .drop-bar.dragover { background: #e8decb; border-style: solid; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-weight: 600; font-size: 13px; border-radius: 3px; cursor: pointer; border: 1px solid var(--ink); font-family: var(--sans); text-decoration: none; }
+    .btn-dark { background: var(--ink); color: var(--paper); }
+    .btn-dark:hover { background: #262b31; }
+    .btn-sample { background: #fff; color: var(--ink); border-color: var(--line); font-family: var(--mono); font-size: 12px; }
+    .btn-sample:hover, .btn-sample.active { border-color: var(--gold); color: var(--gold); background: #fffaf0; }
+    .drop-hint { font-family: var(--mono); font-size: 12px; color: var(--ink-dim); margin-left: auto; }
+
+    .status-strip {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      margin-top: 12px; padding: 10px 14px; background: var(--dark); color: #dce3ea; border-radius: 4px; font-family: var(--mono); font-size: 12.5px;
+    }
+    .status-badge { color: var(--green); font-weight: 700; }
+    .status-metrics { display: flex; flex-wrap: wrap; gap: 14px; color: #b7c2cd; }
+    .status-metrics strong { color: var(--gold-bright); }
+
+    .workbench { display: grid; grid-template-columns: minmax(290px, 370px) 1fr; gap: 18px; padding: 20px 0 42px; align-items: start; }
+    @media (max-width: 900px) { .workbench { grid-template-columns: 1fr; } }
+
+    .card { background: var(--dark); color: #e6eaee; border: 1px solid #262b31; border-radius: 4px; overflow: hidden; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; background: var(--dark-2); border-bottom: 1px solid #262b31; flex-wrap: wrap; }
+    .card-title { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: #f2f5f8; }
+
+    .tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tab { background: transparent; border: 1px solid #303740; color: #9aa4af; font-family: var(--mono); font-size: 11.5px; padding: 4px 9px; border-radius: 2px; cursor: pointer; }
+    .tab.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(212, 154, 58, 0.14); }
+
+    .search-box { padding: 10px 12px; border-bottom: 1px solid #262b31; background: #14171b; }
+    .search-box input { width: 100%; background: #0e1013; border: 1px solid #303740; color: #e6eaee; font-family: var(--mono); font-size: 12.5px; padding: 7px 10px; border-radius: 3px; }
+    .list-scroll { max-height: 760px; overflow-y: auto; }
+    .list-item { padding: 9px 13px; border-bottom: 1px solid #20252b; cursor: pointer; transition: background 0.1s ease; }
+    .list-item:hover { background: #1c2127; }
+    .list-item.selected { background: rgba(212, 154, 58, 0.15); border-left: 3px solid var(--gold-bright); padding-left: 10px; }
+    .li-top { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12.5px; }
+    .li-name { font-weight: 700; color: #f1f4f7; word-break: break-all; }
+    .li-off { color: var(--gold-bright); white-space: nowrap; }
+    .li-sub { font-size: 11.5px; color: #8c96a1; margin-top: 2px; font-family: var(--mono); }
+
+    .right-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .panel-body { padding: 14px; }
+
+    .hex-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .hex-row label { font-family: var(--mono); font-size: 11.5px; color: #9aa4af; }
+    .hex-in { background: #0d0f12; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); padding: 6px 9px; font-size: 13px; width: 126px; border-radius: 2px; }
+    .btn-gold { background: var(--gold-bright); color: #111315; border: none; font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 7px 11px; border-radius: 2px; cursor: pointer; }
+    .btn-gold:hover { background: #e1a84b; }
+    .btn-ghost { background: #1e232a; color: #dce3ea; border: 1px solid #333b45; font-family: var(--mono); font-size: 11.5px; padding: 5px 10px; border-radius: 2px; cursor: pointer; }
+    .btn-ghost:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+
+    .bf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .bf-cell { background: var(--dark-2); border: 1px solid #2a3138; padding: 8px 9px; border-radius: 3px; }
+    .bf-bits { font-family: var(--mono); font-size: 10.5px; color: #8c96a1; }
+    .bf-name { font-family: var(--mono); font-size: 12.5px; font-weight: 700; margin: 2px 0 5px; word-break: break-word; }
+    .bf-cell input { width: 100%; background: #0d0f12; border: 1px solid #303740; color: var(--gold-bright); font-family: var(--mono); font-size: 12.5px; padding: 4px 6px; border-radius: 2px; }
+
+    .out-box { background: #0b0d0f; border: 1px solid #6b4c1a; padding: 11px 13px; border-radius: 3px; font-family: var(--mono); }
+    .out-hex { font-size: 15px; font-weight: 700; color: var(--gold-bright); }
+    .out-bin { font-size: 11.5px; color: #8c96a1; margin: 3px 0; word-break: break-all; }
+    .out-c { font-size: 12px; color: var(--green); word-break: break-all; }
+
+    .diff-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; margin-top: 8px; }
+    .diff-table th, .diff-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #242a31; }
+    .diff-table th { color: #8c96a1; font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    .diff-chg { background: rgba(224, 108, 117, 0.14); color: #ffd4d8; }
+    .diff-chg .val-new { color: var(--green); font-weight: 700; }
+    .diff-same { color: #7e8894; }
+
+    pre.code-view { margin: 0; padding: 14px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; background: #0d0f12; }
+    .empty-msg { padding: 16px; color: #8c96a1; font-family: var(--mono); font-size: 12.5px; }
+    footer { border-top: 1px solid var(--line); padding: 20px 0 32px; font-size: 12.5px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="logo" href="./index.html"><span class="logo-sq"></span>SiliconLens</a>
+      <nav class="nav-links">
+        <a href="./index.html">Overview</a>
+        <a class="active" href="./playground.html">Live PDF Playground</a>
+        <a href="./index.html#chips">12 Chip Calculators</a>
+        <a href="https://github.com/3444170875qqcom-blip/silicon-lens" target="_blank" rel="noopener">GitHub (v0.6.0)</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero-mini">
+    <div class="wrap">
+      <div class="kicker">Zero-Install Browser Sandbox · Mozilla PDF.js Local Engine · 0 Bytes Uploaded</div>
+      <h1>Drop any semiconductor PDF datasheet — parse &amp; export right in this tab.</h1>
+      <p class="lead">
+        Runs the exact deterministic <code>(x, y)</code> coordinate parser from SiliconLens v0.6.0 directly in your browser.
+        Click any official unmodified vendor PDF below or drop your own NDA datasheet to decode bitfields, diff register hex dumps, and download C, Rust <code>#![no_std]</code>, CMSIS-SVD, and KiCad 7/8 files.
+      </p>
+
+      <div class="drop-bar" id="dropZone">
+        <label class="btn btn-dark" for="pdfInput">Open Any Local PDF...</label>
+        <input id="pdfInput" type="file" accept="application/pdf" style="display:none;" />
+        <button class="btn btn-sample active" data-sample="nxp_pca9685.pdf" data-reg="MODE1" data-before="0x11" data-after="0x21" type="button">NXP PCA9685 (52p)</button>
+        <button class="btn btn-sample" data-sample="invensense_mpu6050.pdf" data-reg="PWR_MGMT_1" data-before="0x40" data-after="0x01" type="button">TDK MPU-6050 (47p)</button>
+        <button class="btn btn-sample" data-sample="ti_ina219.pdf" data-reg="CONFIGURATION" data-before="0x399F" data-after="0x219F" type="button">TI INA219 (38p)</button>
+        <span class="drop-hint">or drag &amp; drop a PDF here · 100% client-side</span>
+      </div>
+
+      <div class="status-strip" id="statusStrip">
+        <span class="status-badge" id="statusMsg">Initializing local PDF.js engine...</span>
+        <div class="status-metrics" id="statusMetrics"></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <div class="workbench">
+      <!-- Left Explorer -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">Hardware Index</span>
+          <div class="tabs" id="explorerTabs">
+            <button class="tab active" data-view="registers" type="button">Registers</button>
+            <button class="tab" data-view="pins" type="button">Pins</button>
+            <button class="tab" data-view="specs" type="button">Limits</button>
+          </div>
+        </div>
+        <div class="search-box">
+          <input id="filterInput" type="text" placeholder="Filter by name, 0x offset, or pin..." />
+        </div>
+        <div class="list-scroll" id="explorerList">
+          <div class="empty-msg">Loading real vendor datasheet...</div>
+        </div>
+      </section>
+
+      <!-- Right Workbench -->
+      <div class="right-stack">
+        <!-- Bidirectional Bitfield Calculator -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title" id="calcTitle">Bitfield Calculator</span>
+            <span style="font-family:var(--mono);font-size:11.5px;color:#8c96a1;" id="calcPage"></span>
+          </div>
+          <div class="panel-body">
+            <div class="hex-row">
+              <label for="calcHexIn">Decode Hex:</label>
+              <input id="calcHexIn" class="hex-in" type="text" value="0x21" />
+              <button id="btnDecodeHex" class="btn-gold" type="button">Decode</button>
+              <button id="btnResetCalc" class="btn-ghost" type="button">Use Reset</button>
+            </div>
+            <div class="bf-grid" id="bfGrid"></div>
+            <div class="out-box">
+              <div class="out-hex" id="calcHexOut">0x00</div>
+              <div class="out-bin" id="calcBinOut">BIN: 0000 0000</div>
+              <div class="out-c" id="calcCOut"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Hardware Register Hex-Dump Diff -->
+        <section class="card">
+          <div class="card-head">
+            <span class="card-title">Register Hex-Dump Diff (Before vs After)</span>
+            <span style="font-family:var(--mono);font-size:11.5px;color:var(--gold-bright);" id="diffSummary"></span>
+          </div>
+          <div class="panel-body">
+            <div class="hex-row">
+              <label for="diffBefore">Before:</label>
+              <input id="diffBefore" class="hex-in" type="text" value="0x11" />
+              <label for="diffAfter">After:</label>
+              <input id="diffAfter" class="hex-in" type="text" value="0x21" />
+              <button id="btnRunDiff" class="btn-gold" type="button">Diff Bitfields</button>
+            </div>
+            <div id="diffHost"></div>
+          </div>
+        </section>
+
+        <!-- Multi-Format Exporter -->
+        <section class="card">
+          <div class="card-head">
+            <div class="tabs" id="exportTabs">
+              <button class="tab active" data-fmt="rust" type="button">Rust no_std (.rs)</button>
+              <button class="tab" data-fmt="header" type="button">C Header (.h)</button>
+              <button class="tab" data-fmt="svd" type="button">CMSIS-SVD (.svd)</button>
+              <button class="tab" data-fmt="kicad" type="button">KiCad 7/8 (.kicad_sym)</button>
+              <button class="tab" data-fmt="csv" type="button">Pinout CSV (.csv)</button>
+              <button class="tab" data-fmt="ctx" type="button">AI Context (.md)</button>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="btnCopyExport" class="btn-ghost" type="button">Copy</button>
+              <button id="btnDownloadExport" class="btn-gold" type="button">Download</button>
+            </div>
+          </div>
+          <pre class="code-view" id="exportPreview">Parsing datasheet...</pre>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>SiliconLens v0.6.0 Live Playground · Same open-source JS parser used in Chrome/Edge/Firefox extensions &amp; Node CLI.</span>
+      <span><a href="./privacy.html" style="color:inherit;">Privacy Policy</a> · Zero telemetry · Zero server upload</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    import * as pdfjs from "./engine/pdf.mjs";
+    import { reconstructPageLines, buildHardwareIndex } from "./engine/parser.js";
+    import {
+      encodeBitfields,
+      decodeRegisterHex,
+      diffRegisterHex,
+      exportCHeader,
+      exportRustModule,
+      exportCMSIS_SVD,
+      exportKiCadSymbol,
+      exportKiCadPinCSV,
+      exportLLMContext,
+    } from "./engine/exporter.js";
+
+    pdfjs.GlobalWorkerOptions.workerSrc = "./engine/pdf.worker.mjs";
+
+    const state = {
+      index: null,
+      view: "registers",
+      selectedReg: null,
+      bfValues: {},
+      exportFmt: "rust",
+      exportCache: {},
+    };
+
+    const statusMsg = document.getElementById("statusMsg");
+    const statusMetrics = document.getElementById("statusMetrics");
+    const explorerList = document.getElementById("explorerList");
+    const filterInput = document.getElementById("filterInput");
+    const calcTitle = document.getElementById("calcTitle");
+    const calcPage = document.getElementById("calcPage");
+    const calcHexIn = document.getElementById("calcHexIn");
+    const bfGrid = document.getElementById("bfGrid");
+    const calcHexOut = document.getElementById("calcHexOut");
+    const calcBinOut = document.getElementById("calcBinOut");
+    const calcCOut = document.getElementById("calcCOut");
+    const diffBefore = document.getElementById("diffBefore");
+    const diffAfter = document.getElementById("diffAfter");
+    const diffSummary = document.getElementById("diffSummary");
+    const diffHost = document.getElementById("diffHost");
+    const exportPreview = document.getElementById("exportPreview");
+
+    function escHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function parsePdfBytes(uint8Array, fileName, defaults = {}) {
+      const t0 = performance.now();
+      statusMsg.textContent = `Parsing ${fileName} locally via pdf.js...`;
+      statusMetrics.innerHTML = "";
+      try {
+        const doc = await pdfjs.getDocument({ data: uint8Array, verbosity: 0 }).promise;
+        const pages = [];
+        for (let p = 1; p <= doc.numPages; p++) {
+          const page = await doc.getPage(p);
+          const tc = await page.getTextContent();
+          pages.push({ page: p, rows: reconstructPageLines(tc.items) });
+        }
+        const index = buildHardwareIndex(pages, { fileName });
+        const elapsed = Math.round(performance.now() - t0);
+        state.index = index;
+        state.exportCache = {};
+
+        statusMsg.textContent = `Parsed ${fileName} locally in ${elapsed} ms · 0 bytes uploaded`;
+        statusMetrics.innerHTML = `
+          <span><strong>${index.meta.totalPages}</strong> pages</span>
+          <span><strong>${index.meta.registerCount}</strong> regs (<strong>${index.meta.bitfieldRegisterCount}</strong> bitfield maps)</span>
+          <span><strong>${index.meta.pinCount}</strong> pins</span>
+          <span><strong>${index.meta.specCount}</strong> limits</span>
+        `;
+
+        // Pick best default register (prefer requested name, else first register with bitfields)
+        let reg = null;
+        if (defaults.reg) {
+          reg = index.registers.find((r) => r.name.toUpperCase() === defaults.reg.toUpperCase() && r.fields?.length);
+        }
+        if (!reg) reg = index.registers.find((r) => r.fields && r.fields.length >= 2) || index.registers[0] || null;
+        selectRegister(reg, defaults.before, defaults.after);
+        renderExplorer();
+        renderExport();
+      } catch (err) {
+        statusMsg.textContent = `Parse error: ${err?.message || err}`;
+        explorerList.innerHTML = `<div class="empty-msg">Failed to parse PDF: ${escHtml(err?.message || err)}</div>`;
+      }
+    }
+
+    async function loadSample(fileName, defaults) {
+      document.querySelectorAll(".btn-sample").forEach((b) => {
+        b.classList.toggle("active", b.dataset.sample === fileName);
+      });
+      statusMsg.textContent = `Fetching bundled sample ${fileName}...`;
+      const res = await fetch(`./samples/${fileName}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} loading ${fileName}`);
+      const buf = new Uint8Array(await res.arrayBuffer());
+      await parsePdfBytes(buf, fileName, defaults);
+    }
+
+    function renderExplorer() {
+      if (!state.index) return;
+      const q = filterInput.value.trim().toLowerCase();
+      if (state.view === "registers") {
+        const regs = state.index.registers.filter((r) =>
+          !q || `${r.name} ${r.offset} ${r.peripheral || ""} ${r.description || ""}`.toLowerCase().includes(q)
+        );
+        if (!regs.length) {
+          explorerList.innerHTML = `<div class="empty-msg">No matching registers.</div>`;
+          return;
+        }
+        explorerList.innerHTML = regs.slice(0, 200).map((r) => {
+          const isSel = state.selectedReg === r;
+          return `<div class="list-item ${isSel ? "selected" : ""}" data-reg-idx="${state.index.registers.indexOf(r)}">
+            <div class="li-top"><span class="li-name">${escHtml(r.name)}</span><span class="li-off">${escHtml(r.offset || "-")}</span></div>
+            <div class="li-sub">${r.bitWidth || 32}-bit · ${r.fields?.length || 0} fields · reset=${escHtml(r.reset || "-")} · p.${r.page}</div>
+          </div>`;
+        }).join("");
+        explorerList.querySelectorAll("[data-reg-idx]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const idx = Number(el.dataset.regIdx);
+            selectRegister(state.index.registers[idx]);
+            renderExplorer();
+          });
+        });
+      } else if (state.view === "pins") {
+        const pins = state.index.pins.filter((p) =>
+          !q || `${p.pinNo ?? ""} ${p.name} ${p.type || ""} ${p.functions || ""}`.toLowerCase().includes(q)
+        );
+        if (!pins.length) {
+          explorerList.innerHTML = `<div class="empty-msg">No pinout table detected in this PDF.</div>`;
+          return;
+        }
+        explorerList.innerHTML = pins.slice(0, 200).map((p) => `
+          <div class="list-item">
+            <div class="li-top"><span class="li-name">Pin ${escHtml(p.pinNo ?? "-")} · ${escHtml(p.name)}</span><span class="li-off">${escHtml(p.type || "-")}</span></div>
+            <div class="li-sub">${escHtml((p.functions || "").slice(0, 100))} · p.${p.page}</div>
+          </div>`).join("");
+      } else {
+        const specs = state.index.specs.filter((s) =>
+          !q || `${s.parameter || ""} ${s.min || ""} ${s.typ || ""} ${s.max || ""} ${s.unit || ""}`.toLowerCase().includes(q)
+        );
+        if (!specs.length) {
+          explorerList.innerHTML = `<div class="empty-msg">No electrical rating limits detected in this PDF.</div>`;
+          return;
+        }
+        explorerList.innerHTML = specs.slice(0, 150).map((s) => `
+          <div class="list-item">
+            <div class="li-top"><span class="li-name">${escHtml(s.parameter || s.name || "Limit")}</span><span class="li-off">${escHtml(s.unit || "")}</span></div>
+            <div class="li-sub">min=${escHtml(s.min || "-")} · typ=${escHtml(s.typ || "-")} · max=${escHtml(s.max || "-")} · p.${s.page}</div>
+          </div>`).join("");
+      }
+    }
+
+    function selectRegister(reg, defaultBefore, defaultAfter) {
+      state.selectedReg = reg;
+      if (!reg) {
+        calcTitle.textContent = "No register selected";
+        calcPage.textContent = "";
+        bfGrid.innerHTML = `<div class="empty-msg">This PDF has no decoded registers. Try Pins or Limits.</div>`;
+        diffHost.innerHTML = "";
+        return;
+      }
+      calcTitle.textContent = `${reg.name} (${reg.offset || "0x00"} · ${reg.bitWidth || 32}-bit)`;
+      calcPage.textContent = `Datasheet p.${reg.page} · reset=${reg.reset || "0x0"}`;
+
+      const startHex = defaultAfter || (reg.reset && /^0x[0-9a-f]+$/i.test(reg.reset) ? reg.reset : "0x00");
+      calcHexIn.value = startHex;
+      const decoded = decodeRegisterHex(reg, startHex) || {};
+      state.bfValues = { ...decoded };
+      renderCalc();
+
+      diffBefore.value = defaultBefore || (reg.reset && /^0x[0-9a-f]+$/i.test(reg.reset) ? reg.reset : "0x00");
+      diffAfter.value = defaultAfter || startHex;
+      if (diffBefore.value.toLowerCase() === diffAfter.value.toLowerCase() && reg.fields?.length) {
+        const f0 = reg.fields[0];
+        const base = parseInt(diffBefore.value, 16) || 0;
+        const alt = base ^ (1 << (f0.lsb || 0));
+        const digits = Math.ceil((reg.bitWidth || 8) / 4);
+        diffAfter.value = "0x" + (alt >>> 0).toString(16).toUpperCase().padStart(digits, "0");
+      }
+      renderDiff();
+    }
+
+    function renderCalc() {
+      const reg = state.selectedReg;
+      if (!reg || !reg.fields?.length) {
+        bfGrid.innerHTML = `<div class="empty-msg">Register has no bitfield table extracted.</div>`;
+        calcHexOut.textContent = reg?.reset || "0x00";
+        calcBinOut.textContent = "";
+        calcCOut.textContent = "";
+        return;
+      }
+      bfGrid.innerHTML = "";
+      for (const f of reg.fields) {
+        const maxVal = Number((1n << BigInt(Math.min(f.width || 1, 30))) - 1n);
+        const cur = state.bfValues[f.name] ?? 0;
+        const cell = document.createElement("div");
+        cell.className = "bf-cell";
+        cell.innerHTML = `<div class="bf-bits">[${escHtml(f.bits)}] · ${escHtml(f.access || "RW")}</div><div class="bf-name">${escHtml(f.name)}</div>`;
+        const inp = document.createElement("input");
+        inp.type = "number";
+        inp.min = "0";
+        inp.max = String(maxVal);
+        inp.value = String(cur);
+        inp.addEventListener("input", () => {
+          state.bfValues[f.name] = Number(inp.value) || 0;
+          updateCalcOutput();
+        });
+        cell.appendChild(inp);
+        bfGrid.appendChild(cell);
+      }
+      updateCalcOutput();
+    }
+
+    function updateCalcOutput() {
+      const reg = state.selectedReg;
+      if (!reg) return;
+      const enc = encodeBitfields(reg, state.bfValues);
+      calcHexIn.value = enc.hex;
+      calcHexOut.textContent = `${enc.hex}  (${enc.width}-bit)`;
+      calcBinOut.textContent = `BIN: ${enc.bin}`;
+      calcCOut.textContent = enc.cExpr;
+    }
+
+    function renderDiff() {
+      const reg = state.selectedReg;
+      if (!reg || !reg.fields?.length) {
+        diffSummary.textContent = "";
+        diffHost.innerHTML = `<div class="empty-msg">Select a register with bitfields to diff hex captures.</div>`;
+        return;
+      }
+      const res = diffRegisterHex(reg, diffBefore.value, diffAfter.value);
+      if (!res) {
+        diffSummary.textContent = "Invalid hex";
+        diffHost.innerHTML = `<div class="empty-msg">Enter valid hex values (e.g. 0x11 and 0x21).</div>`;
+        return;
+      }
+      diffSummary.textContent = `${res.changedCount} changed / ${res.changed.length + res.unchanged.length} fields`;
+      const rows = [...res.changed.map((c) => ({ ...c, chg: true })), ...res.unchanged.map((u) => ({ ...u, chg: false }))];
+      diffHost.innerHTML = `<table class="diff-table">
+        <thead><tr><th>Field</th><th>Bits</th><th>Before</th><th>After</th><th>Status</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr class="${r.chg ? "diff-chg" : "diff-same"}">
+          <td>${escHtml(r.name)}</td>
+          <td>[${escHtml(r.bits)}]</td>
+          <td>${r.before}</td>
+          <td class="val-new">${r.after}</td>
+          <td>${r.chg ? "CHANGED" : "same"}</td>
+        </tr>`).join("")}</tbody>
+      </table>`;
+    }
+
+    function getExportPayload(fmt) {
+      if (!state.index) return { text: "", ext: "txt" };
+      if (!state.exportCache[fmt]) {
+        const idx = state.index;
+        if (fmt === "rust") state.exportCache[fmt] = { text: exportRustModule(idx), ext: "rs" };
+        else if (fmt === "header") state.exportCache[fmt] = { text: exportCHeader(idx), ext: "h" };
+        else if (fmt === "svd") state.exportCache[fmt] = { text: exportCMSIS_SVD(idx), ext: "svd" };
+        else if (fmt === "kicad") state.exportCache[fmt] = { text: exportKiCadSymbol(idx), ext: "kicad_sym" };
+        else if (fmt === "csv") state.exportCache[fmt] = { text: exportKiCadPinCSV(idx), ext: "csv" };
+        else state.exportCache[fmt] = { text: exportLLMContext(idx, state.selectedReg?.name || "", []), ext: "md" };
+      }
+      return state.exportCache[fmt];
+    }
+
+    function renderExport() {
+      const payload = getExportPayload(state.exportFmt);
+      exportPreview.textContent = payload.text || "(Empty export)";
+    }
+
+    // Event wiring
+    document.querySelectorAll(".btn-sample").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        loadSample(btn.dataset.sample, {
+          reg: btn.dataset.reg,
+          before: btn.dataset.before,
+          after: btn.dataset.after,
+        });
+      });
+    });
+
+    document.getElementById("pdfInput").addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      document.querySelectorAll(".btn-sample").forEach((b) => b.classList.remove("active"));
+      const buf = new Uint8Array(await f.arrayBuffer());
+      await parsePdfBytes(buf, f.name);
+    });
+
+    const dropZone = document.getElementById("dropZone");
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      const f = e.dataTransfer?.files?.[0];
+      if (!f) return;
+      document.querySelectorAll(".btn-sample").forEach((b) => b.classList.remove("active"));
+      const buf = new Uint8Array(await f.arrayBuffer());
+      await parsePdfBytes(buf, f.name);
+    });
+
+    document.querySelectorAll("#explorerTabs .tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        state.view = t.dataset.view;
+        document.querySelectorAll("#explorerTabs .tab").forEach((x) => x.classList.toggle("active", x === t));
+        renderExplorer();
+      });
+    });
+    filterInput.addEventListener("input", renderExplorer);
+
+    document.getElementById("btnDecodeHex").addEventListener("click", () => {
+      if (!state.selectedReg) return;
+      const dec = decodeRegisterHex(state.selectedReg, calcHexIn.value);
+      if (!dec) return;
+      state.bfValues = { ...dec };
+      renderCalc();
+    });
+    document.getElementById("btnResetCalc").addEventListener("click", () => {
+      if (!state.selectedReg) return;
+      const rst = state.selectedReg.reset && /^0x[0-9a-f]+$/i.test(state.selectedReg.reset) ? state.selectedReg.reset : "0x00";
+      calcHexIn.value = rst;
+      const dec = decodeRegisterHex(state.selectedReg, rst) || {};
+      state.bfValues = { ...dec };
+      renderCalc();
+    });
+
+    document.getElementById("btnRunDiff").addEventListener("click", renderDiff);
+
+    document.querySelectorAll("#exportTabs .tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        state.exportFmt = t.dataset.fmt;
+        document.querySelectorAll("#exportTabs .tab").forEach((x) => x.classList.toggle("active", x === t));
+        renderExport();
+      });
+    });
+
+    document.getElementById("btnCopyExport").addEventListener("click", async () => {
+      const payload = getExportPayload(state.exportFmt);
+      await navigator.clipboard.writeText(payload.text);
+      const btn = document.getElementById("btnCopyExport");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy"), 1200);
+    });
+
+    document.getElementById("btnDownloadExport").addEventListener("click", () => {
+      const payload = getExportPayload(state.exportFmt);
+      const stem = (state.index?.meta?.fileName || "siliconlens").replace(/\.pdf$/i, "").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      const blob = new Blob([payload.text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${stem}.${payload.ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Auto-load compact real NXP PCA9685 PDF (408 KB) so visitors see live parsing immediately
+    loadSample("nxp_pca9685.pdf", { reg: "MODE1", before: "0x11", after: "0x21" });
+  </script>
+</body>
+</html>

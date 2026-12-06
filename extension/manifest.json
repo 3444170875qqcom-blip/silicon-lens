@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "SiliconLens — Local Datasheet Register & Pinout Side Panel",
   "short_name": "SiliconLens",
-  "version": "0.5.0",
-  "description": "Zero-upload datasheet side panel: local PDF parser for 10 vendors, hex bitfield decoder, C headers, CMSIS-SVD & KiCad symbols.",
+  "version": "0.6.0",
+  "description": "Zero-upload datasheet side panel: local PDF parser for 10 vendors, hex decoder, C/Rust headers, CMSIS-SVD & KiCad symbols.",
   "permissions": [
     "sidePanel",
     "activeTab",

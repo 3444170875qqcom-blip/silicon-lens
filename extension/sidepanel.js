@@ -4,6 +4,7 @@ import {
   encodeBitfields,
   decodeRegisterHex,
   exportCHeader,
+  exportRustModule,
   exportCMSIS_SVD,
   exportKiCadPinCSV,
   exportKiCadSymbol,
@@ -827,6 +828,14 @@ $("btnExportC").addEventListener("click", () => {
   const base = (state.index.meta.title || "datasheet").replace(/[^a-zA-Z0-9_-]+/g, "_").toLowerCase().slice(0, 28);
   downloadFile(`${base}_regs.h`, content);
   showToast(`Exported ${Math.min(state.filteredRegs.length, 120)} registers to .h`);
+});
+
+$("btnExportRust")?.addEventListener("click", () => {
+  if (!state.index) return;
+  const content = exportRustModule(state.index, state.filteredRegs);
+  const base = (state.index.meta.title || "datasheet").replace(/[^a-zA-Z0-9_-]+/g, "_").toLowerCase().slice(0, 28);
+  downloadFile(`${base}_regs.rs`, content);
+  showToast(`Exported ${Math.min(state.filteredRegs.length, 120)} registers to Rust no_std (.rs)`);
 });
 
 $("btnExportSVD").addEventListener("click", () => {

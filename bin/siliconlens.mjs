@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * SiliconLens CLI (v0.5.0) — 100% local, offline semiconductor datasheet parser.
+ * SiliconLens CLI (v0.6.0) — 100% local, offline semiconductor datasheet parser.
  * Usage:
- *   siliconlens <datasheet.pdf> [--format summary|header|svd|kicad|csv|json] [--out <file>] [--decode REG=HEX]
+ *   siliconlens <datasheet.pdf> [--format summary|header|rust|svd|kicad|csv|json] [--out <file>] [--decode REG=HEX] [--diff REG=OLD:NEW]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +10,9 @@ import * as pdfjs from "../node_modules/pdfjs-dist/legacy/build/pdf.mjs";
 import { reconstructPageLines, buildHardwareIndex } from "../extension/lib/parser.js";
 import {
   decodeRegisterHex,
+  diffRegisterHex,
   exportCHeader,
+  exportRustModule,
   exportCMSIS_SVD,
   exportKiCadPinCSV,
   exportKiCadSymbol,
@@ -18,7 +20,7 @@ import {
 
 function usage() {
   console.error(
-    "Usage: siliconlens <datasheet.pdf> [--format summary|header|svd|kicad|csv|json] [--out <path>] [--decode REG=0xHEX]"
+    "Usage: siliconlens <datasheet.pdf> [--format summary|header|rust|svd|kicad|csv|json] [--out <path>] [--decode REG=0xHEX] [--diff REG=0xOLD:0xNEW]"
   );
   process.exit(1);
 }
@@ -30,12 +32,14 @@ let pdfPath = "";
 let format = "summary";
 let outPath = "";
 let decodeSpec = "";
+let diffSpec = "";
 
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (a === "--format" || a === "-f") format = (args[++i] || "summary").toLowerCase();
   else if (a === "--out" || a === "-o") outPath = args[++i] || "";
   else if (a === "--decode" || a === "-d") decodeSpec = args[++i] || "";
+  else if (a === "--diff") diffSpec = args[++i] || "";
   else if (!a.startsWith("-") && !pdfPath) pdfPath = a;
 }
 
@@ -68,11 +72,30 @@ if (decodeSpec) {
   process.exit(0);
 }
 
+if (diffSpec) {
+  const [regQuery, pair] = diffSpec.split("=");
+  const [oldHex, newHex] = (pair || "").split(":");
+  const reg = index.registers.find(
+    (r) => r.name.toUpperCase() === (regQuery || "").toUpperCase() || r.offset === (regQuery || "").toLowerCase()
+  );
+  if (!reg || !oldHex || !newHex) {
+    console.error(`Invalid --diff spec (expected REG=0xOLD:0xNEW): ${diffSpec}`);
+    process.exit(2);
+  }
+  const diff = diffRegisterHex(reg, oldHex, newHex);
+  console.log(JSON.stringify(diff, null, 2));
+  process.exit(0);
+}
+
 let output = "";
 switch (format) {
   case "header":
   case "h":
     output = exportCHeader(index);
+    break;
+  case "rust":
+  case "rs":
+    output = exportRustModule(index);
     break;
   case "svd":
     output = exportCMSIS_SVD(index);

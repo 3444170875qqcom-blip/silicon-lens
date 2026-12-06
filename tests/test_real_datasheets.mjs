@@ -6,7 +6,9 @@ import { reconstructPageLines, buildHardwareIndex, searchDatasheetPages } from "
 import {
   encodeBitfields,
   decodeRegisterHex,
+  diffRegisterHex,
   exportCHeader,
+  exportRustModule,
   exportCMSIS_SVD,
   exportKiCadPinCSV,
   exportKiCadSymbol,
@@ -69,6 +71,27 @@ const tiSvd = exportCMSIS_SVD(ti);
 assert.ok(tiSvd.includes("<device ") && tiSvd.includes("<name>CONFIGURATION</name>") && tiSvd.includes("<addressOffset>0x00</addressOffset>") && tiSvd.includes("<bitOffset>9</bitOffset>"), "TI CMSIS-SVD missing expected register/bitfield tags");
 fs.writeFileSync("samples/ti_ina226_generated.svd", tiSvd, "utf8");
 
+// Validate Register Hex Diff on TI INA226 (0x4127 -> 0x4927 flips AVG from 0 to 4)
+const tiDiff = diffRegisterHex(tiCfg, "0x4127", "0x4927");
+assert.ok(tiDiff && tiDiff.changedCount === 1, `Expected 1 changed field on INA226 diff, got ${tiDiff?.changedCount}`);
+assert.equal(tiDiff.changed[0].name, "AVG");
+assert.equal(tiDiff.changed[0].before, 0);
+assert.equal(tiDiff.changed[0].after, 4);
+
+// Validate Rust #![no_std] module export on TI INA226
+const tiRust = exportRustModule(ti);
+assert.ok(tiRust.includes("#![no_std]"), "Rust export missing #![no_std]");
+assert.ok(tiRust.includes("pub struct Configuration(pub u16);"), "Rust export missing Configuration u16 struct");
+assert.ok(tiRust.includes("pub const OFFSET: u32 = 0x00;"), "Rust export missing OFFSET 0x00");
+assert.ok(tiRust.includes("pub const fn avg(self) -> u16") && tiRust.includes("pub const fn with_avg(self, val: u16) -> Self"), "Rust export missing typed avg getter/builder");
+let rustBraceDepth = 0;
+for (const ch of tiRust) {
+  if (ch === "{") rustBraceDepth++;
+  else if (ch === "}") rustBraceDepth--;
+  assert.ok(rustBraceDepth >= 0, "Negative brace depth in Rust export");
+}
+assert.equal(rustBraceDepth, 0, "Unbalanced braces in Rust export");
+
 // 2. Bosch Sensortec BME280 (I2C/SPI env sensor, 8-bit regs, NO official SVD!)
 console.log("\n=== [2/4] Bosch Sensortec BME280 (I2C/SPI sensor, 8-bit) ===");
 const bosch = await parsePdfFile("samples/bosch_bme280.pdf");
@@ -85,6 +108,10 @@ console.log("Bosch ctrl_meas encoded:", bEnc.hex, "|", bEnc.bin, "|", bEnc.cExpr
 assert.equal(bEnc.hex, "0x57", "osrs_t=2 (010<<5=0x40) | osrs_p=5 (101<<2=0x14) | mode=3 (11=0x03) = 0x57");
 const bDec = decodeRegisterHex(ctrlMeas, "0x57");
 assert.deepEqual(bDec, { OSRS_T: 2, OSRS_P: 5, MODE: 3 }, "Round-trip decode of 0x57 failed");
+const bDiff = diffRegisterHex(ctrlMeas, "0x57", "0x74");
+assert.equal(bDiff.changedCount, 2, "Bosch 0x57 -> 0x74 must detect 2 changed fields (OSRS_T & MODE)");
+const boschRust = exportRustModule(bosch);
+assert.ok(boschRust.includes("pub struct CtrlMeas(pub u8);") && boschRust.includes("pub const OFFSET: u32 = 0xf4;"), "Bosch 8-bit Rust struct invalid");
 
 // 3. Espressif ESP32-C3 (78 pages)
 console.log("\n=== [3/4] Espressif ESP32-C3 (78 pages) ===");
@@ -194,4 +221,4 @@ const dsDec = decodeRegisterHex(dsCtrl, "0x1C");
 assert.equal(dsDec.RS2, 1, "DS3231 CONTROL 0x1C RS2[4] must be 1");
 assert.equal(dsDec.INTCN, 1, "DS3231 CONTROL 0x1C INTCN[2] must be 1");
 
-console.log("\nALL 10-VENDOR, 12-CHIP REAL DATASHEET & BITFIELD CALCULATOR TESTS PASSED!");
+console.log("\nALL 10-VENDOR, 12-CHIP REAL DATASHEET, RUST NO_STD, HEX DIFF & BITFIELD TESTS PASSED!");

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SiliconLens — Zero-Upload Datasheet Side Panel, Bitfield Calculator & KiCad Pinout Exporter</title>
-  <meta name="description" content="Parse TI, Bosch, RP2040, ESP32, and STM32 PDF datasheets locally inside Chrome. Interactive register bitfield hex decoder/encoder, KiCad pinout CSV, and C header export with zero cloud upload." />
+  <title>SiliconLens v0.6 — Zero-Upload Datasheet Parser, Rust/C/SVD/KiCad Exporter &amp; Live PDF Playground</title>
+  <meta name="description" content="Parse semiconductor PDF datasheets from 10 vendors locally in Chrome, Edge, Firefox, CLI, or the Live Web Playground. Interactive bitfield calculator, hex dump diff, Rust no_std, C headers, CMSIS-SVD, and KiCad 7/8 symbols." />
   <style>
     :root {
       --paper: #f7f4ee;
@@ -108,9 +108,10 @@
     <div class="wrap nav">
       <div class="logo"><span class="logo-sq"></span>SiliconLens</div>
       <nav class="nav-links">
+        <a href="./playground.html" style="color:var(--gold);font-weight:700;">Live PDF Playground</a>
         <a href="#calc">Bitfield Calc</a>
-        <a href="#demo">4-Vendor Output</a>
-        <a href="#chips">Free Chip Tools</a>
+        <a href="#demo">Exports</a>
+        <a href="#chips">12 Chip Tools</a>
         <a href="#pricing">$19 Lifetime</a>
       </nav>
     </div>
@@ -119,16 +120,16 @@
   <main>
     <section class="hero">
       <div class="wrap">
-        <div class="kicker">Chrome Side Panel · Zero Cloud Upload · One-Time License</div>
-        <h1>Turn peripheral &amp; MCU PDF datasheets into C headers, CMSIS-SVD, KiCad symbols, and live bitfield math.</h1>
+        <div class="kicker">Chrome / Edge / Firefox · Node CLI · Live Web Playground · Zero Cloud Upload</div>
+        <h1>Turn peripheral &amp; MCU PDF datasheets into C, Rust <code>no_std</code>, CMSIS-SVD, KiCad symbols, and live hex diffs.</h1>
         <p class="lead">
           For the I2C/SPI sensors, PMICs, and MCUs that ship without SVD or KiCad libraries — and the NDA manuals you cannot upload to cloud AI.
-          Sniff PDFs straight from DigiKey/TI pages, right-click any hex value on GitHub to decode bitfields, and export locally inside Chrome.
+          Drop any PDF in our zero-upload browser playground, sniff PDFs from DigiKey/TI pages, diff register hex captures, and export locally.
         </p>
         <div class="cta-row">
-          <a class="btn btn-dark" href="#pricing">Reserve $19 Lifetime License</a>
-          <a class="btn btn-outline" href="#calc">Try Live INA226 Bitfield Decoder</a>
-          <span class="cta-note">No account · No subscription · Works offline on NDA PDFs</span>
+          <a class="btn btn-dark" href="./playground.html">Launch Live PDF Playground (Drop Any PDF)</a>
+          <a class="btn btn-outline" href="#pricing">Reserve $19 Lifetime</a>
+          <span class="cta-note">v0.6.0 · Verified on 10 vendors / 12 official PDFs · Works offline</span>
         </div>
 
         <div class="bench">
@@ -179,13 +180,14 @@
 
     <section id="demo" class="band">
       <div class="wrap">
-        <h2>Untouched exports from 4 real semiconductor vendors</h2>
-        <p class="sec-sub">Every line below was extracted locally in milliseconds by SiliconLens v0.4 directly from official TI, Bosch, Espressif, and Raspberry Pi PDFs.</p>
+        <h2>Untouched exports from 10 real semiconductor vendors</h2>
+        <p class="sec-sub">Every line below was extracted locally in milliseconds by SiliconLens v0.6.0 directly from official TI, Bosch, NXP, TDK, ADI, Microchip, Nordic, Maxim, Espressif, and Raspberry Pi PDFs.</p>
 
         <div class="demo-box">
           <div class="demo-bar">
             <div class="demo-tabs">
-              <button class="dtab active" data-key="kicad" type="button">KiCad Symbol (.kicad_sym)</button>
+              <button class="dtab active" data-key="rust" type="button">Rust no_std (.rs)</button>
+              <button class="dtab" data-key="kicad" type="button">KiCad Symbol (.kicad_sym)</button>
               <button class="dtab" data-key="svd" type="button">CMSIS-SVD (.svd)</button>
               <button class="dtab" data-key="bosch" type="button">8-bit C Header (Bosch)</button>
               <button class="dtab" data-key="ctx" type="button">Clean AI Context</button>
@@ -332,7 +334,7 @@
 
   <footer>
     <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-      <span>SiliconLens v0.5 · Built by an IC design student for embedded &amp; hardware devs.</span>
+      <span>SiliconLens v0.6.0 · Built by an IC design student for embedded &amp; hardware devs.</span>
       <span><a href="./privacy.html" style="color:inherit;">Privacy Policy</a> · Contact: 3444170875@qq.com</span>
     </div>
   </footer>
@@ -395,6 +397,27 @@
     renderInaCalc();
 
     const SNIPPETS = {
+      rust: {
+        meta: "TI INA226 (41p, 7ms) · Zero-dependency #![no_std] Rust typed bitfield module",
+        code: `#![no_std]
+pub mod ti_ina226 {
+    /// CONFIGURATION (16-bit, offset \`0x00\`, reset \`0x4127\`) [Datasheet p.22]
+    #[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
+    pub struct Configuration(pub u16);
+
+    impl Configuration {
+        pub const OFFSET: u32 = 0x00;
+        pub const RESET: u16 = 0x4127;
+        #[inline] pub const fn from_bits(bits: u16) -> Self { Self(bits) }
+        #[inline] pub const fn into_bits(self) -> u16 { self.0 }
+        #[inline] pub const fn avg(self) -> u16 { (self.0 >> 9) & (0x7 as u16) }
+        #[inline] pub const fn with_avg(self, val: u16) -> Self {
+            let mask: u16 = (0x7 as u16) << 9;
+            Self((self.0 & !mask) | (((val & (0x7 as u16)) << 9) & mask))
+        }
+    }
+}`
+      },
       kicad: {
         meta: "TI INA226 (41p, 7ms) · Ready to import directly into KiCad 7/8 Symbol Editor",
         code: `(kicad_symbol_lib (version 20231120) (generator "siliconlens")
@@ -480,7 +503,7 @@ Answer strictly using the datasheet facts above and cite exact page numbers (p.X
       metaEl.textContent = SNIPPETS[k].meta;
     }
     document.querySelectorAll(".dtab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.key)));
-    setTab("kicad");
+    setTab("rust");
 
     document.getElementById("wlForm").addEventListener("submit", async (e) => {
       e.preventDefault();

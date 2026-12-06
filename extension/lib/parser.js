@@ -1,4 +1,4 @@
-// SiliconLens v0.5 — Multi-vendor pure client-side semiconductor datasheet parser
+// SiliconLens v0.6.0 — Multi-vendor pure client-side semiconductor datasheet parser
 // Verified on real official PDFs from 10 vendors: TI, Bosch, Espressif, Raspberry Pi, Analog Devices, Microchip, NXP, InvenSense, Nordic, Maxim.
 
 const PERIPH_TAGS = [
