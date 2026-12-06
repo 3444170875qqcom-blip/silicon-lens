@@ -2,9 +2,15 @@
 
 const MENU_ID = "siliconlens-lookup";
 
-chrome.sidePanel
-  .setPanelBehavior({ openPanelOnActionClick: true })
-  .catch((err) => console.error("SiliconLens sidePanel init failed:", err));
+if (chrome.sidePanel?.setPanelBehavior) {
+  chrome.sidePanel
+    .setPanelBehavior({ openPanelOnActionClick: true })
+    .catch((err) => console.error("SiliconLens sidePanel init failed:", err));
+} else if (globalThis.browser?.sidebarAction?.toggle) {
+  chrome.action?.onClicked?.addListener(() => {
+    globalThis.browser.sidebarAction.toggle();
+  });
+}
 
 function ensureContextMenu() {
   chrome.contextMenus.removeAll(() => {
@@ -27,8 +33,10 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   const payload = { type: "CONTEXT_LOOKUP", text, ts: Date.now() };
   chrome.storage.session?.set({ sl_pending_lookup: payload }).catch?.(() => {});
 
-  if (tab?.windowId !== undefined) {
+  if (tab?.windowId !== undefined && chrome.sidePanel?.open) {
     chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+  } else if (globalThis.browser?.sidebarAction?.open) {
+    globalThis.browser.sidebarAction.open().catch?.(() => {});
   }
   chrome.runtime.sendMessage(payload).catch(() => {});
 });
