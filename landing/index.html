@@ -128,8 +128,8 @@
         </p>
         <div class="cta-row">
           <a class="btn btn-dark" href="./playground.html">Launch Live PDF Playground (Drop Any PDF)</a>
-          <a class="btn btn-outline" href="#pricing">Reserve $19 Lifetime</a>
-          <span class="cta-note">v0.6.0 · Verified on 10 vendors / 12 official PDFs · Works offline</span>
+          <a class="btn btn-outline" href="https://github.com/3444170875qqcom-blip/silicon-lens/releases/tag/v0.6.0" target="_blank" rel="noopener">Download v0.6.0 Free</a>
+          <span class="cta-note">Public v0.6.0 · Verified on 10 vendors / 12 official PDFs · Works offline</span>
         </div>
 
         <div class="bench">
@@ -298,34 +298,34 @@
         <div class="pricing-grid">
           <div class="plan">
             <div>
-              <div class="plan-tag">Free Tier</div>
+              <div class="plan-tag">Community · Public &amp; Free</div>
               <div class="plan-price">$0 <span>forever</span></div>
               <ul>
-                <li>Local PDF parsing (TI, Bosch, RP2040, ESP32, STM32)</li>
-                <li>Register, pinout &amp; electrical limit browser</li>
-                <li>One-click jump to datasheet page numbers</li>
-                <li>3 free C header / KiCad CSV exports to test</li>
+                <li>Live browser PDF Playground &amp; 12 interactive chip calculators</li>
+                <li>Local PDF parsing (TI, Bosch, RP2040, ESP32, STM32 &amp; more)</li>
+                <li>Register, pinout &amp; electrical limit browser with page jumps</li>
+                <li>Open-source Node CLI &amp; browser extension package (v0.6.0)</li>
               </ul>
             </div>
-            <a class="btn btn-outline" href="#waitlist">Join Free Beta</a>
+            <a class="btn btn-outline" href="https://github.com/3444170875qqcom-blip/silicon-lens/releases/tag/v0.6.0" target="_blank" rel="noopener">Download v0.6.0 Free</a>
           </div>
 
-          <div class="plan featured" id="waitlist">
+          <div class="plan featured" id="pro-license">
             <div>
-              <div class="plan-tag">Early-Bird Pro · Lifetime</div>
-              <div class="plan-price">$19 <span>once (regular $29)</span></div>
+              <div class="plan-tag">SiliconLens Pro · Lifetime License</div>
+              <div class="plan-price">$19 <span>one-time · instant license key</span></div>
               <ul>
                 <li>Unlimited interactive bitfield calculator &amp; right-click GitHub hex decoder</li>
-                <li>Unlimited C <code>.h</code> headers &amp; ARM CMSIS-SVD (<code>.svd</code> for <code>svd2rust</code> / Cortex-Debug)</li>
+                <li>Unlimited C <code>.h</code>, Rust <code>no_std</code> &amp; ARM CMSIS-SVD exports</li>
                 <li>Direct KiCad 7/8 <code>.kicad_sym</code> schematic symbol + Pinout CSV export</li>
-                <li>One-click DigiKey/TI/Mouser page PDF sniffer + BYOK (OpenAI / Ollama)</li>
+                <li>14-day no-questions-asked refund policy (<a href="./terms.html" style="color:var(--gold);">Terms &amp; Refunds</a>)</li>
               </ul>
             </div>
-            <form class="waitlist-form" id="wlForm" action="https://formspree.io/f/xwlbegjp" method="POST">
-              <input id="wlEmail" name="email" type="email" required placeholder="engineer@company.com" />
-              <button class="btn btn-dark" id="wlBtn" type="submit">Reserve $19 License</button>
-            </form>
-            <div id="wlMsg" class="msg-ok" aria-live="polite"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+              <a class="btn btn-dark" id="dodoBuyBtn" href="./playground.html">Open Live App Now</a>
+              <a class="btn btn-outline" href="mailto:3444170875@qq.com?subject=SiliconLens%20Pro%20Lifetime%20License%20(%2419)">Buy Pro License ($19)</a>
+            </div>
+            <div class="msg-ok" style="color:var(--ink-dim);font-size:12.5px;margin-top:10px;">Instant digital license key delivery · Up to 3 personal workstations · <a href="./terms.html" style="color:var(--gold);">Terms &amp; 14-Day Refund</a></div>
           </div>
         </div>
       </div>
@@ -334,8 +334,8 @@
 
   <footer>
     <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-      <span>SiliconLens v0.6.0 · Built by an IC design student for embedded &amp; hardware devs.</span>
-      <span><a href="./privacy.html" style="color:inherit;">Privacy Policy</a> · Contact: 3444170875@qq.com</span>
+      <span>SiliconLens v0.6.0 · Built by Zhiqiang Li for embedded &amp; hardware engineers.</span>
+      <span><a href="./privacy.html" style="color:inherit;">Privacy Policy</a> · <a href="./terms.html" style="color:inherit;">Terms &amp; Refunds</a> · Contact: 3444170875@qq.com</span>
     </div>
   </footer>
 
@@ -504,31 +504,6 @@ Answer strictly using the datasheet facts above and cite exact page numbers (p.X
     }
     document.querySelectorAll(".dtab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.key)));
     setTab("rust");
-
-    document.getElementById("wlForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = document.getElementById("wlEmail").value.trim();
-      const msgEl = document.getElementById("wlMsg");
-      const btnEl = document.getElementById("wlBtn");
-      if (!email) return;
-      btnEl.disabled = true;
-      btnEl.textContent = "Reserving...";
-      try {
-        const res = await fetch("https://formspree.io/f/xwlbegjp", {
-          method: "POST",
-          headers: { "Accept": "application/json", "Content-Type": "application/json" },
-          body: JSON.stringify({ email, product: "SiliconLens Early-Bird $19", source: location.href }),
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        msgEl.textContent = `Reserved for ${email}. Your $19 early-bird link will be emailed as soon as Chrome Web Store review clears.`;
-        document.getElementById("wlEmail").value = "";
-      } catch (err) {
-        msgEl.textContent = "Submission failed — please email 3444170875@qq.com directly to reserve the $19 early-bird slot.";
-      } finally {
-        btnEl.disabled = false;
-        btnEl.textContent = "Reserve $19 License";
-      }
-    });
   </script>
 </body>
 </html>
