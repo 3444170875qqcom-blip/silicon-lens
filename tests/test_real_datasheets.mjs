@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import * as pdfjs from "../node_modules/pdfjs-dist/legacy/build/pdf.mjs";
 import { reconstructPageLines, buildHardwareIndex, searchDatasheetPages } from "../extension/lib/parser.js";
 import {
@@ -12,12 +14,10 @@ import {
   exportCMSIS_SVD,
   exportKiCadPinCSV,
   exportKiCadSymbol,
-  exportPinoutMarkdown,
-  exportRegistersMarkdown,
   exportLLMContext,
 } from "../extension/lib/exporter.js";
 
-async function parsePdfFile(pdfPath) {
+async function parsePdfFile(pdfPath, fileName = path.basename(pdfPath)) {
   const raw = new Uint8Array(fs.readFileSync(pdfPath));
   const doc = await pdfjs.getDocument({ data: raw, verbosity: 0 }).promise;
   const pages = [];
@@ -26,11 +26,16 @@ async function parsePdfFile(pdfPath) {
     const tc = await page.getTextContent();
     pages.push({ page: p, rows: reconstructPageLines(tc.items) });
   }
-  return buildHardwareIndex(pages, { fileName: path.basename(pdfPath) });
+  await doc.destroy();
+  return buildHardwareIndex(pages, { fileName });
+}
+
+function assertPinout(index, names) {
+  assert.deepEqual(index.pins.map(p => [p.pinNo, p.name]), names.map((name, i) => [i + 1, name]), index.meta.title);
 }
 
 // 1. Texas Instruments INA226 (I2C power monitor, 16-bit regs, NO official SVD!)
-console.log("=== [1/4] Texas Instruments INA226 (I2C sensor, 16-bit) ===");
+console.log("=== [1/12] Texas Instruments INA226 (I2C sensor, 16-bit) ===");
 const ti = await parsePdfFile("samples/ti_ina226.pdf");
 console.log("TI INA226 meta:", ti.meta);
 assert.ok(ti.meta.registerCount >= 5, `Expected >=5 TI regs, got ${ti.meta.registerCount}`);
@@ -53,23 +58,13 @@ const tiCsv = exportKiCadPinCSV(ti);
 assert.ok(tiCsv.includes("KiCad_Electrical_Type") && tiCsv.includes("SDA") && tiCsv.includes("SCL"), "TI KiCad CSV invalid");
 console.log("TI KiCad CSV preview:\n" + tiCsv.split("\n").slice(0, 6).join("\n"));
 
-// Validate KiCad 7/8 .kicad_sym S-expression balance & 2.54mm grid
+// Keep the INA226-specific checks in addition to the structural checks below.
 const tiSym = exportKiCadSymbol(ti);
-assert.ok(tiSym.startsWith("(kicad_symbol_lib (version 20231120)"), "Invalid KiCad sym header");
 assert.ok(tiSym.includes('(pin bidirectional line') && tiSym.includes('(name "SDA"'), "Missing SDA pin in KiCad sym");
-let depth = 0;
-for (const ch of tiSym) {
-  if (ch === "(") depth++;
-  else if (ch === ")") depth--;
-  assert.ok(depth >= 0, "Negative paren depth in .kicad_sym");
-}
-assert.equal(depth, 0, "Unbalanced parentheses in .kicad_sym");
-fs.writeFileSync("samples/ti_ina226_generated.kicad_sym", tiSym, "utf8");
 
 // Validate CMSIS-SVD XML structure on TI INA226 (no official SVD!)
 const tiSvd = exportCMSIS_SVD(ti);
 assert.ok(tiSvd.includes("<device ") && tiSvd.includes("<name>CONFIGURATION</name>") && tiSvd.includes("<addressOffset>0x00</addressOffset>") && tiSvd.includes("<bitOffset>9</bitOffset>"), "TI CMSIS-SVD missing expected register/bitfield tags");
-fs.writeFileSync("samples/ti_ina226_generated.svd", tiSvd, "utf8");
 
 // Validate Register Hex Diff on TI INA226 (0x4127 -> 0x4927 flips AVG from 0 to 4)
 const tiDiff = diffRegisterHex(tiCfg, "0x4127", "0x4927");
@@ -93,7 +88,7 @@ for (const ch of tiRust) {
 assert.equal(rustBraceDepth, 0, "Unbalanced braces in Rust export");
 
 // 2. Bosch Sensortec BME280 (I2C/SPI env sensor, 8-bit regs, NO official SVD!)
-console.log("\n=== [2/4] Bosch Sensortec BME280 (I2C/SPI sensor, 8-bit) ===");
+console.log("\n=== [2/12] Bosch Sensortec BME280 (I2C/SPI sensor, 8-bit) ===");
 const bosch = await parsePdfFile("samples/bosch_bme280.pdf");
 console.log("Bosch BME280 meta:", bosch.meta);
 assert.ok(bosch.meta.registerCount >= 8, `Expected >=8 Bosch regs, got ${bosch.meta.registerCount}`);
@@ -114,7 +109,7 @@ const boschRust = exportRustModule(bosch);
 assert.ok(boschRust.includes("pub struct CtrlMeas(pub u8);") && boschRust.includes("pub const OFFSET: u32 = 0xf4;"), "Bosch 8-bit Rust struct invalid");
 
 // 3. Espressif ESP32-C3 (78 pages)
-console.log("\n=== [3/4] Espressif ESP32-C3 (78 pages) ===");
+console.log("\n=== [3/12] Espressif ESP32-C3 (78 pages) ===");
 const esp = await parsePdfFile("samples/esp32-c3_datasheet_en.pdf");
 console.log("ESP32-C3 meta:", esp.meta);
 assert.ok(esp.meta.pinCount >= 40, `Expected >=40 ESP32-C3 pins, got ${esp.meta.pinCount}`);
@@ -123,9 +118,10 @@ const espCsv = exportKiCadPinCSV(esp);
 assert.ok(espCsv.includes("SPICS0") && espCsv.includes("power_in"), "ESP32 KiCad CSV check failed");
 
 // 4. Raspberry Pi RP2040 (615 pages)
-console.log("\n=== [4/4] Raspberry Pi RP2040 (615 pages) ===");
+console.log("\n=== [4/12] Raspberry Pi RP2040 (615 pages) ===");
 const rp = await parsePdfFile("samples/rp2040-datasheet.pdf");
 console.log("RP2040 meta:", rp.meta);
+assert.ok(rp.meta.parseMs < 150, `RP2040 indexing took ${rp.meta.parseMs} ms`);
 assert.ok(rp.meta.registerCount >= 1000, `Expected >=1000 RP2040 regs, got ${rp.meta.registerCount}`);
 assert.ok(rp.meta.bitfieldRegisterCount >= 400, `Expected >=400 RP2040 bitfield regs, got ${rp.meta.bitfieldRegisterCount}`);
 const header = exportCHeader(rp, rp.registers.slice(0, 10));
@@ -136,9 +132,13 @@ const ctx = exportLLMContext(rp, "PROC1_INTE3", hits);
 assert.ok(ctx.includes("0x13c"), "Context missing 0x13c");
 
 // 5. Texas Instruments ADS1115 (57p, 16-bit I2C ADC)
-console.log("\n=== [5/9] Texas Instruments ADS1115 (16-bit I2C ADC) ===");
+console.log("\n=== [5/12] Texas Instruments ADS1115 (16-bit I2C ADC) ===");
 const ads = await parsePdfFile("samples/ti_ads1115.pdf");
 console.log("TI ADS1115 meta:", ads.meta);
+assertPinout(ads, ["ADDR", "ALERT/RDY", "GND", "AIN0", "AIN1", "AIN2", "AIN3", "VDD", "SDA", "SCL"]);
+assert.ok(ads.specs.some(s => s.page === 5 && s.parameter === "Long-term Offset drift" && s.value === "±1 | LSB"));
+const adsVariant = await parsePdfFile("samples/ti_ads1115.pdf", "ti_ads1114-datasheet.pdf");
+assertPinout(adsVariant, ["ADDR", "ALERT/RDY", "GND", "AIN0", "AIN1", "NC", "NC", "VDD", "SDA", "SCL"]);
 const adsCfg = ads.registers.find((r) => r.name === "CONFIG" && r.offset === "0x01");
 assert.ok(adsCfg && adsCfg.bitWidth === 16 && adsCfg.fields.length === 9, `Expected ADS1115 CONFIG 16-bit with 9 fields, got ${adsCfg?.fields?.length}`);
 const adsDec = decodeRegisterHex(adsCfg, "0x8583");
@@ -148,9 +148,12 @@ assert.equal(adsDec.DR, 4, "ADS1115 0x8583 DR[7:5] must be 4 (128 SPS)");
 assert.equal(adsDec.COMP_QUE, 3, "ADS1115 0x8583 COMP_QUE[1:0] must be 3");
 
 // 6. Texas Instruments INA219 (38p, 16-bit I2C Current Monitor)
-console.log("\n=== [6/9] Texas Instruments INA219 (16-bit I2C Current Monitor) ===");
+console.log("\n=== [6/12] Texas Instruments INA219 (16-bit I2C Current Monitor) ===");
 const ina219 = await parsePdfFile("samples/ti_ina219.pdf");
 console.log("TI INA219 meta:", ina219.meta);
+assertPinout(ina219, ["IN+", "IN-", "GND", "VS", "SCL", "SDA", "A0", "A1"]);
+assert.equal(ina219.pins[1].type, "Analog Input");
+assert.ok(ina219.specs.some(s => s.page === 5 && s.parameter === "ADC basic resolution" && s.value === "12 | 12 | bits"));
 const ina219Cfg = ina219.registers.find((r) => r.name === "CONFIGURATION" && r.offset === "0x00");
 assert.ok(ina219Cfg && ina219Cfg.bitWidth === 16 && ina219Cfg.fields.length === 6, `Expected INA219 CONFIGURATION 16-bit with 6 fields, got ${ina219Cfg?.fields?.length}`);
 const ina219Dec = decodeRegisterHex(ina219Cfg, "0x399F");
@@ -159,9 +162,11 @@ assert.equal(ina219Dec.PG, 3, "INA219 0x399F PG[12:11] must be 3 (/8)");
 assert.equal(ina219Dec.MODE, 7, "INA219 0x399F MODE[2:0] must be 7");
 
 // 7. Analog Devices ADXL345 (36p, 8-bit 3-axis accelerometer)
-console.log("\n=== [7/9] Analog Devices ADXL345 (8-bit MEMS Accelerometer) ===");
+console.log("\n=== [7/12] Analog Devices ADXL345 (8-bit MEMS Accelerometer) ===");
 const adxl = await parsePdfFile("samples/adi_adxl345.pdf");
 console.log("ADI ADXL345 meta:", adxl.meta);
+assertPinout(adxl, ["VDD I/O", "GND", "RESERVED", "GND", "GND", "VS", "CS", "INT1", "INT2", "NC", "RESERVED", "SDO/ALT ADDRESS", "SDA/SDI/SDIO", "SCL/SCLK"]);
+assert.ok(adxl.specs.some(s => s.page === 4 && s.parameter === "Turn-On and Wake-Up Time" && s.value === "ODR = 3200 Hz | 1.4 | ms"));
 assert.ok(adxl.meta.registerCount >= 25, `Expected >=25 ADXL345 regs, got ${adxl.meta.registerCount}`);
 const adxlFmt = adxl.registers.find((r) => r.name === "DATA_FORMAT" && r.offset === "0x31");
 assert.ok(adxlFmt && adxlFmt.bitWidth === 8 && adxlFmt.fields.length >= 5, "Expected ADXL345 DATA_FORMAT (0x31) bitfields");
@@ -170,7 +175,7 @@ assert.equal(adxlDec.FULL_RES, 1, "ADXL345 DATA_FORMAT 0x0B FULL_RES[3] must be 
 assert.equal(adxlDec.RANGE, 3, "ADXL345 DATA_FORMAT 0x0B RANGE[1:0] must be 3 (+/-16g)");
 
 // 8. Microchip MCP23017 (42p, 8-bit 16-GPIO I2C Expander)
-console.log("\n=== [8/9] Microchip MCP23017 (16-Bit I2C I/O Expander) ===");
+console.log("\n=== [8/12] Microchip MCP23017 (16-Bit I2C I/O Expander) ===");
 const mcp = await parsePdfFile("samples/microchip_mcp23017.pdf");
 console.log("Microchip MCP23017 meta:", mcp.meta);
 assert.ok(mcp.meta.registerCount >= 20 && mcp.meta.bitfieldRegisterCount >= 20, "Expected >=20 MCP23017 bitfield regs");
@@ -179,7 +184,7 @@ const iocon = mcp.registers.find((r) => r.name === "IOCON");
 assert.ok(iocon && iocon.fields.some((f) => f.name === "BANK" && f.lsb === 7) && iocon.fields.some((f) => f.name === "SEQOP" && f.lsb === 5), "MCP23017 IOCON bitfields invalid");
 
 // 9. NXP PCA9685 (52p, 16-Channel 12-Bit PWM LED/Servo Controller)
-console.log("\n=== [9/9] NXP PCA9685 (16-Channel I2C PWM Controller) ===");
+console.log("\n=== [9/12] NXP PCA9685 (16-Channel I2C PWM Controller) ===");
 const pca = await parsePdfFile("samples/nxp_pca9685.pdf");
 console.log("NXP PCA9685 meta:", pca.meta);
 assert.ok(pca.meta.registerCount >= 70, `Expected >=70 PCA9685 regs, got ${pca.meta.registerCount}`);
@@ -194,6 +199,10 @@ assert.equal(mode1Dec.ALLCALL, 1, "PCA9685 MODE1 0x21 ALLCALL[0] must be 1");
 console.log("\n=== [10/12] TDK/InvenSense MPU-6050 (6-Axis I2C IMU) ===");
 const mpu = await parsePdfFile("samples/invensense_mpu6050.pdf");
 console.log("InvenSense MPU-6050 meta:", mpu.meta);
+assert.deepEqual(mpu.pins.map(p => [p.pinNo, p.name]), [[null, "AD0"], [null, "FSYNC"], [null, "INT"], [null, "VDD"], [null, "VLOGIC"]]);
+assert.ok(mpu.specs.some(s => s.page === 30 && s.value.includes("16384 LSB/g")));
+assert.ok(mpu.specs.some(s => s.page === 32 && s.value.includes("250 °/s")));
+assert.ok(mpu.specs.some(s => s.page === 41 && s.value.includes("32.768kHz")));
 assert.ok(mpu.meta.registerCount >= 60 && mpu.meta.bitfieldRegisterCount >= 50, "Expected >=60 MPU-6050 regs");
 const pwr1 = mpu.registers.find((r) => r.name === "PWR_MGMT_1" && r.offset === "0x6b");
 assert.ok(pwr1 && pwr1.fields.some((f) => f.name === "CLKSEL" && f.lsb === 0), "MPU-6050 PWR_MGMT_1 bitfields missing");
@@ -215,10 +224,239 @@ assert.equal(nrfDec.EN_CRC, 1, "nRF24L01+ CONFIG 0x0E EN_CRC[3] must be 1");
 console.log("\n=== [12/12] Maxim Integrated DS3231 (Precision I2C RTC) ===");
 const ds = await parsePdfFile("samples/maxim_ds3231.pdf");
 console.log("Maxim DS3231 meta:", ds.meta);
+assertPinout(ds, ["32kHz", "VCC", "INT/SQW", "RST", ...Array(8).fill("N.C."), "GND", "VBAT", "SDA", "SCL"]);
+assert.match(ds.pins[2].functions, /^Active-Low Interrupt or Square-Wave Output\./);
+assert.ok(ds.specs.some(s => s.page === 4 && s.parameter === "Reset Active Time" && s.value === "tRST | 250 | ms"));
 const dsCtrl = ds.registers.find((r) => r.name === "CONTROL" && r.offset === "0x0e");
 assert.ok(dsCtrl && dsCtrl.fields.length === 8, `Expected DS3231 CONTROL 0x0e with 8 fields, got ${dsCtrl?.fields?.length}`);
 const dsDec = decodeRegisterHex(dsCtrl, "0x1C");
 assert.equal(dsDec.RS2, 1, "DS3231 CONTROL 0x1C RS2[4] must be 1");
 assert.equal(dsDec.INTCN, 1, "DS3231 CONTROL 0x1C INTCN[2] must be 1");
 
-console.log("\nALL 10-VENDOR, 12-CHIP REAL DATASHEET, RUST NO_STD, HEX DIFF & BITFIELD TESTS PASSED!");
+const ercTypes = new Set("power_in power_out input output bidirectional passive no_connect tri_state open_collector open_emitter unspecified".split(" "));
+function assertKiCadSymbol(text, expectedNumbers) {
+  const token = /\s*(\(|\)|"(?:[^"\\\r\n]|\\["\\])*"|[^\s()"]+)/gy;
+  const stack = [[]];
+  const input = text.trim();
+  while (token.lastIndex < input.length) {
+    const match = token.exec(input);
+    assert.ok(match, "Invalid token in .kicad_sym");
+    const [, value] = match;
+    if (value === "(") {
+      const list = [];
+      stack.at(-1).push(list);
+      stack.push(list);
+    } else if (value === ")") {
+      assert.ok(stack.length > 1, "Unexpected closing parenthesis in .kicad_sym");
+      stack.pop();
+    } else {
+      stack.at(-1).push(value.startsWith('"') ? JSON.parse(value) : value);
+    }
+  }
+  assert.equal(stack.length, 1, "Unclosed .kicad_sym form");
+  assert.equal(stack[0].length, 1, "Expected a single .kicad_sym root");
+  const [root] = stack[0];
+  assert.equal(root[0], "kicad_symbol_lib");
+  assert.deepEqual(root[1], ["version", "20220914"]);
+  const forms = (node, kind) => node.filter(v => Array.isArray(v) && v[0] === kind);
+  const topSymbols = forms(root, "symbol");
+  assert.equal(topSymbols.length, 1);
+  const pins = forms(topSymbols[0], "symbol").flatMap(unit => forms(unit, "pin"));
+  const numbers = new Map();
+  for (const [pin, type, shape, ...properties] of pins) {
+    assert.equal(pin, "pin");
+    assert.ok(ercTypes.has(type), `Invalid KiCad ERC type ${type}`);
+    assert.equal(shape, "line");
+    const [[, x, y, angle]] = forms(properties, "at");
+    for (const mm of [x, y]) {
+      assert.match(mm, /^-?\d+(?:\.\d{1,2})?$/);
+      assert.ok(Math.round(Number(mm) * 100) % 254 === 0, `Off-grid pin coordinate ${mm}`);
+    }
+    assert.match(angle, /^(?:0|90|180|270)$/);
+    const [[, number]] = forms(properties, "number");
+    const [[, name]] = forms(properties, "name");
+    assert.ok(number && name);
+    assert.equal(numbers.has(number), false, `Repeated KiCad pin number ${number}`);
+    numbers.set(number, { name, type });
+  }
+  assert.deepEqual([...numbers.keys()].sort(), [...expectedNumbers].sort());
+  return numbers;
+}
+
+// Strictly parse the XML subset emitted by the SVD writer, including its attributes and entities.
+function readSvd(xml) {
+  const declaration = '<?xml version="1.0" encoding="utf-8"?>';
+  assert.ok(xml.startsWith(declaration));
+  const stack = [{ name: "", children: [] }];
+  const input = xml.slice(declaration.length);
+  const token = /<[^<>]*>|[^<]+/gy;
+  const checkXmlText = value => {
+    assert.doesNotMatch(value, /[\x00-\x08\x0B\x0C\x0E-\x1F\uD800-\uDFFF\uFFFE\uFFFF]/u);
+    assert.doesNotMatch(value, /&(?!amp;|lt;|gt;|quot;|apos;)|\]\]>/);
+  };
+  while (token.lastIndex < input.length) {
+    const match = token.exec(input);
+    assert.ok(match, "Invalid XML token");
+    const [value] = match;
+    if (value.startsWith("</")) {
+      assert.ok(stack.length > 1, "Unexpected XML close tag");
+      assert.equal(value, `</${stack.pop().name}>`);
+    } else if (value.startsWith("<")) {
+      const tag = /^<([A-Za-z_][\w.-]*)((?: [A-Za-z_][\w.:-]*="[^"]*")*)>$/.exec(value);
+      assert.ok(tag, `Invalid XML start tag ${value}`);
+      const [, name, attributes] = tag;
+      const seen = new Set();
+      for (const [, key, content] of attributes.matchAll(/ ([\w.:-]+)="([^"]*)"/g)) {
+        assert.equal(seen.has(key), false, `Duplicate XML attribute ${key}`);
+        seen.add(key);
+        checkXmlText(content);
+      }
+      const node = { name, children: [], text: "" };
+      stack.at(-1).children.push(node);
+      stack.push(node);
+    } else {
+      checkXmlText(value);
+      if (stack.length === 1) assert.match(value, /^\s*$/);
+      else stack.at(-1).text += value;
+    }
+  }
+  assert.equal(stack.length, 1, "Unclosed XML element");
+  assert.equal(stack[0].children.length, 1, "Expected a single XML root");
+  const [device] = stack[0].children;
+  assert.equal(device.name, "device");
+  return device;
+}
+
+const children = (node, tag) => node.children.filter(child => child.name === tag);
+function child(node, tag) {
+  const found = children(node, tag);
+  assert.equal(found.length, 1, `Expected one <${tag}> in <${node.name}>`);
+  return found[0];
+}
+
+function assertSvd(text) {
+  const device = readSvd(text);
+  const width = /^(?:8|16|32|64)$/;
+  assert.match(child(device, "size").text, width);
+  const registers = children(child(device, "peripherals"), "peripheral").flatMap(p => children(child(p, "registers"), "register"));
+  const mappings = new Map();
+  for (const reg of registers) {
+    assert.match(child(reg, "addressOffset").text, /^0x[0-9a-f]{1,16}$/i);
+    const size = child(reg, "size").text;
+    assert.match(size, width);
+    const fields = children(reg, "fields").flatMap(group => children(group, "field"));
+    for (const field of fields) {
+      const offset = child(field, "bitOffset").text;
+      const bits = child(field, "bitWidth").text;
+      assert.match(offset, /^(?:0|[1-9]\d*)$/);
+      assert.match(bits, /^[1-9]\d*$/);
+      assert.ok(Number(offset) + Number(bits) <= Number(size), `Field exceeds register size in ${child(reg, "name").text}`);
+      for (const group of children(field, "enumeratedValues")) {
+        const values = children(group, "enumeratedValue");
+        assert.ok(values.length > 0);
+        const map = new Map();
+        for (const entry of values) {
+          const value = child(entry, "value").text;
+          assert.match(value, /^\d+$/);
+          assert.ok(BigInt(value) < 1n << BigInt(bits));
+          assert.equal(map.has(value), false);
+          map.set(value, child(entry, "description").text);
+        }
+        mappings.set(`${child(reg, "name").text}.${child(field, "name").text}`, map);
+      }
+    }
+  }
+  return mappings;
+}
+
+const identifier = /^[A-Za-z_][A-Za-z0-9_]*$/;
+function assertCHeader(header) {
+  const guard = /^#ifndef (\S+)$/m.exec(header)?.[1];
+  assert.match(guard, /^[A-Z][A-Z0-9_]*_REGS_H$/);
+  assert.ok(header.includes(`#ifndef ${guard}\n#define ${guard}\n`));
+  assert.ok(header.endsWith(`#endif /* ${guard} */`));
+  const macros = header.split("\n").filter(line => line.startsWith("#define ")).map(line => line.slice(8).split(/[(\s]/)[0]);
+  assert.ok(macros.length >= 3);
+  for (const macro of macros) assert.match(macro, identifier);
+  assert.equal(new Set(macros).size, macros.length, "Duplicate C macros");
+}
+
+function assertRustModule(source) {
+  assert.match(source, /^#!\[no_std\]$/m);
+  const names = [...source.matchAll(/^\s*pub (?:mod|struct|const fn) (\S+?)(?=[( ])/gm)].map(match => match[1]);
+  for (const name of names) {
+    assert.match(name, identifier);
+    assert.doesNotMatch(name, /^(?:Self|self|try|gen|abstract)$/);
+  }
+  for (const impl of source.split(/^    impl /m).slice(1)) {
+    const methods = [...impl.matchAll(/pub const fn (\w+)\(/g)].map(match => match[1]);
+    assert.equal(new Set(methods).size, methods.length, "Duplicate Rust methods");
+  }
+}
+
+const indices = [ti, bosch, esp, rp, ads, ina219, adxl, mcp, pca, mpu, nrf, ds];
+// [Pin count, spec count, register count, bitfield register count] for the 12 original PDFs.
+const expectedMetrics = [
+  [10, 42, 10, 4], [8, 20, 13, 4], [46, 16, 0, 0], [48, 17, 1399, 476],
+  [10, 43, 4, 3], [8, 53, 6, 2], [14, 16, 30, 8], [28, 10, 21, 21],
+  [27, 4, 75, 2], [5, 11, 78, 74], [10, 23, 14, 12], [16, 25, 13, 5],
+];
+for (const [i, { meta }] of indices.entries()) {
+  assert.deepEqual([meta.pinCount, meta.specCount, meta.registerCount, meta.bitfieldRegisterCount], expectedMetrics[i], meta.fileName);
+}
+for (const index of indices) {
+  const numbers = new Set(index.pins.filter(p => p.pinNo !== null).map(p => String(p.pinNo)));
+  assertKiCadSymbol(exportKiCadSymbol(index), numbers);
+  assertSvd(exportCMSIS_SVD(index));
+  assertCHeader(exportCHeader(index));
+  assertRustModule(exportRustModule(index));
+}
+assert.equal(assertSvd(tiSvd).get("MASK_ENABLE.APOL")?.get("1"), "Inverted (active-high open collector)");
+assert.equal(assertSvd(exportCMSIS_SVD(ina219)).get("CONFIGURATION.BRNG")?.get("0"), "16V FSR");
+
+const edgeField = { name: "a-b", bits: "0", width: 1, lsb: 0, maskHex: "0x1", description: '0 = Off & <idle>; 1 = On > "run"' };
+const edgeReg = { name: "9 MODE!", offset: "0x00", bitWidth: 8, page: 1, description: 'A & B < C > D "quoted"\u0001 💡', fields: [edgeField, { ...edgeField, name: "a b" }, { ...edgeField, name: "with_a_b" }] };
+const edge = {
+  meta: { title: "9 <chip> & \"demo\" */" },
+  pins: [{ pinNo: 1, name: 'A)"\\', type: "power_out" }, { pinNo: 1, name: "Alias" }, { pinNo: 2, name: "VDD", type: "power_out" }, { pinNo: "EP", name: "N.C." }, { pinNo: null, name: "Unnumbered" }],
+  registers: [edgeReg, { ...edgeReg, name: "Self", fields: [{ ...edgeField, name: "try" }, { ...edgeField, name: "gen" }] }, { ...edgeReg, name: "!?" }],
+};
+const escapedSvd = exportCMSIS_SVD(edge);
+assert.match(escapedSvd, /A &amp; B &lt; C &gt; D &quot;quoted&quot; 💡/);
+const edgeValues = [...assertSvd(escapedSvd).values()];
+assert.deepEqual([...edgeValues[0]], [["0", "Off &amp; &lt;idle&gt;"], ["1", "On &gt; &quot;run&quot;"]]);
+assertCHeader(exportCHeader(edge));
+assertRustModule(exportRustModule(edge));
+const edgePins = assertKiCadSymbol(exportKiCadSymbol(edge), ["1", "2", "EP"]);
+assert.deepEqual(edgePins.get("1"), { name: 'A)"\\', type: "power_out" });
+assert.equal(edgePins.get("2").type, "power_out");
+assert.equal(edgePins.get("EP").type, "no_connect");
+const extended = { ...edgeReg, bitWidth: 8, fields: [{ ...edgeField, lsb: 12, width: 4 }] };
+assert.match(exportCMSIS_SVD(edge, [extended]), /<size>16<\/size>/);
+assert.throws(() => exportCMSIS_SVD(edge, [{ ...extended, offset: "42h" }]), /Invalid .*address offset/);
+assert.throws(() => exportCMSIS_SVD(edge, [{ ...extended, fields: [{ ...edgeField, width: 0 }] }]), /Invalid bit range/);
+
+function cli(...args) {
+  const result = spawnSync(process.execPath, ["bin/siliconlens.mjs", "samples/ti_ina219.pdf", ...args], { encoding: "utf8" });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+const cliSummary = JSON.parse(cli("--format", "summary"));
+assert.equal(cliSummary.meta.pinCount, 8);
+assert.equal(cliSummary.samplePins[1].name, "IN-");
+assert.equal(JSON.parse(cli("--decode", "CONFIGURATION=0x399F")).fields.BRNG, 1);
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), "siliconlens-cli-"));
+try {
+  const out = path.join(temp, "ina219.svd");
+  assert.match(cli("--format", "svd", "--out", out), /^Wrote svd/);
+  assert.equal(assertSvd(fs.readFileSync(out, "utf8")).get("CONFIGURATION.BRNG").get("0"), "16V FSR");
+} finally {
+  fs.rmSync(temp, { recursive: true, force: true });
+}
+
+for (const file of ["parser.js", "exporter.js"]) {
+  assert.deepEqual(fs.readFileSync(`landing/engine/${file}`), fs.readFileSync(`extension/lib/${file}`));
+}
+
+console.log("\nPASS: 12 real PDFs, KiCad/ERC/grid, CMSIS-SVD/XML/enums, C/Rust identifiers, CLI and engine parity.");

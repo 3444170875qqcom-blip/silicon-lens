@@ -60,7 +60,120 @@ export function reconstructPageLines(items) {
     if (!cleanCells.length) continue;
     rows.push({ y, cells: cleanCells, line: cleanCells.join(" | ") });
   }
+
+  // Keep original glyph positions only for tables whose column boundaries matter.
+  for (let i = 0; i < rows.length; i++) {
+    const { cells, y } = rows[i];
+    const numberFirst = cells.length === 3 && /^pin(?:\s+(?:no\.?|number))?$/i.test(cells[0]) && /^(?:name|mnemonic)$/i.test(cells[1]) && /^(?:description|function)$/i.test(cells[2]);
+    const splitHeader = cells.length >= 3 && /^name$/i.test(cells[0]) && /^(?:I\/O|TYPE) \| DESCRIPTION$/i.test(rows[i - 1]?.line || "");
+    const variants = cells.length >= 5 && /^name$/i.test(cells[0]) && /^(?:TYPE|I\/O) \| DESCRIPTION$/i.test(cells.slice(-2).join(" | ")) && cells.slice(1, -2).every(c => /^[A-Z]{2,}\d[A-Z0-9+-]*$/.test(c));
+    if (numberFirst || splitHeader || variants) {
+      rows[i].pinTable = {
+        numberFirst,
+        columns: numberFirst ? [] : cells.slice(1, variants ? -2 : undefined),
+        glyphs: items.filter(it => it.str?.trim() && it.transform && it.transform[5] <= y + 1.1)
+          .map(it => ({ x: it.transform[4], y: it.transform[5], w: it.width, s: it.str.trim() })),
+      };
+    }
+  }
   return rows;
+}
+
+function pinNumbers(text) {
+  if (!text || !/^\d{1,3}(?:\s*[-–—−]\s*\d{1,3})?(?:\s*,\s*\d{1,3}(?:\s*[-–—−]\s*\d{1,3})?)*$/.test(text)) return [];
+  return text.split(",").flatMap(part => {
+    const [first, last = first] = part.split(/[-–—−]/).map(Number);
+    return first > 0 && last >= first && last <= 256
+      ? Array.from({ length: last - first + 1 }, (_, i) => first + i) : [];
+  });
+}
+
+function pinTypeFromFunction(name, functions) {
+  if (/^(?:N\.?C\.?|RESERVED)$/i.test(name) || /^no(?:t internally)? connect/i.test(functions)) return "NC";
+  if (/^(?:ground\b|(?:digital interface )?supply voltage\b|(?:DC|backup) power[- ]|power supply\b)/i.test(functions)) return "Power";
+  if (/\b(?:input\s*(?:\/|and)\s*output|bidirectional)\b/i.test(functions)) return "I/O";
+  if (/\boutput\b/i.test(functions)) return "Output";
+  if (/\binput\b/i.test(functions)) return "Input";
+  return "";
+}
+
+function pinTableRows(rows, headerIndex, title, fileName, page) {
+  const header = rows[headerIndex];
+  const { numberFirst, columns, glyphs } = header.pinTable;
+  const labels = columns.map(c => new RegExp(`(?:^|[^a-z0-9])${c.replace(/[^a-z0-9]/gi, "\\$&")}(?![a-z0-9])`, "i"));
+  const fileColumn = labels.findIndex(re => re.test(fileName));
+  const column = fileColumn >= 0 ? fileColumn : Math.max(0, labels.findLastIndex(re => re.test(title)));
+  const headerGlyphs = glyphs.filter(g => Math.abs(g.y - header.y) <= 1.1).sort((a, b) => a.x - b.x);
+  const [firstHeader, secondHeader] = headerGlyphs;
+  if (!secondHeader) return [];
+
+  const anchors = [];
+  for (const row of rows.slice(headerIndex + 1)) {
+    if (/^(?:Copyright\b|Product Folder Links:|analog\.com\b)/i.test(row.line)) break;
+    const { cells, y } = row;
+    if (numberFirst ? cells.length < 2 || !pinNumbers(cells[0]).length
+      : cells.length < columns.length + 1 || !cells.slice(1, columns.length + 1).every(c => /^[-–—]+$/.test(c) || pinNumbers(c).length)) continue;
+    const first = glyphs.find(g => Math.abs(g.y - y) <= 1.1 && g.s === cells[0]);
+    if (!first || Math.abs(first.x - firstHeader.x) > 18) continue;
+    anchors.push({ y, numbers: pinNumbers(cells[numberFirst ? 0 : column + 1]) });
+  }
+  if (anchors.length < 2) return [];
+
+  const lastY = anchors.at(-1).y - 8;
+  const body = glyphs.filter(g => g.y < header.y - 2 && g.y >= lastY);
+  // Table prose is left-aligned. Its repeated x position separates it from the
+  // centered headings and pin/type labels, even when visual text cells merge.
+  const minDescriptionX = (numberFirst ? secondHeader : headerGlyphs[columns.length]).x + 20;
+  const starts = new Map();
+  for (const g of body) {
+    if (g.x > minDescriptionX && /[a-z]{2}/i.test(g.s)) {
+      const x = Math.round(g.x * 2) / 2;
+      starts.set(x, (starts.get(x) || 0) + 1);
+    }
+  }
+  const descriptionX = [...starts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
+  if (descriptionX === undefined) return [];
+
+  const descriptionLines = body.filter(g => Math.abs(g.x - descriptionX) < 0.8).map(g => g.y).sort((a, b) => b - a);
+  const boundaries = [header.y - 2];
+  for (let i = 1; i < anchors.length; i++) {
+    const top = anchors[i - 1].y + 1.1;
+    const bottom = anchors[i].y - 1.1;
+    const between = descriptionLines.filter(y => y <= top && y >= bottom);
+    let boundary = (top + bottom) / 2;
+    let widest = 0;
+    for (let j = 1; j < between.length; j++) {
+      const gap = between[j - 1] - between[j];
+      if (gap > widest) {
+        widest = gap;
+        boundary = (between[j - 1] + between[j]) / 2;
+      }
+    }
+    boundaries.push(boundary);
+  }
+  boundaries.push(lastY);
+
+  const nameMin = numberFirst ? secondHeader.x - 10 : firstHeader.x - 10;
+  const nameMax = numberFirst ? descriptionX - 1 : secondHeader.x - 12;
+  return anchors.flatMap(({ y, numbers }, i) => {
+    if (!numbers.length) return [];
+    const name = body.filter(g => g.x >= nameMin && g.x < nameMax && Math.abs(g.y - y) <= 3)
+      .sort((a, b) => a.x - b.x).map(g => g.s).join("").replace(/[–−]/g, "-");
+    if (!name) return [];
+    const band = body.filter(g => g.y <= boundaries[i] && g.y >= boundaries[i + 1]);
+    const functions = descriptionLines.filter(lineY => lineY <= boundaries[i] && lineY >= boundaries[i + 1])
+      .map(lineY => band.filter(g => g.x >= descriptionX - 1 && Math.abs(g.y - lineY) < 3.2)
+        .sort((a, b) => a.x - b.x).map((g, j, line) => {
+          const prev = line[j - 1];
+          return prev && g.x - prev.x - prev.w > 1.8 ? ` ${g.s}` : g.s;
+        }).join("")).join(" ").slice(0, 180);
+    const typeMin = numberFirst ? descriptionX : headerGlyphs[columns.length].x + 24;
+    const type = band.filter(g => g.x >= typeMin && g.x < descriptionX - 1)
+      .sort((a, b) => b.y - a.y || a.x - b.x).map(g => g.s).filter(s => !/^[-–—]+$/.test(s)).join(" ")
+      || pinTypeFromFunction(name, functions);
+    const tags = detectTags(`${name} ${type} ${functions}`);
+    return numbers.map(pinNo => ({ pinNo, name, type, functions, tags, page }));
+  });
 }
 
 function detectTags(text) {
@@ -76,11 +189,8 @@ function detectTags(text) {
  */
 export function parseHexAddr(str) {
   const s = (str || "").trim();
-  let m = s.match(/^0x([0-9a-fA-F]{1,8})$/i);
-  if (m) return "0x" + m[1].toLowerCase();
-  m = s.match(/^([0-9a-fA-F]{2,8})h$/i);
-  if (m) return "0x" + m[1].toLowerCase();
-  return "";
+  const m = s.length >= 3 && s.length <= 10 && s.match(/^(?:0x([0-9a-f]{1,8})|([0-9a-f]{2,8})h)$/i);
+  return m ? "0x" + (m[1] || m[2]).toLowerCase() : "";
 }
 
 /**
@@ -179,15 +289,54 @@ function inferBitWidth(fields, resetStr = "", explicitWidth = 0) {
   return maxBit > 0 ? 8 : 32;
 }
 
+function registerMapReferences(pages) {
+  const pins = new Map();
+  const specs = new Map();
+  const pinRef = /\b([A-Z][A-Z\d_\/]+) pin\b|\b(?:supply|input|output) pin,\s+([A-Z][A-Z\d_\/]+)\b/g;
+  for (const { page, rows } of pages) {
+    let header = null;
+    for (const { cells, line } of rows) {
+      if (/\bpin\b/i.test(line) && !/\.{4,}|\bRegister \d+\b/i.test(line)) {
+        for (const match of line.matchAll(pinRef)) {
+          const name = match[1] || match[2];
+          if (pins.has(name)) continue;
+          const type = /^(?:VDD|VSS|VCC|GND|VLOGIC)/.test(name) ? "Power" : "";
+          pins.set(name, { pinNo: null, name, type, functions: cells.join(" "), tags: detectTags(name), page });
+        }
+      }
+      if (cells.length >= 2 && /^[A-Z][A-Z\d_]+$/.test(cells[0]) && /^(?:Full Scale Range|Clock Source)$/i.test(cells[1])) {
+        header = cells;
+      } else if (header) {
+        if (!/^\d{1,2}$/.test(cells[0]) || cells.length < 2) {
+          header = null;
+        } else if (/\d\s*(?:°\/s|g\b|[kMG]?Hz\b)/.test(cells[1])) {
+          const parameter = header.join(" / ");
+          const value = `${cells[0]} = ${cells.slice(1).join(" | ")}`;
+          const key = `${header[0]}:${cells[0]}`;
+          const existing = specs.get(key);
+          if (!existing || parameter.length > existing.parameter.length) {
+            specs.set(key, { parameter, value, category: "Operating Configuration", page });
+          }
+        }
+      }
+    }
+  }
+  return { pins: [...pins.values()], specs: [...specs.values()] };
+}
+
 /**
  * Extract structured registers, bitfields, pinouts, electrical specs, and full-text page index.
  */
 export function buildHardwareIndex(pages, metaOverride = {}) {
   const t0 = Date.now();
+  const title = metaOverride.title || detectChipTitle(pages);
   const registersMap = new Map();
   const pinsMap = new Map();
+  const tablePins = new Map();
   const specs = [];
   const specsSeen = new Set();
+  const tableSpecs = [];
+  const pageTexts = [];
 
   let currentPeriph = "";
   let activeDetailReg = null;
@@ -278,18 +427,37 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
     const isPinPage = /\b(?:Pin[\s-]+(?:Overview|Definitions|Layout|Functions|Assignments|Descriptions?|Multiplexing|Configuration|out)|Pinning|GPIO\s+Functions|IO\s+MUX|Alternate\s+Function|Pinout)\b/i.test(pageBlob);
     const isSpecPage = /\b(?:Absolute\s+Maximum\s+Ratings|Recommended\s+Operating\s+Conditions|Electrical\s+Characteristics|DC\s+Characteristics|Power\s+Supply|Power\s+Consumption|Thermal\s+Characteristics)\b/i.test(pageBlob);
     const isRegMapPage = /\b(?:Register\s+(?:Maps?|Set|Summary|Description|Definitions)|Memory\s+map|List\s+of\s+Registers|Control\s+Register\s+Summary|Mnemonic)\b/i.test(pageBlob);
+    const textLines = [];
+    let inSpecTable = false;
 
     inBitfieldTable = false;
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       const cells = row.cells;
-      const joined = cells.join(" ");
+      const joined = cells.length === 1 ? cells[0] : cells.join(" ");
+      textLines.push(joined);
+
+      if (row.pinTable) {
+        for (const pin of pinTableRows(rows, i, title, metaOverride.fileName || "", pno)) {
+          if (!tablePins.has(pin.pinNo)) tablePins.set(pin.pinNo, pin);
+        }
+      }
+      if (isSpecPage && cells.length >= 3) {
+        if (/^parameter$/i.test(cells[0]) && /\bunits?$/i.test(joined)
+          && (/\bmin\b/i.test(joined) || /^(?:MIN\s*\|\s*(?:TYP\s*\|\s*)?MAX)\b/i.test(rows[i + 1]?.line || ""))) {
+          inSpecTable = true;
+        } else if (inSpecTable && /^(?:V|mV|µV|μV|mA|µA|μA|A|kHz|MHz|Hz|°C|ns|µs|μs|ms|Ω|kΩ|pF|dB|ppm|m?%|LSB|bits)$/.test(cells.at(-1))
+          && /^[-−+±]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(cells.at(-2)) && /^[a-z][a-z\d /()+−-]{2,63}$/i.test(cells[0])) {
+          tableSpecs.push({ parameter: cells[0], value: cells.slice(1).join(" | ").slice(0, 160), category: "Electrical", page: pno, sig: joined.slice(0, 70).toLowerCase() });
+        }
+      }
 
       if (HEADER_NOISE_RE.test(joined)) continue;
+      const hasRegister = /register/i.test(joined);
 
       // ── 1A. RP2040 / ARM SoC detail heading: "IO_BANK0: PROC1_INTE3 Register" ──
-      const mDetailReg = joined.match(/^([A-Z][A-Z0-9_]{1,24})\s*:\s*([A-Z][A-Z0-9_]{1,36})\s+Register\b/);
+      const mDetailReg = hasRegister && joined.match(/^([A-Z][A-Z0-9_]{1,24})\s*:\s*([A-Z][A-Z0-9_]{1,36})\s+Register\b/);
       if (mDetailReg) {
         currentPeriph = mDetailReg[1];
         let offset = "";
@@ -316,7 +484,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       }
 
       // ── 1B. Bosch detail heading: 'Table 22: Register 0xF4 “ctrl_meas”' or '5.4.5 Register 0xF4 "ctrl_meas"' ──
-      const mBoschReg = joined.match(/Register\s+(0x[0-9a-fA-F]{2,4})\s*[“"']([A-Za-z0-9_]{2,32})[”"']/i);
+      const mBoschReg = hasRegister && joined.match(/Register\s+(0x[0-9a-fA-F]{2,4})\s*[“"']([A-Za-z0-9_]{2,32})[”"']/i);
       if (mBoschReg && !/\.{4,}/.test(joined)) {
         activeDetailReg = upsertRegister({
           peripheral: "",
@@ -335,7 +503,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       //   "7.1.1 Configuration Register (00h) (Read/Write)"
       //   "8.6.2.1 Configuration Register (address = 00h) [reset = 399Fh]"
       //   "8.1.3 Config Register (P[1:0] = 01b) [reset = 8583h]" ──
-      const mTiHeading = joined.match(/^(?:\d+(?:\.\d+)*\s+)?([A-Za-z][A-Za-z0-9/_\-\s]{1,32}?)\s+Register\s*\(\s*(?:(?:address|offset|P\[\d+:\d+\])\s*=\s*)?(0x[0-9a-fA-F]{1,4}|[0-9a-fA-F]{2,4}h|[01]{2,4}b)\s*\)(?:\s*\[reset\s*=\s*(0x[0-9a-fA-F]+|[0-9a-fA-F]{2,4}h)\])?(?:\s*\([^)]{1,24}\))?\s*$/i);
+      const mTiHeading = hasRegister && joined.match(/^(?:\d+(?:\.\d+)*\s+)?([A-Za-z][A-Za-z0-9/_\-\s]{1,32}?)\s+Register\s*\(\s*(?:(?:address|offset|P\[\d+:\d+\])\s*=\s*)?(0x[0-9a-fA-F]{1,4}|[0-9a-fA-F]{2,4}h|[01]{2,4}b)\s*\)(?:\s*\[reset\s*=\s*(0x[0-9a-fA-F]+|[0-9a-fA-F]{2,4}h)\])?(?:\s*\([^)]{1,24}\))?\s*$/i);
       if (mTiHeading && !/\.{4,}/.test(joined)) {
         const rawTitle = mTiHeading[1].trim();
         const words = rawTitle.split(/\s+/);
@@ -361,7 +529,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       }
 
       // ── 1C2. TI dual-register heading: "8.1.4 Lo_thresh (P[1:0] = 10b) [reset = 8000h] and Hi_thresh (P[1:0] = 11b) [reset = 7FFFh] Registers" ──
-      if (/P\[\d+:\d+\]\s*=\s*[01]+b/i.test(joined) && /\bRegisters?\b/i.test(joined) && !/\.{4,}/.test(joined)) {
+      if (hasRegister && /P\[\d+:\d+\]\s*=\s*[01]+b/i.test(joined) && /\bRegisters?\b/i.test(joined) && !/\.{4,}/.test(joined)) {
         const pairMatches = [...joined.matchAll(/([A-Za-z][A-Za-z0-9_]{2,24})\s*\(\s*P\[\d+:\d+\]\s*=\s*([01]{2,4}b)\s*\)(?:\s*\[reset\s*=\s*([0-9a-fA-F]{2,4}h)\])?/gi)];
         if (pairMatches.length >= 1) {
           for (const pm of pairMatches) {
@@ -383,7 +551,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       }
 
       // ── 1C3. Analog Devices detail heading: "Register 0x2D—POWER_CTL (Read/Write)" ──
-      const mAdiHeading = joined.match(/Register\s+(0x[0-9a-fA-F]{2,4})\s*[—–-]\s*([A-Z][A-Z0-9_]{1,28})\s*(?:\(([^)]{1,24})\))?/);
+      const mAdiHeading = hasRegister && joined.match(/Register\s+(0x[0-9a-fA-F]{2,4})\s*[—–-]\s*([A-Z][A-Z0-9_]{1,28})\s*(?:\(([^)]{1,24})\))?/);
       if (mAdiHeading && !/\.{4,}/.test(joined)) {
         activeDetailReg = upsertRegister({
           peripheral: "",
@@ -400,7 +568,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       }
 
       // ── 1C4. NXP detail heading: "Table 5. MODE1 - Mode register 1 (address 00h) bit description" ──
-      const mNxpHeading = joined.match(/Table\s+\d+\.\s*([A-Z][A-Z0-9_]{1,24})\s*[-–—]\s*([^(]{3,60})\(address\s+(0x[0-9a-fA-F]{2}|[0-9a-fA-F]{2}h)\)\s*bit\s+description/i);
+      const mNxpHeading = /table/i.test(joined) && joined.match(/Table\s+\d+\.\s*([A-Z][A-Z0-9_]{1,24})\s*[-–—]\s*([^(]{3,60})\(address\s+(0x[0-9a-fA-F]{2}|[0-9a-fA-F]{2}h)\)\s*bit\s+description/i);
       if (mNxpHeading) {
         activeDetailReg = upsertRegister({
           peripheral: "",
@@ -417,8 +585,8 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       }
 
       // ── 1C5. ADI horizontal bit-diagram row: "D7 | D6 | D5 | D4 | D3 | D2 | D1 | D0" (or D7..D4 / D3..D0) ──
-      const dBits = cells.filter((c) => /^D[0-7]$/.test(c));
-      if (activeDetailReg && dBits.length >= 4 && dBits.length <= 8) {
+      const dBits = activeDetailReg && cells.length >= 4 && cells.filter((c) => /^D[0-7]$/.test(c));
+      if (dBits && dBits.length >= 4 && dBits.length <= 8) {
         const bitNums = dBits.map((c) => Number(c.slice(1)));
         const isDescending = bitNums.every((n, idx) => idx === 0 || n === bitNums[idx - 1] - 1);
         if (isDescending) {
@@ -452,7 +620,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       }
 
       // ── 1D. Generic "REG_NAME Register (Offset = 0x...)" ──
-      const mGenericDetail = joined.match(/^([A-Z][A-Z0-9_]{2,32})\s+Register\b.*?(0x[0-9a-fA-F]{1,8}|[0-9a-fA-F]{2,8}h)?/);
+      const mGenericDetail = hasRegister && joined.match(/^([A-Z][A-Z0-9_]{2,32})\s+Register\b.*?(0x[0-9a-fA-F]{1,8}|[0-9a-fA-F]{2,8}h)?/);
       if (mGenericDetail && !/^Table\b/i.test(joined) && !/\.{4,}/.test(joined)) {
         activeDetailReg = upsertRegister({
           peripheral: currentPeriph,
@@ -529,13 +697,13 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       }
 
       // ── 2A0. Analog Devices Register Map row: "0x2D | 45 | POWER_CTL | R/W | 00000000 | Power-saving features control" ──
-      const addrAdi = parseHexAddr(cells[0]);
-      if (addrAdi && cells.length >= 5 && /^\d{1,3}$/.test(cells[1]) && /^[A-Za-z][A-Za-z0-9_]{1,28}$/.test(cells[2]) && /^(?:R\/W|R|W|RO|RW)$/i.test(cells[3])) {
+      const addr0 = cells.length >= 2 ? parseHexAddr(cells[0]) : "";
+      if (addr0 && cells.length >= 5 && /^\d{1,3}$/.test(cells[1]) && /^[A-Za-z][A-Za-z0-9_]{1,28}$/.test(cells[2]) && /^(?:R\/W|R|W|RO|RW)$/i.test(cells[3])) {
         const rstHex = binaryToHex(cells[4]) || parseHexAddr(cells[4]);
         upsertRegister({
           peripheral: "",
           name: cells[2],
-          offset: addrAdi,
+          offset: addr0,
           access: cells[3].replace("/", ""),
           reset: rstHex,
           bitWidth: 8,
@@ -606,15 +774,14 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       }
 
       // ── 2A0c. Maxim 8-bit Register Summary row: "0Eh | EOSC | BBSQW | CONV | RS2 | RS1 | INTCN | A2IE | A1IE | Control | —" ──
-      const addrMaxim = parseHexAddr(cells[0]);
-      if (addrMaxim && cells.length >= 10 && /^[A-Za-z][A-Za-z0-9/\-\s]{2,28}$/.test(cells[9])) {
+      if (addr0 && cells.length >= 10 && /^[A-Za-z][A-Za-z0-9/\-\s]{2,28}$/.test(cells[9])) {
         const bitCols = cells.slice(1, 9);
         const looksLike8Bits = bitCols.every((c) => c.length <= 14 && (/^[A-Za-z0-9_/\-]+$/.test(c) || /^[—–01]$/.test(c)));
         if (looksLike8Bits) {
           const reg = upsertRegister({
             peripheral: "",
             name: cells[9].trim().replace(/[\s/]+/g, "_"),
-            offset: addrMaxim,
+            offset: addr0,
             bitWidth: 8,
             description: `${cells[9].trim()} Register`,
             page: pno,
@@ -712,7 +879,6 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
       }
 
       // ── 2A. TI Register Summary row: "00h | Configuration Register | ... | 4127 | R/W" ──
-      const addr0 = parseHexAddr(cells[0]);
       if (addr0 && cells.length >= 2) {
         if (/^[A-Z][A-Z0-9_]{2,34}$/.test(cells[1])) {
           // Standard ARM / RP2040 summary row ("0x0f0 | INTR0 | Raw Interrupts")
@@ -897,6 +1063,14 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
         }
       }
     }
+    pageTexts.push({ page: pno, text: textLines.join("\n") });
+  }
+
+  for (const { sig, ...spec } of tableSpecs) {
+    if (!specsSeen.has(sig) && specs.length < 120) {
+      specsSeen.add(sig);
+      specs.push(spec);
+    }
   }
 
   const registers = [...registersMap.values()].map((r) => {
@@ -909,21 +1083,23 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
     return a.page - b.page;
   });
 
-  const pins = [...pinsMap.values()].sort((a, b) => {
+  const isRegisterMap = /\bRegister Map\b/i.test(pageTexts[0]?.text || "");
+  const pinEntries = tablePins.size ? [...tablePins.values()] : [...pinsMap.values()];
+  if (!pinEntries.length && isRegisterMap) {
+    const references = registerMapReferences(pages);
+    pinEntries.push(...references.pins);
+    specs.push(...references.specs.slice(0, 120 - specs.length));
+  }
+  const pins = pinEntries.sort((a, b) => {
     if (a.pinNo !== null && b.pinNo !== null) return a.pinNo - b.pinNo;
     if (a.pinNo !== null) return -1;
     if (b.pinNo !== null) return 1;
     return a.name.localeCompare(b.name);
   });
 
-  const pageTexts = pages.map((pg) => ({
-    page: pg.page,
-    text: (pg.rows || []).map((r) => r.cells.join(" ")).join("\n"),
-  }));
-
   return {
     meta: {
-      title: metaOverride.title || detectChipTitle(pages),
+      title,
       fileName: metaOverride.fileName || "",
       totalPages: pages.length,
       parseMs: Date.now() - t0,
