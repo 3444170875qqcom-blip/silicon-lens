@@ -459,4 +459,53 @@ for (const file of ["parser.js", "exporter.js"]) {
   assert.deepEqual(fs.readFileSync(`landing/engine/${file}`), fs.readFileSync(`extension/lib/${file}`));
 }
 
-console.log("\nPASS: 12 real PDFs, KiCad/ERC/grid, CMSIS-SVD/XML/enums, C/Rust identifiers, CLI and engine parity.");
+// Exercise both stdio framings in one session, including a multibyte request ID.
+const pdfPath = "samples/ti_ina226.pdf";
+const rpc = (method, params, id) => JSON.stringify({ jsonrpc: "2.0", method, params, id });
+const toolCall = (name, args, id) => rpc("tools/call", { name, arguments: { pdfPath, ...args } }, id);
+const exportRequest = toolCall("export_artifact", { format: "kicad" }, "KiCad µ");
+const mcpProcess = spawnSync(process.execPath, ["bin/siliconlens-mcp.mjs"], {
+  input: [
+    rpc("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "smoke-test", version: "1" } }, 1),
+    rpc("notifications/initialized"),
+    rpc("tools/list", {}, 2),
+    toolCall("decode_hex", { registerName: "CONFIGURATION", hexValue: "0x4127" }, 3),
+    toolCall("parse_datasheet", {}, 4),
+    toolCall("list_pins", {}, 5),
+    `Content-Length: ${Buffer.byteLength(exportRequest)}\r\n\r\n${exportRequest}`,
+  ].join("\n"),
+  timeout: 15_000,
+});
+assert.ifError(mcpProcess.error);
+assert.equal(mcpProcess.status, 0, mcpProcess.stderr.toString());
+const frameStart = mcpProcess.stdout.indexOf("Content-Length:");
+assert.ok(frameStart > 0, "Expected a Content-Length response after the JSON lines");
+const jsonLines = mcpProcess.stdout.subarray(0, frameStart).toString().trimEnd().split("\n");
+const [initialized, listed, decoded, summary, pins] = jsonLines.map(line => JSON.parse(line));
+const headerEnd = mcpProcess.stdout.indexOf("\r\n\r\n", frameStart);
+assert.ok(headerEnd > frameStart);
+const payload = mcpProcess.stdout.subarray(headerEnd + 4);
+assert.equal(mcpProcess.stdout.subarray(frameStart, headerEnd).toString(), `Content-Length: ${payload.length}`);
+const exported = JSON.parse(payload.toString());
+const replies = [initialized, listed, decoded, summary, pins, exported];
+assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 4, 5, "KiCad µ"]);
+for (const reply of replies) assert.equal(reply.jsonrpc, "2.0");
+assert.equal(jsonLines.length, 5);
+assert.equal(initialized.result.protocolVersion, "2025-11-25");
+assert.deepEqual(initialized.result.capabilities, { tools: {} });
+assert.deepEqual(listed.result.tools.map(tool => tool.name), ["parse_datasheet", "decode_hex", "export_artifact", "list_pins"]);
+assert.equal(decoded.result.structuredContent.register, "CONFIGURATION");
+assert.deepEqual(decoded.result.structuredContent.fields.map(({ name, bits, value }) => [name, bits, value]), [
+  ["RST", "15", 0], ["AVG", "11:9", 0], ["VBUSCT", "8:6", 4], ["VSHCT", "5:3", 4], ["MODE", "2:0", 7],
+]);
+assert.equal(decoded.result.structuredContent.cMacro,
+  "uint16_t val = CONFIGURATION_VBUSCT(4) | CONFIGURATION_VSHCT(4) | CONFIGURATION_MODE(7) | 0x4000u; /* 0x4127 */");
+assert.equal(summary.result.structuredContent.pinCount, 10);
+assert.deepEqual(summary.result.structuredContent.topRegisters.find(reg => reg.name === "CONFIGURATION"), {
+  name: tiCfg.name, offset: tiCfg.offset, bitWidth: tiCfg.bitWidth, reset: tiCfg.reset, page: tiCfg.page, fieldCount: tiCfg.fields.length,
+});
+assert.deepEqual(pins.result.structuredContent.pins.filter(pin => pin.name === "SDA").map(pin => [pin.pinNo, pin.electricalType, pin.page]), [[4, "bidirectional", 3]]);
+assert.deepEqual(exported.result.content, [{ type: "text", text: tiSym }]);
+console.log("MCP stdio smoke: initialize, four tools, INA226 decode and KiCad export (JSON lines + Content-Length).");
+
+console.log("\nPASS: 12 real PDFs, KiCad/ERC/grid, CMSIS-SVD/XML/enums, C/Rust identifiers, CLI, MCP stdio and engine parity.");

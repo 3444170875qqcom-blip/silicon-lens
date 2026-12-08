@@ -50,6 +50,22 @@ node bin/siliconlens.mjs samples/microchip_mcp23017.pdf --format kicad --out mcp
 node bin/siliconlens.mjs samples/invensense_mpu6050.pdf --format header --out mpu6050_regs.h
 ```
 
+## Local MCP Server
+
+With Node 24 and the project dependencies installed, configure your MCP client to launch
+`node /absolute/path/to/silicon-lens/bin/siliconlens-mcp.mjs` over stdio. The npm bin is
+`siliconlens-mcp`. The server reads local PDFs and makes zero outbound requests.
+Use absolute `pdfPath` values or paths relative to the client's working directory.
+
+| Tool | Arguments beyond `pdfPath` | Result |
+|---|---|---|
+| `parse_datasheet` | | Metadata, register/pin/spec counts, and top registers and pins |
+| `decode_hex` | `registerName`, `hexValue` | Named bit ranges and values, plus a C macro assignment |
+| `export_artifact` | `format` | Artifact text in `c-header`, `rust`, `svd`, `kicad`, or `kicad-csv` format |
+| `list_pins` | | Pin table with KiCad electrical types and datasheet page numbers |
+
+Try `decode_hex` with `samples/ti_ina226.pdf`, `CONFIGURATION`, and `0x4127`.
+
 ## Quick Start (Chrome Manifest V3 Extension)
 
 1. Clone this repository.
@@ -62,7 +78,7 @@ node bin/siliconlens.mjs samples/invensense_mpu6050.pdf --format header --out mp
 
 ```bash
 npm install
-npm test          # Runs 10-vendor / 12-chip parser, Rust no_std, hex diff, KiCad S-expr, and CMSIS-SVD tests
+npm test          # Runs 12 real-PDF checks, exporter checks, and the MCP stdio smoke test
 npm run build:seo # Generates standalone interactive HTML calculators & sitemap.xml in landing/
 ```
 

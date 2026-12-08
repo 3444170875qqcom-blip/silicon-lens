@@ -114,6 +114,20 @@
 
     pre.code-view { margin: 0; padding: 14px; font-family: var(--mono); font-size: 12px; line-height: 1.5; max-height: 400px; overflow: auto; color: #dce3ea; background: #0d0f12; }
     .empty-msg { padding: 16px; color: #8c96a1; font-family: var(--mono); font-size: 12.5px; }
+    .symbol-count { color: #b7c2cd; font: 12px var(--mono); }
+    .symbol-view { max-height: 620px; overflow: auto; background: #0d1014; }
+    .symbol-view:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: -2px; }
+    .symbol-view svg { display: block; max-width: none; margin-inline: auto; font-family: var(--mono); }
+    .symbol-body { fill: #1a2128; stroke: #a6b2c0; stroke-width: 1.5; }
+    .symbol-name { fill: #f2f5f8; font-size: 14px; font-weight: 700; }
+    .symbol-ref { fill: var(--gold-bright); font-size: 12px; font-weight: 700; }
+    .pin-wire { fill: #0d1014; stroke: currentColor; stroke-width: 1.5; }
+    .pin-name { fill: #e6eaee; font-size: 12px; }
+    .pin-number { fill: currentColor; font-size: 11px; }
+    .symbol-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 14px; border-top: 1px solid #262b31; font: 11px var(--mono); }
+    .symbol-legend:empty { display: none; }
+    .symbol-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: currentColor; }
+    .symbol-note { margin: 0; padding: 0 14px 10px; color: #b7c2cd; font: 11px var(--mono); }
     footer { border-top: 1px solid var(--line); padding: 20px 0 32px; font-size: 12.5px; color: var(--ink-dim); }
   </style>
 </head>
@@ -217,6 +231,18 @@
           </div>
         </section>
 
+        <section class="card" aria-labelledby="symbolHeading">
+          <div class="card-head">
+            <span class="card-title" id="symbolHeading">Live KiCad Symbol SVG Preview</span>
+            <span class="symbol-count" id="symbolCount"></span>
+          </div>
+          <div class="symbol-view" id="symbolPreview" role="region" aria-labelledby="symbolHeading" tabindex="0">
+            <div class="empty-msg">Waiting for pinout data…</div>
+          </div>
+          <div class="symbol-legend" id="symbolLegend" aria-label="KiCad electrical types"></div>
+          <p class="symbol-note" id="symbolNote" hidden></p>
+        </section>
+
         <!-- Multi-Format Exporter -->
         <section class="card">
           <div class="card-head">
@@ -249,6 +275,7 @@
   <script type="module">
     import * as pdfjs from "./engine/pdf.mjs";
     import { reconstructPageLines, buildHardwareIndex } from "./engine/parser.js";
+    import { listKiCadPins } from "./engine/kicad-pins.js";
     import {
       encodeBitfields,
       decodeRegisterHex,
@@ -261,7 +288,7 @@
       exportLLMContext,
     } from "./engine/exporter.js";
 
-    pdfjs.GlobalWorkerOptions.workerSrc = "./engine/pdf.worker.mjs";
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("./engine/pdf.worker.mjs", import.meta.url).href;
 
     const state = {
       index: null,
@@ -288,6 +315,10 @@
     const diffSummary = document.getElementById("diffSummary");
     const diffHost = document.getElementById("diffHost");
     const exportPreview = document.getElementById("exportPreview");
+    const symbolPreview = document.getElementById("symbolPreview");
+    const symbolCount = document.getElementById("symbolCount");
+    const symbolLegend = document.getElementById("symbolLegend");
+    const symbolNote = document.getElementById("symbolNote");
 
     function escHtml(s) {
       return String(s ?? "")
@@ -330,6 +361,7 @@
         if (!reg) reg = index.registers.find((r) => r.fields && r.fields.length >= 2) || index.registers[0] || null;
         selectRegister(reg, defaults.before, defaults.after);
         renderExplorer();
+        renderKiCadSymbol(index);
         renderExport();
       } catch (err) {
         statusMsg.textContent = `Parse error: ${err?.message || err}`;
@@ -517,6 +549,105 @@
     function renderExport() {
       const payload = getExportPayload(state.exportFmt);
       exportPreview.textContent = payload.text || "(Empty export)";
+    }
+
+    const pinColors = new Map([
+      ["power_in", "#f1bf70"], ["power_out", "#e8a66a"], ["input", "#8cbfff"],
+      ["output", "#7ed9ab"], ["bidirectional", "#c1a8ff"], ["open_collector", "#f49eab"],
+      ["no_connect", "#acb4be"],
+    ]);
+    const pinColor = type => pinColors.get(type) ?? "#9fb4c5";
+
+    function renderKiCadSymbol(index) {
+      const pins = listKiCadPins(index);
+      const sides = { left: [], right: [], top: [], bottom: [] };
+      const seen = new Set();
+      let unnumbered = 0;
+      for (const pin of pins) {
+        const number = String(pin.pinNo ?? "").trim();
+        if (number && seen.has(number)) continue;
+        if (number) seen.add(number);
+        else unnumbered++;
+        const type = pin.electricalType;
+        let side = "right";
+        if (type === "power_in" || type === "power_out") side = /^(?:GND|VSS|VSSA|VSSD)/i.test(pin.name) ? "bottom" : "top";
+        else if (type === "input") side = "left";
+        else if (type === "no_connect") side = "bottom";
+        sides[side].push({ name: pin.name, number: number || "?", type });
+      }
+      symbolCount.textContent = pins.length ? `${seen.size + unnumbered} pins` : "";
+      symbolNote.hidden = unnumbered === 0;
+      symbolNote.textContent = "? indicates a pin whose pad number is missing from the parsed table.";
+      symbolLegend.replaceChildren();
+      symbolPreview.scrollTo(0, 0);
+      if (!pins.length) {
+        symbolPreview.innerHTML = '<div class="empty-msg">No pinout data found for this datasheet.</div>';
+        return;
+      }
+
+      const grid = 24;
+      const pinLength = grid * 2;
+      const margin = grid + pinLength;
+      const snap = px => Math.ceil(px / grid) * grid;
+      const labelWidth = group => Math.max(0, ...group.map(pin => pin.name.length * 7.5));
+      const maxNumber = Math.max(...Object.values(sides).flat().map(pin => pin.number.length));
+      // Even grid multiples keep the top and bottom rows centered on grid.
+      const columnPitch = 2 * snap((maxNumber * 7 + 12) / 2);
+      const topBand = snap(labelWidth(sides.top) + 16);
+      const bottomBand = snap(labelWidth(sides.bottom) + 16);
+      const rowCount = Math.max(sides.left.length, sides.right.length);
+      const title = index.meta.title;
+      const bodyWidth = 2 * snap(Math.max(360, title.length * 9 + 32,
+        labelWidth(sides.left) + labelWidth(sides.right) + 32,
+        (Math.max(sides.top.length, sides.bottom.length) + 1) * columnPitch) / 2);
+      const bodyHeight = topBand + (rowCount + 3) * grid + bottomBand;
+      const left = margin, right = left + bodyWidth, top = margin, bottom = top + bodyHeight;
+      const width = bodyWidth + 2 * margin, height = bodyHeight + 2 * margin;
+      const cx = left + bodyWidth / 2;
+      const titleY = top + topBand + 12;
+
+      function drawPin(pin, side, x, y) {
+        const horizontal = side === "left" || side === "right";
+        const direction = side === "left" || side === "top" ? -1 : 1;
+        const endX = horizontal ? x + direction * pinLength : x;
+        const endY = horizontal ? y : y + direction * pinLength;
+        const nameX = horizontal ? x - direction * 8 : x;
+        const nameY = horizontal ? y : y - direction * 8;
+        const nameAngle = horizontal ? 0 : -direction * 90;
+        const nameAnchor = side === "right" ? "end" : "start";
+        const numberX = horizontal ? (x + endX) / 2 : x + 6;
+        const numberY = horizontal ? y - 6 : (y + endY) / 2 + 3;
+        return `<g data-side="${side}" data-electrical-type="${pin.type}" style="color:${pinColor(pin.type)}">
+          <title>Pin ${escHtml(pin.number)} · ${escHtml(pin.name)} · ${pin.type}</title>
+          <line class="pin-wire" x1="${x}" y1="${y}" x2="${endX}" y2="${endY}"/>
+          <circle class="pin-wire" cx="${endX}" cy="${endY}" r="3"/>
+          <text class="pin-number" x="${numberX}" y="${numberY}" text-anchor="${horizontal ? "middle" : "start"}">${escHtml(pin.number)}</text>
+          <text class="pin-name" x="${nameX}" y="${nameY}" dominant-baseline="central" text-anchor="${nameAnchor}" transform="rotate(${nameAngle} ${nameX} ${nameY})">${escHtml(pin.name)}</text>
+        </g>`;
+      }
+
+      const wires = [];
+      for (const side of ["left", "right"]) {
+        const x = side === "left" ? left : right;
+        sides[side].forEach((pin, i) => wires.push(drawPin(pin, side, x, top + topBand + (i + 3) * grid)));
+      }
+      for (const side of ["top", "bottom"]) {
+        const y = side === "top" ? top : bottom;
+        const span = (sides[side].length - 1) * columnPitch;
+        const x = left + (bodyWidth - span) / 2;
+        sides[side].forEach((pin, i) => wires.push(drawPin(pin, side, x + i * columnPitch, y)));
+      }
+      symbolPreview.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="symbolTitle">
+        <title id="symbolTitle">${escHtml(title)} schematic symbol</title>
+        <defs><pattern id="symbolGrid" width="${grid}" height="${grid}" patternUnits="userSpaceOnUse"><circle r="1" fill="#38434f"/></pattern></defs>
+        <rect width="${width}" height="${height}" fill="url(#symbolGrid)"/>
+        <rect class="symbol-body" x="${left}" y="${top}" width="${bodyWidth}" height="${bodyHeight}"/>
+        <text class="symbol-ref" x="${cx}" y="${titleY}" text-anchor="middle">U?</text>
+        <text class="symbol-name" x="${cx}" y="${titleY + 22}" text-anchor="middle">${escHtml(title)}</text>
+        ${wires.join("")}
+      </svg>`;
+      const types = new Set(Object.values(sides).flat().map(pin => pin.type));
+      symbolLegend.innerHTML = [...types].map(type => `<span style="color:${pinColor(type)}">${type}</span>`).join("");
     }
 
     // Event wiring
