@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import * as pdfjs from "../node_modules/pdfjs-dist/legacy/build/pdf.mjs";
 import { reconstructPageLines, buildHardwareIndex } from "../extension/lib/parser.js";
+import { disassembleBusTrace, formatDisassemblyMarkdown } from "../extension/lib/bus_disassembler.js";
 import {
   decodeRegisterHex,
   diffRegisterHex,
@@ -20,7 +21,8 @@ import {
 
 function usage() {
   console.error(
-    "Usage: siliconlens <datasheet.pdf> [--format summary|header|rust|svd|kicad|csv|json] [--out <path>] [--decode REG=0xHEX] [--diff REG=0xOLD:0xNEW]"
+    "Usage: siliconlens <datasheet.pdf> [--format summary|header|rust|svd|kicad|csv|json] [--out <path>] [--decode REG=0xHEX] [--diff REG=0xOLD:0xNEW]\n"
+    + "       siliconlens <datasheet.pdf> --trace <file> [--bus i2c|spi] [--addr 0x40] [--endian be|le] [--format md|json] [--out <path>]"
   );
   process.exit(1);
 }
@@ -29,18 +31,39 @@ const args = process.argv.slice(2);
 if (!args.length || args.includes("-h") || args.includes("--help")) usage();
 
 let pdfPath = "";
-let format = "summary";
+let format;
 let outPath = "";
 let decodeSpec = "";
 let diffSpec = "";
+let tracePath = "";
+const traceOptions = {};
+const traceFlags = { "--bus": "bus", "--addr": "deviceAddress", "--endian": "endian" };
 
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
-  if (a === "--format" || a === "-f") format = (args[++i] || "summary").toLowerCase();
+  if (a === "--format" || a === "-f") {
+    if (!args[i + 1] || args[i + 1].startsWith("-")) usage();
+    format = args[++i].toLowerCase();
+  }
   else if (a === "--out" || a === "-o") outPath = args[++i] || "";
   else if (a === "--decode" || a === "-d") decodeSpec = args[++i] || "";
   else if (a === "--diff") diffSpec = args[++i] || "";
+  else if (a === "--trace" || Object.hasOwn(traceFlags, a)) {
+    if (!args[i + 1] || args[i + 1].startsWith("-")) usage();
+    const value = args[++i];
+    if (a === "--trace") tracePath = value;
+    else traceOptions[traceFlags[a]] = value;
+  }
   else if (!a.startsWith("-") && !pdfPath) pdfPath = a;
+}
+
+format ??= tracePath ? "md" : "summary";
+if ((tracePath && (decodeSpec || diffSpec || !["md", "json"].includes(format))) ||
+    (!tracePath && Object.keys(traceOptions).length)) usage();
+const isNetworkPath = file => /^[\\/]{2}|^[a-z][a-z\d+.-]*:\/\//i.test(file);
+if (isNetworkPath(pdfPath) || isNetworkPath(tracePath) || isNetworkPath(outPath)) {
+  console.error("PDF, trace and output paths must be local file paths");
+  process.exit(1);
 }
 
 if (!pdfPath || !fs.existsSync(pdfPath)) {
@@ -88,7 +111,15 @@ if (diffSpec) {
 }
 
 let output = "";
-switch (format) {
+if (tracePath) {
+  try {
+    const result = disassembleBusTrace(index, fs.readFileSync(tracePath, "utf8"), traceOptions);
+    output = format === "json" ? JSON.stringify(result, null, 2) : formatDisassemblyMarkdown(result).trimEnd();
+  } catch (error) {
+    console.error("Trace error: " + error.message);
+    process.exit(2);
+  }
+} else switch (format) {
   case "header":
   case "h":
     output = exportCHeader(index);

@@ -9,6 +9,7 @@ import {
   exportCMSIS_SVD, exportKiCadSymbol, exportKiCadPinCSV,
 } from "../extension/lib/exporter.js";
 import { listKiCadPins } from "../landing/engine/kicad-pins.js";
+import { disassembleBusTrace } from "../extension/lib/bus_disassembler.js";
 
 const exporters = new Map([
   ["c-header", exportCHeader], ["rust", exportRustModule], ["svd", exportCMSIS_SVD],
@@ -16,13 +17,14 @@ const exporters = new Map([
 ]);
 const pdfPathSchema = { type: "string", minLength: 1, description: "Path to a local PDF. Absolute paths are recommended." };
 
-function defineTool(name, description, properties, run) {
+function defineTool(name, description, properties, run, schema = {}) {
   return {
     name,
     description,
     inputSchema: {
       type: "object", properties: { pdfPath: pdfPathSchema, ...properties },
       required: ["pdfPath", ...Object.keys(properties)], additionalProperties: false,
+      ...schema,
     },
     run,
   };
@@ -49,12 +51,25 @@ const tools = [
   defineTool("list_pins", "List parsed pins, KiCad electrical types, and datasheet page numbers.", {}, index => ({
     pins: listKiCadPins(index),
   })),
+  defineTool("disassemble_bus_trace", "Decode a local I2C/SPI capture using the PDF register map and lint bus anomalies.", {
+    traceText: { type: "string", minLength: 1, description: "Inline Saleae/Sigrok CSV or hex log." },
+    tracePath: { type: "string", minLength: 1, description: "Path to a local capture file." },
+    bus: { type: "string", enum: ["i2c", "spi"] },
+    deviceAddress: { type: "string", minLength: 1, description: "I2C address filter, for example 0x40." },
+    endian: { type: "string", enum: ["be", "le"] },
+  }, async (index, { traceText, tracePath, bus, deviceAddress, endian }) => {
+    const text = traceText ?? await readLocalFile(tracePath, "tracePath", "utf8");
+    return disassembleBusTrace(index, text, { bus, deviceAddress, endian });
+  }, { required: ["pdfPath"], oneOf: [{ required: ["traceText"] }, { required: ["tracePath"] }] }),
 ];
 
+function readLocalFile(file, label, encoding) {
+  if (/^[\\/]{2}|^[a-z][a-z\d+.-]*:\/\//i.test(file)) throw new Error(label + " must be a local file path");
+  return readFile(file, encoding);
+}
+
 async function parsePdf(pdfPath) {
-  // Reject explicit network paths before asking the OS to open the PDF.
-  if (/^[\\/]{2}|^[a-z][a-z\d+.-]*:\/\//i.test(pdfPath)) throw new Error("pdfPath must be a local file path");
-  const bytes = new Uint8Array(await readFile(pdfPath));
+  const bytes = new Uint8Array(await readLocalFile(pdfPath, "pdfPath"));
   const task = getDocument({ data: bytes, verbosity: 0 });
   const pages = [];
   try {
@@ -105,18 +120,21 @@ async function callTool({ name, arguments: args }) {
   const tool = tools.find(candidate => candidate.name === name);
   try {
     if (!tool) throw new Error(`Unknown tool: ${name}`);
-    const { properties, required } = tool.inputSchema;
-    if (!isObject(args) || Object.keys(args).some(key => !required.includes(key))) {
-      throw new Error(`Expected arguments: ${required.join(", ")}`);
+    const { properties, required, oneOf } = tool.inputSchema;
+    if (!isObject(args) || Object.keys(args).some(key => !Object.hasOwn(properties, key))) {
+      throw new Error("Allowed arguments: " + Object.keys(properties).join(", "));
     }
-    for (const key of required) {
+    for (const key of new Set([...required, ...Object.keys(args)])) {
       const value = args[key];
       if (typeof value !== "string" || !value.trim()) throw new Error(`${key} must be a non-empty string`);
       if (properties[key].enum && !properties[key].enum.includes(value)) {
         throw new Error(`${key} must be one of: ${properties[key].enum.join(", ")}`);
       }
     }
-    const result = tool.run(await parsePdf(args.pdfPath), args);
+    if (oneOf && oneOf.filter(choice => choice.required.every(key => Object.hasOwn(args, key))).length !== 1) {
+      throw new Error("Provide exactly one of traceText or tracePath");
+    }
+    const result = await tool.run(await parsePdf(args.pdfPath), args);
     return typeof result === "string"
       ? { content: textContent(result) }
       : { content: textContent(JSON.stringify(result)), structuredContent: result };

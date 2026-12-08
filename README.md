@@ -63,8 +63,38 @@ Use absolute `pdfPath` values or paths relative to the client's working director
 | `decode_hex` | `registerName`, `hexValue` | Named bit ranges and values, plus a C macro assignment |
 | `export_artifact` | `format` | Artifact text in `c-header`, `rust`, `svd`, `kicad`, or `kicad-csv` format |
 | `list_pins` | | Pin table with KiCad electrical types and datasheet page numbers |
+| `disassemble_bus_trace` | Exactly one of `traceText` or `tracePath`, plus optional `bus`, `deviceAddress`, `endian` | Decoded transactions, bitfields, datasheet pages, and structured anomalies |
 
 Try `decode_hex` with `samples/ti_ina226.pdf`, `CONFIGURATION`, and `0x4127`.
+
+## Bus Trace Disassembler
+
+Use a local datasheet to decode Saleae Logic 2 I2C/SPI CSV, packetized Sigrok-style
+SPI CSV, or compact hex logs. Results cite the PDF page and flag read-only writes,
+reserved bits, width mismatches, I2C NACKs, and unknown register offsets.
+
+```bash
+node bin/siliconlens.mjs samples/ti_ina226.pdf --trace samples/traces/ina226_saleae_i2c.csv --bus i2c --addr 0x40
+node bin/siliconlens.mjs samples/bosch_bme280.pdf --trace samples/traces/bme280_spi_init.csv --format json
+```
+
+The CLI defaults to Markdown and big-endian values. Use `--endian le` for
+little-endian payloads. MCP accepts the same options and either capture text
+or a local file path. In the [Playground](landing/playground.html), open
+**Bus Trace (I2C/SPI)** and select a bundled sample, or load a local PDF and
+drop or paste your own trace. The Playground serves its bundled samples from
+the same origin and processes your files in the browser.
+
+The [sample traces](samples/traces/) are reproducible fixtures in analyzer
+export formats. The INA226 fixture preserves the documented reset bit pattern
+in `0x4127` and sets the previously clear bit 13 in `0x6127` to demonstrate the
+reserved-bit finding. An I2C controller's final read-byte NACK is treated as
+normal when the CSV shows a transaction boundary. SPI CSV uses the first MOSI
+byte as the register command with bit 7 as the read flag. The JavaScript API
+accepts a different `spiReadMask` when the device uses another flag bit.
+Each payload is checked against the addressed register's width. Undocumented
+bits are checked when the PDF supplies a field map, with evidence from the
+extracted reset value taken into account.
 
 ## Quick Start (Chrome Manifest V3 Extension)
 

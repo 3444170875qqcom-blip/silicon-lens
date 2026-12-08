@@ -441,7 +441,7 @@ function svdHex(value, label) {
   return value.toLowerCase();
 }
 
-function svdEnumerations(field) {
+export function parseFieldEnumerations(field) {
   const description = field.description || "";
   const markers = [...description.matchAll(/(?:^|[\s;,—–])(0x[\da-f]+|0b[01]+|\d+)\s*=\s*(?=\S)/gi)];
   const values = new Map();
@@ -524,7 +524,7 @@ export function exportCMSIS_SVD(index, selectedRegisters = null) {
             `              <bitWidth>${f.width}</bitWidth>`,
             `              <access>${svdAccess(f.access)}</access>`
           );
-          const values = svdEnumerations(f);
+          const values = parseFieldEnumerations(f);
           if (values.size) {
             lines.push(`              <enumeratedValues>`);
             for (const [value, label] of values) {

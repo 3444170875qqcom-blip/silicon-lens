@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'" />
+  <link rel="icon" href="data:," />
   <title>SiliconLens Live PDF Playground — Zero-Upload Datasheet Parser, Hex Diff &amp; Rust/C/SVD/KiCad Exporter</title>
   <meta name="description" content="Drop any semiconductor PDF datasheet locally in your browser. Zero bytes uploaded. Extract registers, bitfields, pinouts, diff hex dumps, and export C headers, Rust no_std, CMSIS-SVD, and KiCad 7/8 symbols." />
   <style>
@@ -108,6 +110,39 @@
     .diff-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; margin-top: 8px; }
     .diff-table th, .diff-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #242a31; }
     .diff-table th { color: #8c96a1; font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    [hidden] { display: none !important; }
+    .workbench.trace-active { grid-template-columns: minmax(0, 1fr); }
+    .trace-panel { display: grid; gap: 14px; }
+    .trace-actions, .trace-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .trace-actions select, .trace-actions input, .trace-input {
+      border: 1px solid #404952; border-radius: 3px; background: #171b20; color: #e6ebf0;
+      padding: 6px 8px; font: 12px var(--mono);
+    }
+    .trace-actions label { color: #acb6c0; font: 12px var(--mono); }
+    .trace-actions input { width: 10ch; }
+    .trace-drop { padding: 12px; border: 1px dashed #505b67; border-radius: 4px; }
+    .trace-drop.dragover { border-color: var(--gold-bright); background: #252019; }
+    .trace-input { display: block; width: 100%; min-height: 96px; resize: vertical; margin-top: 8px; }
+    .trace-status { margin: 0; color: #acb6c0; font: 12px var(--mono); }
+    .trace-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin: 0; }
+    .trace-metrics > div { padding: 10px; border: 1px solid #303740; border-radius: 4px; background: #171b20; }
+    .trace-metrics dt { color: #acb6c0; font: 12px var(--mono); }
+    .trace-metrics dd { margin: 4px 0 0; color: #f1f4f8; font: 20px var(--mono); }
+    .trace-scroll { overflow: auto; max-height: 540px; }
+    .trace-timeline { margin-top: 0; }
+    .trace-timeline th { position: sticky; top: 0; background: #191d21; }
+    .trace-timeline td { vertical-align: top; }
+    .trace-timeline td:nth-child(-n+3) { white-space: nowrap; }
+    .trace-timeline a { color: var(--gold-bright); white-space: nowrap; }
+    .trace-pill {
+      padding: 2px 5px; border-radius: 3px; background: #29323b; color: #d8e2ec;
+      font: 11px var(--mono); overflow-wrap: anywhere;
+    }
+    .trace-write { background: #253c57; color: #b8dbff; }
+    .trace-read { background: #1c3c38; color: #a9ead7; }
+    .trace-error { background: #4b252a; color: #ffb6bb; }
+    .trace-warning { background: #49381e; color: #ffd58b; }
+    #traceCopy:disabled { opacity: .55; cursor: default; }
     .diff-chg { background: rgba(224, 108, 117, 0.14); color: #ffd4d8; }
     .diff-chg .val-new { color: var(--green); font-weight: 700; }
     .diff-same { color: #7e8894; }
@@ -170,7 +205,7 @@
   </section>
 
   <main class="wrap">
-    <div class="workbench">
+    <div class="workbench" id="workbench">
       <!-- Left Explorer -->
       <section class="card">
         <div class="card-head">
@@ -179,18 +214,43 @@
             <button class="tab active" data-view="registers" type="button">Registers</button>
             <button class="tab" data-view="pins" type="button">Pins</button>
             <button class="tab" data-view="specs" type="button">Limits</button>
+            <button class="tab" id="showExports" type="button">Exports</button>
+            <button class="tab" id="showBusTrace" data-view="trace" aria-controls="busTracePanel" aria-pressed="false" type="button">Bus Trace (I2C/SPI)</button>
           </div>
         </div>
-        <div class="search-box">
+        <div class="search-box" id="explorerSearch">
           <input id="filterInput" type="text" placeholder="Filter by name, 0x offset, or pin..." />
         </div>
         <div class="list-scroll" id="explorerList">
           <div class="empty-msg">Loading real vendor datasheet...</div>
         </div>
+        <div class="panel-body trace-panel" id="busTracePanel" role="region" aria-labelledby="showBusTrace" hidden>
+          <div class="trace-actions" id="traceSamples">
+            <button class="btn-ghost" data-file="ina226_saleae_i2c.csv" data-pdf="ti_ina226.pdf" data-reg="CONFIGURATION" type="button">INA226 Saleae I2C CSV</button>
+            <button class="btn-ghost" data-file="bme280_spi_init.csv" data-pdf="bosch_bme280.pdf" data-reg="CTRL_MEAS" type="button">BME280 SPI CSV</button>
+            <button class="btn-ghost" data-file="mpu6050_i2c_bringup.txt" data-pdf="invensense_mpu6050.pdf" data-reg="PWR_MGMT_1" type="button">MPU-6050 I2C Log</button>
+          </div>
+          <div class="trace-drop" id="traceDrop">
+            <label for="traceText">Drop a trace here or paste Saleae/Sigrok CSV or a hex log</label>
+            <textarea id="traceText" class="trace-input" spellcheck="false" placeholder="W 0x40: 0x00 0x41 0x27"></textarea>
+          </div>
+          <div class="trace-actions">
+            <label for="traceBus">Bus</label>
+            <select id="traceBus"><option value="">Auto</option><option value="i2c">I2C</option><option value="spi">SPI</option></select>
+            <label for="traceAddr">I2C address</label>
+            <input id="traceAddr" type="text" placeholder="Any" spellcheck="false" />
+            <label for="traceEndian">Byte order</label>
+            <select id="traceEndian"><option value="be">Big endian</option><option value="le">Little endian</option></select>
+            <button id="traceCopy" class="btn-gold" type="button" disabled>Copy Markdown Report</button>
+          </div>
+          <p class="trace-status" id="traceStatus" role="status"></p>
+          <dl class="trace-metrics" id="traceMetrics" hidden></dl>
+          <div class="trace-scroll" id="traceTimeline" hidden></div>
+        </div>
       </section>
 
       <!-- Right Workbench -->
-      <div class="right-stack">
+      <div class="right-stack" id="rightStack">
         <!-- Bidirectional Bitfield Calculator -->
         <section class="card">
           <div class="card-head">
@@ -244,7 +304,7 @@
         </section>
 
         <!-- Multi-Format Exporter -->
-        <section class="card">
+        <section class="card" id="exportsPanel" tabindex="-1">
           <div class="card-head">
             <div class="tabs" id="exportTabs">
               <button class="tab active" data-fmt="rust" type="button">Rust no_std (.rs)</button>
@@ -276,6 +336,7 @@
     import * as pdfjs from "./engine/pdf.mjs";
     import { reconstructPageLines, buildHardwareIndex } from "./engine/parser.js";
     import { listKiCadPins } from "./engine/kicad-pins.js";
+    import { disassembleBusTrace, formatDisassemblyMarkdown } from "./engine/bus_disassembler.js";
     import {
       encodeBitfields,
       decodeRegisterHex,
@@ -297,6 +358,10 @@
       bfValues: {},
       exportFmt: "rust",
       exportCache: {},
+      pdfUrl: null,
+      pdfLoad: 0,
+      traceLoad: 0,
+      traceReport: null,
     };
 
     const statusMsg = document.getElementById("statusMsg");
@@ -319,6 +384,14 @@
     const symbolCount = document.getElementById("symbolCount");
     const symbolLegend = document.getElementById("symbolLegend");
     const symbolNote = document.getElementById("symbolNote");
+    const traceText = document.getElementById("traceText");
+    const traceBus = document.getElementById("traceBus");
+    const traceAddr = document.getElementById("traceAddr");
+    const traceEndian = document.getElementById("traceEndian");
+    const traceCopy = document.getElementById("traceCopy");
+    const traceStatus = document.getElementById("traceStatus");
+    const traceMetrics = document.getElementById("traceMetrics");
+    const traceTimeline = document.getElementById("traceTimeline");
 
     function escHtml(s) {
       return String(s ?? "")
@@ -328,21 +401,36 @@
         .replace(/"/g, "&quot;");
     }
 
-    async function parsePdfBytes(uint8Array, fileName, defaults = {}) {
+    async function loadPdf(fileName, getBytes, defaults = {}) {
+      const request = ++state.pdfLoad;
       const t0 = performance.now();
       statusMsg.textContent = `Parsing ${fileName} locally via pdf.js...`;
       statusMetrics.innerHTML = "";
+      if (state.pdfUrl) URL.revokeObjectURL(state.pdfUrl);
+      state.pdfUrl = null;
+      state.index = null;
+      renderBusTrace();
       try {
-        const doc = await pdfjs.getDocument({ data: uint8Array, verbosity: 0 }).promise;
+        const data = new Uint8Array(await getBytes());
+        if (request !== state.pdfLoad) return false;
+        const pdfBlob = new Blob([data], { type: "application/pdf" });
+        const task = pdfjs.getDocument({ data, verbosity: 0, isEvalSupported: false });
         const pages = [];
-        for (let p = 1; p <= doc.numPages; p++) {
-          const page = await doc.getPage(p);
-          const tc = await page.getTextContent();
-          pages.push({ page: p, rows: reconstructPageLines(tc.items) });
+        try {
+          const doc = await task.promise;
+          for (let p = 1; p <= doc.numPages && request === state.pdfLoad; p++) {
+            const page = await doc.getPage(p);
+            const tc = await page.getTextContent();
+            pages.push({ page: p, rows: reconstructPageLines(tc.items) });
+          }
+        } finally {
+          await task.destroy();
         }
+        if (request !== state.pdfLoad) return false;
         const index = buildHardwareIndex(pages, { fileName });
         const elapsed = Math.round(performance.now() - t0);
         state.index = index;
+        state.pdfUrl = URL.createObjectURL(pdfBlob);
         state.exportCache = {};
 
         statusMsg.textContent = `Parsed ${fileName} locally in ${elapsed} ms · 0 bytes uploaded`;
@@ -363,25 +451,91 @@
         renderExplorer();
         renderKiCadSymbol(index);
         renderExport();
+        renderBusTrace();
+        return true;
       } catch (err) {
+        if (request !== state.pdfLoad) return false;
         statusMsg.textContent = `Parse error: ${err?.message || err}`;
         explorerList.innerHTML = `<div class="empty-msg">Failed to parse PDF: ${escHtml(err?.message || err)}</div>`;
+        renderBusTrace("Select a PDF that SiliconLens can parse.");
+        return false;
       }
     }
 
-    async function loadSample(fileName, defaults) {
-      document.querySelectorAll(".btn-sample").forEach((b) => {
-        b.classList.toggle("active", b.dataset.sample === fileName);
-      });
-      statusMsg.textContent = `Fetching bundled sample ${fileName}...`;
+    async function bundledSample(fileName) {
       const res = await fetch(`./samples/${fileName}`);
       if (!res.ok) throw new Error(`HTTP ${res.status} loading ${fileName}`);
-      const buf = new Uint8Array(await res.arrayBuffer());
-      await parsePdfBytes(buf, fileName, defaults);
+      return res;
+    }
+
+    function loadSample(fileName, defaults) {
+      document.querySelectorAll("[data-sample]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.sample === fileName);
+      });
+      return loadPdf(fileName, async () => (await bundledSample(fileName)).arrayBuffer(), defaults);
+    }
+
+    function renderBusTrace(status) {
+      state.traceReport = null;
+      traceMetrics.hidden = true;
+      traceTimeline.hidden = true;
+      traceCopy.disabled = true;
+      traceCopy.textContent = "Copy Markdown Report";
+      if (status || !traceText.value.trim() || !state.index) {
+        traceStatus.textContent = status ?? (state.index
+          ? `Current PDF: ${state.index.meta.fileName}` : "Waiting for a parsed PDF.");
+        return;
+      }
+      let report;
+      try {
+        report = disassembleBusTrace(state.index, traceText.value, {
+          bus: traceBus.value || undefined,
+          deviceAddress: traceAddr.value.trim() || undefined,
+          endian: traceEndian.value,
+        });
+      } catch (error) {
+        traceStatus.textContent = error.message;
+        return;
+      }
+      state.traceReport = report;
+      traceStatus.textContent = report.transactions.length
+        ? `Decoded with ${state.index.meta.fileName}` : "No transactions match the input and filters.";
+      traceCopy.disabled = false;
+      const { transactions, matchedRegisters, errors, warnings } = report.summary;
+      traceMetrics.innerHTML = [
+        ["Transactions", transactions], ["Matched Registers", matchedRegisters], ["Errors", errors], ["Warnings", warnings],
+      ].map(([label, count]) => `<div><dt>${label}</dt><dd>${count}</dd></div>`).join("");
+      traceMetrics.hidden = false;
+      if (!transactions) return;
+
+      const anomaliesByTx = new Map();
+      for (const anomaly of report.anomalies) {
+        if (!anomaliesByTx.has(anomaly.txIndex)) anomaliesByTx.set(anomaly.txIndex, []);
+        anomaliesByTx.get(anomaly.txIndex).push(anomaly);
+      }
+      const rows = report.transactions.map(tx => {
+        const page = tx.page == null ? "" : `<a target="_blank" rel="noopener" href="${escHtml(state.pdfUrl)}#page=${tx.page}">p. ${tx.page}</a>`;
+        const fields = tx.fields.map(field => {
+          const label = field.label ? ` · ${escHtml(field.label)}` : "";
+          return `<span class="trace-pill" title="Bits ${escHtml(field.bits)} · ${field.valueHex}">${escHtml(field.name)}=${field.value}${label}</span>`;
+        }).join("");
+        const badges = (anomaliesByTx.get(tx.index) ?? []).map(anomaly =>
+          `<span class="trace-pill trace-${anomaly.severity}" title="${escHtml(anomaly.message)}">${anomaly.code}</span>`).join("");
+        const address = tx.deviceAddr === null ? "" : ` · 0x${tx.deviceAddr.toString(16).toUpperCase().padStart(2, "0")}`;
+        return `<tr><td>${tx.timestampSec ?? "—"}</td>
+          <td>${tx.bus}${address}</td><td><span class="trace-pill trace-${tx.direction === "W" ? "write" : "read"}">${tx.direction}</span></td>
+          <td><strong>${escHtml(tx.registerName ?? "Unknown register")}</strong> ${tx.regOffsetHex ?? ""} ${page}</td>
+          <td>${tx.valueHex ?? "—"}</td><td><div class="trace-pills">${fields}</div></td><td><div class="trace-pills">${badges}</div></td></tr>`;
+      });
+      traceTimeline.innerHTML = `<table class="diff-table trace-timeline" aria-label="Decoded bus transactions">
+        <thead><tr><th scope="col">Time (s)</th><th scope="col">Bus</th><th scope="col">R/W</th><th scope="col">Register</th>
+          <th scope="col">Value</th><th scope="col">Bitfields</th><th scope="col">Anomalies</th></tr></thead>
+        <tbody>${rows.join("")}</tbody></table>`;
+      traceTimeline.hidden = false;
     }
 
     function renderExplorer() {
-      if (!state.index) return;
+      if (!state.index || state.view === "trace") return;
       const q = filterInput.value.trim().toLowerCase();
       if (state.view === "registers") {
         const regs = state.index.registers.filter((r) =>
@@ -651,8 +805,9 @@
     }
 
     // Event wiring
-    document.querySelectorAll(".btn-sample").forEach((btn) => {
+    document.querySelectorAll("[data-sample]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        state.traceLoad++;
         loadSample(btn.dataset.sample, {
           reg: btn.dataset.reg,
           before: btn.dataset.before,
@@ -661,35 +816,112 @@
       });
     });
 
-    document.getElementById("pdfInput").addEventListener("change", async (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      document.querySelectorAll(".btn-sample").forEach((b) => b.classList.remove("active"));
-      const buf = new Uint8Array(await f.arrayBuffer());
-      await parsePdfBytes(buf, f.name);
+    function loadLocalPdf(file) {
+      state.traceLoad++;
+      document.querySelectorAll("[data-sample]").forEach(btn => btn.classList.remove("active"));
+      return loadPdf(file.name, () => file.arrayBuffer());
+    }
+
+    document.getElementById("pdfInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (file) loadLocalPdf(file);
+      e.target.value = "";
     });
 
     const dropZone = document.getElementById("dropZone");
     dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
     dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
-    dropZone.addEventListener("drop", async (e) => {
+    dropZone.addEventListener("drop", e => {
       e.preventDefault();
       dropZone.classList.remove("dragover");
-      const f = e.dataTransfer?.files?.[0];
-      if (!f) return;
-      document.querySelectorAll(".btn-sample").forEach((b) => b.classList.remove("active"));
-      const buf = new Uint8Array(await f.arrayBuffer());
-      await parsePdfBytes(buf, f.name);
+      const file = e.dataTransfer.files[0];
+      if (file) loadLocalPdf(file);
     });
 
-    document.querySelectorAll("#explorerTabs .tab").forEach((t) => {
-      t.addEventListener("click", () => {
-        state.view = t.dataset.view;
-        document.querySelectorAll("#explorerTabs .tab").forEach((x) => x.classList.toggle("active", x === t));
-        renderExplorer();
-      });
+    const explorerTabs = document.querySelectorAll("#explorerTabs [data-view]");
+    function selectView(view) {
+      state.view = view;
+      const traceActive = view === "trace";
+      document.getElementById("workbench").classList.toggle("trace-active", traceActive);
+      document.getElementById("busTracePanel").hidden = !traceActive;
+      document.getElementById("rightStack").hidden = traceActive;
+      document.getElementById("explorerSearch").hidden = traceActive;
+      explorerList.hidden = traceActive;
+      for (const tab of explorerTabs) {
+        tab.classList.toggle("active", tab.dataset.view === view);
+        tab.setAttribute("aria-pressed", String(tab.dataset.view === view));
+      }
+      renderExplorer();
+    }
+    explorerTabs.forEach(tab => {
+      tab.setAttribute("aria-pressed", String(tab.dataset.view === state.view));
+      tab.addEventListener("click", () => selectView(tab.dataset.view));
+    });
+    document.getElementById("showExports").addEventListener("click", () => {
+      if (state.view === "trace") selectView("registers");
+      document.getElementById("exportsPanel").focus();
     });
     filterInput.addEventListener("input", renderExplorer);
+
+    document.querySelectorAll("#traceSamples button").forEach(btn => btn.addEventListener("click", async () => {
+      const { file, pdf, reg } = btn.dataset;
+      const request = ++state.traceLoad;
+      traceText.value = "";
+      traceBus.value = "";
+      traceAddr.value = "";
+      traceEndian.value = "be";
+      const pdfReady = loadSample(pdf, { reg });
+      renderBusTrace(`Loading ${file} with ${pdf}…`);
+      try {
+        const [ready, text] = await Promise.all([
+          pdfReady,
+          bundledSample(`traces/${file}`).then(response => response.text()),
+        ]);
+        if (request !== state.traceLoad || !ready) return;
+        traceText.value = text;
+        renderBusTrace();
+      } catch (error) {
+        if (request !== state.traceLoad) return;
+        await pdfReady;
+        if (request === state.traceLoad) renderBusTrace(error.message);
+      }
+    }));
+    traceText.addEventListener("input", () => {
+      state.traceLoad++;
+      renderBusTrace();
+    });
+    traceAddr.addEventListener("input", () => renderBusTrace());
+    for (const control of [traceBus, traceEndian]) control.addEventListener("change", () => renderBusTrace());
+
+    const traceDrop = document.getElementById("traceDrop");
+    traceDrop.addEventListener("dragover", e => { e.preventDefault(); traceDrop.classList.add("dragover"); });
+    traceDrop.addEventListener("dragleave", e => {
+      if (!traceDrop.contains(e.relatedTarget)) traceDrop.classList.remove("dragover");
+    });
+    traceDrop.addEventListener("drop", async e => {
+      e.preventDefault();
+      traceDrop.classList.remove("dragover");
+      const request = ++state.traceLoad;
+      try {
+        const file = e.dataTransfer.files[0];
+        const text = file ? await file.text() : e.dataTransfer.getData("text/plain");
+        if (request !== state.traceLoad) return;
+        traceText.value = text;
+        renderBusTrace();
+      } catch (error) {
+        if (request === state.traceLoad) renderBusTrace(`Could not read trace: ${error.message}`);
+      }
+    });
+    traceCopy.addEventListener("click", async () => {
+      const report = state.traceReport;
+      if (!report) return;
+      try {
+        await navigator.clipboard.writeText(formatDisassemblyMarkdown(report));
+        if (state.traceReport === report) traceCopy.textContent = "Copied Markdown";
+      } catch (error) {
+        if (state.traceReport === report) traceStatus.textContent = `Could not copy Markdown: ${error.message}`;
+      }
+    });
 
     document.getElementById("btnDecodeHex").addEventListener("click", () => {
       if (!state.selectedReg) return;

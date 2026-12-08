@@ -436,12 +436,74 @@ assert.match(exportCMSIS_SVD(edge, [extended]), /<size>16<\/size>/);
 assert.throws(() => exportCMSIS_SVD(edge, [{ ...extended, offset: "42h" }]), /Invalid .*address offset/);
 assert.throws(() => exportCMSIS_SVD(edge, [{ ...extended, fields: [{ ...edgeField, width: 0 }] }]), /Invalid bit range/);
 
-function cli(...args) {
-  const result = spawnSync(process.execPath, ["bin/siliconlens.mjs", "samples/ti_ina219.pdf", ...args], { encoding: "utf8" });
+const { parseBusTrace, disassembleBusTrace, formatDisassemblyMarkdown } = await import("../extension/lib/bus_disassembler.js");
+const trace = name => fs.readFileSync(`samples/traces/${name}`, "utf8");
+const fieldsOf = tx => Object.fromEntries(tx.fields.map(({ name, value }) => [name, value]));
+const inaTrace = trace("ina226_saleae_i2c.csv");
+const inaReport = disassembleBusTrace(ti, inaTrace);
+assert.deepEqual(inaReport.transactions.map(tx => [tx.direction, tx.regOffsetHex, tx.valueHex, tx.ack]), [
+  ["W", "0x00", "0x4127", true], ["R", "0xFE", "0x5449", true], ["W", "0x01", "0x0000", true],
+  ["W", "0x00", "0x6127", true], ["W", "0x00", "0x41", true], ["W", "0x00", "0x4127", false],
+]);
+assert.deepEqual(fieldsOf(inaReport.transactions[0]), { RST: 0, AVG: 0, VBUSCT: 4, VSHCT: 4, MODE: 7 });
+assert.equal(inaReport.transactions[1].registerName, "MANUFACTURER_ID");
+assert.deepEqual(inaReport.transactions[1].rawLine.split("\n").map(line => line.split(",")[1]),
+  ["start", "address", "data", "start", "address", "data", "data", "stop"]);
+assert.deepEqual(inaReport.anomalies.map(a => [a.txIndex, a.code, a.severity, a.page]), [
+  [2, "WRITE_TO_READ_ONLY", "error", 24], [3, "RESERVED_BIT_NONZERO", "warning", 22],
+  [4, "WIDTH_MISMATCH", "error", 22], [5, "NACK", "error", 22],
+]);
+assert.match(inaReport.anomalies[1].message, /0x2000/);
+assert.match(formatDisassemblyMarkdown(inaReport), /CONFIGURATION \(0x00, p\.22\) <= 0x4127/);
+assert.match(formatDisassemblyMarkdown(inaReport), /## Anomalies[\s\S]*WRITE_TO_READ_ONLY/);
+assert.equal(disassembleBusTrace(ti, inaTrace, { deviceAddress: "0x41" }).transactions.length, 0);
+console.log("INA226 trace anomalies:", inaReport.anomalies.map(a => `#${a.txIndex} ${a.code}`).join(", "));
+
+const bmeReport = disassembleBusTrace(bosch, trace("bme280_spi_init.csv"));
+assert.deepEqual(bmeReport.transactions.map(tx => [tx.direction, tx.regOffsetHex, tx.registerName, tx.valueHex]), [
+  ["W", "0xF2", "CTRL_HUM", "0x01"], ["W", "0xF4", "CTRL_MEAS", "0x57"], ["R", "0xD0", "ID", "0x60"],
+]);
+assert.deepEqual(fieldsOf(bmeReport.transactions[1]), { OSRS_T: 2, OSRS_P: 5, MODE: 3 });
+assert.deepEqual(bmeReport.anomalies, []);
+assert.equal(disassembleBusTrace(bosch, "SPI W 0x74 0x57").transactions[0].registerName, "CTRL_MEAS");
+const framedSpi = '"name","type","start_time","duration","mosi","miso"\n"A, SPI",enable,0,0,,\n"A, SPI",result,0.01,0.01,0x54,0xFF\n"A, SPI",result,0.02,0.01,0x00,0x60\n"A, SPI",disable,0.03,0,,';
+assert.deepEqual(parseBusTrace(framedSpi, { spiReadMask: "0x40" }).map(tx => [tx.direction, tx.regOffsetHex, tx.dataBytes]), [["R", "0x14", [0x60]]]);
+
+const mpuReport = disassembleBusTrace(mpu, trace("mpu6050_i2c_bringup.txt"));
+assert.equal(mpuReport.transactions[0].registerName, "PWR_MGMT_1");
+assert.equal(mpuReport.transactions[0].regOffsetHex, "0x6B");
+assert.equal(mpuReport.transactions[0].valueHex, "0x01");
+assert.equal(fieldsOf(mpuReport.transactions[0]).CLKSEL, 1);
+assert.deepEqual(mpuReport.anomalies.map(a => [a.txIndex, a.code]), [[3, "UNKNOWN_REGISTER"]]);
+
+const wide = { registers: [{ name: "WORD", offset: "0x20", bitWidth: 32, page: 4, reset: "0x00000000", access: "RW",
+  description: "TOP: 1 = Ready; RSVD: 0 = Clear", fields: [
+    { name: "TOP", bits: "31:30", msb: 31, lsb: 30, width: 2, description: "0 = Idle; 3 = Active" },
+    { name: "RSVD", bits: "29", msb: 29, lsb: 29, width: 1, description: "" },
+  ],
+}] };
+const littleEndian = disassembleBusTrace(wide, "[0.0012] W 0x40: 0x20 00 00 00 E0", { endian: "le" });
+assert.equal(littleEndian.transactions[0].valueHex, "0xE0000000");
+assert.deepEqual(littleEndian.transactions[0].fields[0], { name: "TOP", bits: "31:30", msb: 31, lsb: 30, value: 3, valueHex: "0x3", label: "Active" });
+assert.equal(littleEndian.anomalies[0].code, "RESERVED_BIT_NONZERO");
+const wideRead = disassembleBusTrace(wide, "R 0x40: 0x20 -> 40 00 00 00");
+assert.equal(wideRead.transactions[0].fields[0].label, "Ready");
+assert.equal(wideRead.transactions[0].fields[1].label, "Clear");
+assert.equal(disassembleBusTrace(ti, "R 0x40: 0xFE -> 49 54", { endian: "le" }).transactions[0].valueHex, "0x5449");
+assert.equal(parseBusTrace("SPI W 0x74 0x57")[0].regOffsetHex, "0x74");
+assert.equal(parseBusTrace("W 0x40: 0x00 0x41 0x27 NACK")[0].ack, false);
+assert.throws(() => parseBusTrace("W 0x40: 0x00 0xGG"), /line 1/i);
+
+function runCli(pdf, ...args) {
+  const result = spawnSync(process.execPath, ["bin/siliconlens.mjs", pdf, ...args], { encoding: "utf8" });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 }
+const cli = (...args) => runCli("samples/ti_ina219.pdf", ...args);
+const cliTraceArgs = ["samples/ti_ina226.pdf", "--trace", "samples/traces/ina226_saleae_i2c.csv", "--bus", "i2c", "--addr", "0x40", "--endian", "be"];
+assert.deepEqual(JSON.parse(runCli(...cliTraceArgs, "--format", "json")), inaReport);
+assert.match(runCli(...cliTraceArgs), /## Timeline[\s\S]*MANUFACTURER\\_ID/);
 const cliSummary = JSON.parse(cli("--format", "summary"));
 assert.equal(cliSummary.meta.pinCount, 8);
 assert.equal(cliSummary.samplePins[1].name, "IN-");
@@ -455,8 +517,11 @@ try {
   fs.rmSync(temp, { recursive: true, force: true });
 }
 
-for (const file of ["parser.js", "exporter.js"]) {
+for (const file of ["parser.js", "exporter.js", "bus_disassembler.js"]) {
   assert.deepEqual(fs.readFileSync(`landing/engine/${file}`), fs.readFileSync(`extension/lib/${file}`));
+}
+for (const file of ["ina226_saleae_i2c.csv", "bme280_spi_init.csv", "mpu6050_i2c_bringup.txt"]) {
+  assert.deepEqual(fs.readFileSync("samples/traces/" + file), fs.readFileSync("landing/samples/traces/" + file));
 }
 
 // Exercise both stdio framings in one session, including a multibyte request ID.
@@ -472,6 +537,9 @@ const mcpProcess = spawnSync(process.execPath, ["bin/siliconlens-mcp.mjs"], {
     toolCall("decode_hex", { registerName: "CONFIGURATION", hexValue: "0x4127" }, 3),
     toolCall("parse_datasheet", {}, 4),
     toolCall("list_pins", {}, 5),
+    toolCall("disassemble_bus_trace", { tracePath: "samples/traces/ina226_saleae_i2c.csv", bus: "i2c", deviceAddress: "0x40", endian: "be" }, 6),
+    toolCall("disassemble_bus_trace", { traceText: "R 0x40: 0xFE -> 54 49" }, 7),
+    toolCall("disassemble_bus_trace", { traceText: "W 0x40: 0x00", tracePath: "unused.csv" }, 8),
     `Content-Length: ${Buffer.byteLength(exportRequest)}\r\n\r\n${exportRequest}`,
   ].join("\n"),
   timeout: 15_000,
@@ -481,19 +549,23 @@ assert.equal(mcpProcess.status, 0, mcpProcess.stderr.toString());
 const frameStart = mcpProcess.stdout.indexOf("Content-Length:");
 assert.ok(frameStart > 0, "Expected a Content-Length response after the JSON lines");
 const jsonLines = mcpProcess.stdout.subarray(0, frameStart).toString().trimEnd().split("\n");
-const [initialized, listed, decoded, summary, pins] = jsonLines.map(line => JSON.parse(line));
+const [initialized, listed, decoded, summary, pins, busTrace, inlineTrace, invalidTrace] = jsonLines.map(line => JSON.parse(line));
 const headerEnd = mcpProcess.stdout.indexOf("\r\n\r\n", frameStart);
 assert.ok(headerEnd > frameStart);
 const payload = mcpProcess.stdout.subarray(headerEnd + 4);
 assert.equal(mcpProcess.stdout.subarray(frameStart, headerEnd).toString(), `Content-Length: ${payload.length}`);
 const exported = JSON.parse(payload.toString());
-const replies = [initialized, listed, decoded, summary, pins, exported];
-assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 4, 5, "KiCad µ"]);
+const replies = [initialized, listed, decoded, summary, pins, busTrace, inlineTrace, invalidTrace, exported];
+assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 4, 5, 6, 7, 8, "KiCad µ"]);
 for (const reply of replies) assert.equal(reply.jsonrpc, "2.0");
-assert.equal(jsonLines.length, 5);
+assert.equal(jsonLines.length, 8);
 assert.equal(initialized.result.protocolVersion, "2025-11-25");
 assert.deepEqual(initialized.result.capabilities, { tools: {} });
-assert.deepEqual(listed.result.tools.map(tool => tool.name), ["parse_datasheet", "decode_hex", "export_artifact", "list_pins"]);
+assert.deepEqual(listed.result.tools.map(tool => tool.name), ["parse_datasheet", "decode_hex", "export_artifact", "list_pins", "disassemble_bus_trace"]);
+assert.deepEqual(busTrace.result.structuredContent, inaReport);
+assert.equal(inlineTrace.result.structuredContent.transactions[0].valueHex, "0x5449");
+assert.equal(invalidTrace.result.isError, true);
+assert.match(invalidTrace.result.content[0].text, /exactly one/);
 assert.equal(decoded.result.structuredContent.register, "CONFIGURATION");
 assert.deepEqual(decoded.result.structuredContent.fields.map(({ name, bits, value }) => [name, bits, value]), [
   ["RST", "15", 0], ["AVG", "11:9", 0], ["VBUSCT", "8:6", 4], ["VSHCT", "5:3", 4], ["MODE", "2:0", 7],
@@ -506,6 +578,6 @@ assert.deepEqual(summary.result.structuredContent.topRegisters.find(reg => reg.n
 });
 assert.deepEqual(pins.result.structuredContent.pins.filter(pin => pin.name === "SDA").map(pin => [pin.pinNo, pin.electricalType, pin.page]), [[4, "bidirectional", 3]]);
 assert.deepEqual(exported.result.content, [{ type: "text", text: tiSym }]);
-console.log("MCP stdio smoke: initialize, four tools, INA226 decode and KiCad export (JSON lines + Content-Length).");
+console.log("MCP stdio smoke: five tools, bus trace path/text, INA226 decode and KiCad export (JSON lines + Content-Length).");
 
-console.log("\nPASS: 12 real PDFs, KiCad/ERC/grid, CMSIS-SVD/XML/enums, C/Rust identifiers, CLI, MCP stdio and engine parity.");
+console.log("\nPASS: 12 real PDFs, KiCad/ERC/grid, CMSIS-SVD/XML/enums, C/Rust identifiers, bus disassembly, CLI, MCP stdio and engine parity.");
