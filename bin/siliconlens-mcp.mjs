@@ -10,6 +10,7 @@ import {
 } from "../extension/lib/exporter.js";
 import { listKiCadPins } from "../landing/engine/kicad-pins.js";
 import { disassembleBusTrace } from "../extension/lib/bus_disassembler.js";
+import { auditSchematicAgainstDatasheet } from "../extension/lib/schematic_auditor.js";
 
 const exporters = new Map([
   ["c-header", exportCHeader], ["rust", exportRustModule], ["svd", exportCMSIS_SVD],
@@ -61,6 +62,14 @@ const tools = [
     const text = traceText ?? await readLocalFile(tracePath, "tracePath", "utf8");
     return disassembleBusTrace(index, text, { bus, deviceAddress, endian });
   }, { required: ["pdfPath"], oneOf: [{ required: ["traceText"] }, { required: ["tracePath"] }] }),
+  defineTool("audit_schematic", "Audit a KiCad schematic or exported netlist against a local PDF datasheet.", {
+    schematicText: { type: "string", minLength: 1, description: "Inline KiCad schematic or netlist S-expression." },
+    schematicPath: { type: "string", minLength: 1, description: "Path to a local .kicad_sch or .net file." },
+    ref: { type: "string", minLength: 1, description: "Target component reference, for example U1. Automatically matched when omitted." },
+  }, async (index, { schematicText, schematicPath, ref }) => {
+    const text = schematicText ?? await readLocalFile(schematicPath, "schematicPath", "utf8");
+    return auditSchematicAgainstDatasheet(index, text, { ref });
+  }, { required: ["pdfPath"], oneOf: [{ required: ["schematicText"] }, { required: ["schematicPath"] }] }),
 ];
 
 function readLocalFile(file, label, encoding) {
@@ -132,7 +141,7 @@ async function callTool({ name, arguments: args }) {
       }
     }
     if (oneOf && oneOf.filter(choice => choice.required.every(key => Object.hasOwn(args, key))).length !== 1) {
-      throw new Error("Provide exactly one of traceText or tracePath");
+      throw new Error("Provide exactly one of " + oneOf.flatMap(choice => choice.required).join(" or "));
     }
     const result = await tool.run(await parsePdf(args.pdfPath), args);
     return typeof result === "string"

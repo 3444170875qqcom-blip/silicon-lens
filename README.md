@@ -64,6 +64,7 @@ Use absolute `pdfPath` values or paths relative to the client's working director
 | `export_artifact` | `format` | Artifact text in `c-header`, `rust`, `svd`, `kicad`, or `kicad-csv` format |
 | `list_pins` | | Pin table with KiCad electrical types and datasheet page numbers |
 | `disassemble_bus_trace` | Exactly one of `traceText` or `tracePath`, plus optional `bus`, `deviceAddress`, `endian` | Decoded transactions, bitfields, datasheet pages, and structured anomalies |
+| `audit_schematic` | Exactly one of `schematicText` or `schematicPath`, plus optional `ref` | Schematic status, per-pin connections, voltage limits, and findings with PDF pages |
 
 Try `decode_hex` with `samples/ti_ina226.pdf`, `CONFIGURATION`, and `0x4127`.
 
@@ -96,6 +97,22 @@ Each payload is checked against the addressed register's width. Undocumented
 bits are checked when the PDF supplies a field map, with evidence from the
 extracted reset value taken into account.
 
+## Schematic Audit (KiCad)
+
+Compare a KiCad 7/8 schematic or S-expression `.net` export with a local PDF.
+The audit checks supply and I/O over-voltage, I2C pull-ups, supply decoupling,
+shorts and output conflicts, and floating critical pins.
+
+```bash
+node bin/siliconlens.mjs samples/bosch_bme280.pdf --audit-sch samples/schematics/bme280_smoke_board.kicad_sch --ref U1
+node bin/siliconlens.mjs samples/ti_ina226.pdf --audit-sch samples/schematics/ina226_clean_board.kicad_sch --format json
+```
+
+Markdown is the default. In the [Playground](landing/playground.html), open
+**Schematic Audit (KiCad)** and select a bundled board, or load a local PDF
+and drop or paste a schematic. Use a KiCad netlist export for connectivity
+across multiple sheet files. Local inputs stay on your device.
+
 ## Quick Start (Chrome Manifest V3 Extension)
 
 1. Clone this repository.
@@ -108,7 +125,7 @@ extracted reset value taken into account.
 
 ```bash
 npm install
-npm test          # Runs 12 real-PDF checks, exporter checks, and the MCP stdio smoke test
+npm test          # Runs the 12 real PDFs, exporter, trace, schematic, CLI, and MCP checks
 npm run build:seo # Generates standalone interactive HTML calculators & sitemap.xml in landing/
 ```
 

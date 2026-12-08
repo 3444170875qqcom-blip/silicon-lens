@@ -142,7 +142,15 @@
     .trace-read { background: #1c3c38; color: #a9ead7; }
     .trace-error { background: #4b252a; color: #ffb6bb; }
     .trace-warning { background: #49381e; color: #ffd58b; }
-    #traceCopy:disabled { opacity: .55; cursor: default; }
+    #traceCopy:disabled, #schematicCopy:disabled { opacity: .55; cursor: default; }
+    .audit-findings { display: grid; gap: 8px; }
+    .audit-finding { padding: 10px 12px; border: 1px solid #303740; border-left: 3px solid currentColor; border-radius: 3px; }
+    .audit-finding p { color: #dce3ea; margin: 6px 0 0; }
+    .audit-finding a { color: var(--gold-bright); margin-left: 8px; white-space: nowrap; }
+    .audit-finding-error, #schematicMetrics [data-status="FAIL"] { color: #ffb6bb; }
+    .audit-finding-warning, #schematicMetrics [data-status="WARN"] { color: #ffd58b; }
+    #schematicMetrics [data-status="PASS"] { color: #a9ead7; }
+    #schematicFile { width: auto; max-width: 100%; color: #dce3ea; font: 12px var(--mono); }
     .diff-chg { background: rgba(224, 108, 117, 0.14); color: #ffd4d8; }
     .diff-chg .val-new { color: var(--green); font-weight: 700; }
     .diff-same { color: #7e8894; }
@@ -216,6 +224,7 @@
             <button class="tab" data-view="specs" type="button">Limits</button>
             <button class="tab" id="showExports" type="button">Exports</button>
             <button class="tab" id="showBusTrace" data-view="trace" aria-controls="busTracePanel" aria-pressed="false" type="button">Bus Trace (I2C/SPI)</button>
+            <button class="tab" id="showSchematicAudit" data-view="schematic" aria-controls="schematicPanel" aria-pressed="false" type="button">Schematic Audit (KiCad)</button>
           </div>
         </div>
         <div class="search-box" id="explorerSearch">
@@ -246,6 +255,27 @@
           <p class="trace-status" id="traceStatus" role="status"></p>
           <dl class="trace-metrics" id="traceMetrics" hidden></dl>
           <div class="trace-scroll" id="traceTimeline" hidden></div>
+        </div>
+        <div class="panel-body trace-panel" id="schematicPanel" role="region" aria-labelledby="showSchematicAudit" hidden>
+          <div class="trace-actions" id="schematicSamples">
+            <button class="btn-ghost" data-file="bme280_smoke_board.kicad_sch" data-pdf="bosch_bme280.pdf" type="button">BME280 Smoke-Risk Board</button>
+            <button class="btn-ghost" data-file="ina226_clean_board.kicad_sch" data-pdf="ti_ina226.pdf" type="button">INA226 Clean Reference Board</button>
+          </div>
+          <div class="trace-drop" id="schematicDrop">
+            <label for="schematicText">Drop a KiCad schematic here or paste its contents</label>
+            <textarea id="schematicText" class="trace-input" spellcheck="false" placeholder="(kicad_sch …)"></textarea>
+          </div>
+          <div class="trace-actions">
+            <label for="schematicFile">Local file</label>
+            <input id="schematicFile" type="file" accept=".kicad_sch,.net" />
+            <label for="schematicRef">Target ref</label>
+            <input id="schematicRef" type="text" placeholder="Auto" spellcheck="false" />
+            <button id="schematicCopy" class="btn-gold" type="button" disabled>Copy Markdown Audit</button>
+          </div>
+          <p class="trace-status" id="schematicStatus" role="status"></p>
+          <dl class="trace-metrics" id="schematicMetrics" hidden></dl>
+          <div class="audit-findings" id="schematicFindings" aria-label="Audit findings" hidden></div>
+          <div class="trace-scroll" id="schematicPins" hidden></div>
         </div>
       </section>
 
@@ -337,6 +367,7 @@
     import { reconstructPageLines, buildHardwareIndex } from "./engine/parser.js";
     import { listKiCadPins } from "./engine/kicad-pins.js";
     import { disassembleBusTrace, formatDisassemblyMarkdown } from "./engine/bus_disassembler.js";
+    import { auditSchematicAgainstDatasheet, formatSchematicAuditMarkdown } from "./engine/schematic_auditor.js";
     import {
       encodeBitfields,
       decodeRegisterHex,
@@ -362,6 +393,8 @@
       pdfLoad: 0,
       traceLoad: 0,
       traceReport: null,
+      schematicLoad: 0,
+      schematicReport: null,
     };
 
     const statusMsg = document.getElementById("statusMsg");
@@ -392,6 +425,13 @@
     const traceStatus = document.getElementById("traceStatus");
     const traceMetrics = document.getElementById("traceMetrics");
     const traceTimeline = document.getElementById("traceTimeline");
+    const schematicText = document.getElementById("schematicText");
+    const schematicRef = document.getElementById("schematicRef");
+    const schematicCopy = document.getElementById("schematicCopy");
+    const schematicStatus = document.getElementById("schematicStatus");
+    const schematicMetrics = document.getElementById("schematicMetrics");
+    const schematicFindings = document.getElementById("schematicFindings");
+    const schematicPins = document.getElementById("schematicPins");
 
     function escHtml(s) {
       return String(s ?? "")
@@ -410,6 +450,7 @@
       state.pdfUrl = null;
       state.index = null;
       renderBusTrace();
+      renderSchematicAudit();
       try {
         const data = new Uint8Array(await getBytes());
         if (request !== state.pdfLoad) return false;
@@ -452,12 +493,14 @@
         renderKiCadSymbol(index);
         renderExport();
         renderBusTrace();
+        renderSchematicAudit();
         return true;
       } catch (err) {
         if (request !== state.pdfLoad) return false;
         statusMsg.textContent = `Parse error: ${err?.message || err}`;
         explorerList.innerHTML = `<div class="empty-msg">Failed to parse PDF: ${escHtml(err?.message || err)}</div>`;
         renderBusTrace("Select a PDF that SiliconLens can parse.");
+        renderSchematicAudit("Select a PDF that SiliconLens can parse.");
         return false;
       }
     }
@@ -534,8 +577,54 @@
       traceTimeline.hidden = false;
     }
 
+    function renderSchematicAudit(status) {
+      state.schematicReport = null;
+      schematicCopy.disabled = true;
+      schematicCopy.textContent = "Copy Markdown Audit";
+      for (const element of [schematicMetrics, schematicFindings, schematicPins]) element.hidden = true;
+      if (status || !schematicText.value.trim() || !state.index) {
+        schematicStatus.textContent = status ?? (state.index
+          ? `Current PDF: ${state.index.meta.fileName}` : "Waiting for a parsed PDF.");
+        return;
+      }
+      let report;
+      try {
+        report = auditSchematicAgainstDatasheet(state.index, schematicText.value, { ref: schematicRef.value.trim() });
+      } catch (error) {
+        schematicStatus.textContent = error.message;
+        return;
+      }
+      const { summary, findings, pinAudit } = report;
+      const pageLink = page => page
+        ? `<a target="_blank" rel="noopener" href="${escHtml(state.pdfUrl)}#page=${escHtml(page)}">p. ${escHtml(page)}</a>` : "—";
+      const voltage = value => value === null ? "—" : `${value} V`;
+      state.schematicReport = report;
+      schematicCopy.disabled = false;
+      schematicStatus.textContent = `${summary.targetRef} ${summary.targetValue} · ${state.index.meta.fileName} · ${summary.netCount} nets`;
+      schematicMetrics.innerHTML = `<div><dt>Status</dt><dd data-status="${summary.status}">${summary.status}</dd></div>`
+        + [["Errors", summary.errors], ["Warnings", summary.warnings], ["Checked Pins", summary.checkedPins]]
+          .map(([label, count]) => `<div><dt>${label}</dt><dd>${count}</dd></div>`).join("");
+      schematicFindings.innerHTML = findings.map(finding =>
+        `<article class="audit-finding audit-finding-${finding.severity}">
+          <div class="trace-pills"><span class="trace-pill trace-${finding.severity}">${finding.severity.toUpperCase()}</span>
+          <strong>${finding.code}</strong><span>${escHtml(finding.ref)} pin ${escHtml(finding.pin)} · ${escHtml(finding.net ?? "Unconnected")}</span>
+          ${finding.datasheetPage ? pageLink(finding.datasheetPage) : ""}</div>
+          <p>${escHtml(finding.message)}</p>
+        </article>`).join("");
+      const rows = pinAudit.map(pin => `<tr><td>${escHtml(pin.number)}</td><td>${escHtml(pin.name)}</td>
+        <td>${escHtml(pin.net ?? (pin.noConnect ? "No-connect" : "Unconnected"))}</td>
+        <td>${voltage(pin.voltageV)}</td><td>${voltage(pin.maxVoltageV)}</td><td>${pageLink(pin.datasheetPage)}</td></tr>`);
+      schematicPins.innerHTML = `<table class="diff-table trace-timeline" aria-label="Pin-by-pin schematic audit">
+        <thead><tr><th scope="col">Pin</th><th scope="col">Name</th><th scope="col">Net</th>
+          <th scope="col">Rail</th><th scope="col">PDF Limit</th><th scope="col">Datasheet</th></tr></thead>
+        <tbody>${rows.join("")}</tbody></table>`;
+      schematicMetrics.hidden = false;
+      schematicFindings.hidden = !findings.length;
+      schematicPins.hidden = false;
+    }
+
     function renderExplorer() {
-      if (!state.index || state.view === "trace") return;
+      if (!state.index || state.view === "trace" || state.view === "schematic") return;
       const q = filterInput.value.trim().toLowerCase();
       if (state.view === "registers") {
         const regs = state.index.registers.filter((r) =>
@@ -841,12 +930,13 @@
     const explorerTabs = document.querySelectorAll("#explorerTabs [data-view]");
     function selectView(view) {
       state.view = view;
-      const traceActive = view === "trace";
-      document.getElementById("workbench").classList.toggle("trace-active", traceActive);
-      document.getElementById("busTracePanel").hidden = !traceActive;
-      document.getElementById("rightStack").hidden = traceActive;
-      document.getElementById("explorerSearch").hidden = traceActive;
-      explorerList.hidden = traceActive;
+      const fullWidth = view === "trace" || view === "schematic";
+      document.getElementById("workbench").classList.toggle("trace-active", fullWidth);
+      document.getElementById("busTracePanel").hidden = view !== "trace";
+      document.getElementById("schematicPanel").hidden = view !== "schematic";
+      document.getElementById("rightStack").hidden = fullWidth;
+      document.getElementById("explorerSearch").hidden = fullWidth;
+      explorerList.hidden = fullWidth;
       for (const tab of explorerTabs) {
         tab.classList.toggle("active", tab.dataset.view === view);
         tab.setAttribute("aria-pressed", String(tab.dataset.view === view));
@@ -858,7 +948,7 @@
       tab.addEventListener("click", () => selectView(tab.dataset.view));
     });
     document.getElementById("showExports").addEventListener("click", () => {
-      if (state.view === "trace") selectView("registers");
+      if (state.view === "trace" || state.view === "schematic") selectView("registers");
       document.getElementById("exportsPanel").focus();
     });
     filterInput.addEventListener("input", renderExplorer);
@@ -920,6 +1010,81 @@
         if (state.traceReport === report) traceCopy.textContent = "Copied Markdown";
       } catch (error) {
         if (state.traceReport === report) traceStatus.textContent = `Could not copy Markdown: ${error.message}`;
+      }
+    });
+
+    document.querySelectorAll("#schematicSamples button").forEach(button => button.addEventListener("click", async () => {
+      const { file, pdf } = button.dataset;
+      const request = ++state.schematicLoad;
+      state.traceLoad++;
+      schematicText.value = "";
+      schematicRef.value = "";
+      const pdfReady = loadSample(pdf);
+      const pdfRequest = state.pdfLoad;
+      renderSchematicAudit(`Loading ${file} with ${pdf}…`);
+      try {
+        const [ready, text] = await Promise.all([
+          pdfReady,
+          bundledSample(`schematics/${file}`).then(response => response.text()),
+        ]);
+        if (request !== state.schematicLoad || pdfRequest !== state.pdfLoad || !ready) return;
+        schematicText.value = text;
+        renderSchematicAudit();
+      } catch (error) {
+        await pdfReady;
+        if (request === state.schematicLoad && pdfRequest === state.pdfLoad) renderSchematicAudit(error.message);
+      }
+    }));
+    schematicText.addEventListener("input", () => {
+      state.schematicLoad++;
+      renderSchematicAudit();
+    });
+    schematicRef.addEventListener("input", () => renderSchematicAudit());
+
+    async function readSchematicFile(file) {
+      const request = ++state.schematicLoad;
+      renderSchematicAudit(`Reading ${file.name}…`);
+      try {
+        const text = await file.text();
+        if (request !== state.schematicLoad) return;
+        schematicText.value = text;
+        renderSchematicAudit();
+      } catch (error) {
+        if (request === state.schematicLoad) renderSchematicAudit(`Could not read schematic: ${error.message}`);
+      }
+    }
+
+    const schematicDrop = document.getElementById("schematicDrop");
+    schematicDrop.addEventListener("dragover", e => { e.preventDefault(); schematicDrop.classList.add("dragover"); });
+    schematicDrop.addEventListener("dragleave", e => {
+      if (!schematicDrop.contains(e.relatedTarget)) schematicDrop.classList.remove("dragover");
+    });
+    schematicDrop.addEventListener("drop", e => {
+      e.preventDefault();
+      schematicDrop.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (file) readSchematicFile(file);
+      else {
+        const text = e.dataTransfer.getData("text/plain");
+        if (!text) return;
+        state.schematicLoad++;
+        schematicText.value = text;
+        renderSchematicAudit();
+      }
+    });
+    document.getElementById("schematicFile").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (file) readSchematicFile(file);
+      e.target.value = "";
+    });
+    schematicCopy.addEventListener("click", async () => {
+      const report = state.schematicReport;
+      if (!report) return;
+      try {
+        await navigator.clipboard.writeText(formatSchematicAuditMarkdown(report));
+        if (state.schematicReport === report) schematicCopy.textContent = "Copied Markdown";
+      } catch (error) {
+        if (state.schematicReport === report) schematicStatus.textContent = `Could not copy Markdown: ${error.message}`;
       }
     });
 

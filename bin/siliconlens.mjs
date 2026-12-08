@@ -9,6 +9,7 @@ import path from "node:path";
 import * as pdfjs from "../node_modules/pdfjs-dist/legacy/build/pdf.mjs";
 import { reconstructPageLines, buildHardwareIndex } from "../extension/lib/parser.js";
 import { disassembleBusTrace, formatDisassemblyMarkdown } from "../extension/lib/bus_disassembler.js";
+import { auditSchematicAgainstDatasheet, formatSchematicAuditMarkdown } from "../extension/lib/schematic_auditor.js";
 import {
   decodeRegisterHex,
   diffRegisterHex,
@@ -23,6 +24,7 @@ function usage() {
   console.error(
     "Usage: siliconlens <datasheet.pdf> [--format summary|header|rust|svd|kicad|csv|json] [--out <path>] [--decode REG=0xHEX] [--diff REG=0xOLD:0xNEW]\n"
     + "       siliconlens <datasheet.pdf> --trace <file> [--bus i2c|spi] [--addr 0x40] [--endian be|le] [--format md|json] [--out <path>]"
+    + "\n       siliconlens <datasheet.pdf> --audit-sch <file.kicad_sch|file.net> [--ref U1] [--format md|json] [--out <path>]"
   );
   process.exit(1);
 }
@@ -36,6 +38,8 @@ let outPath = "";
 let decodeSpec = "";
 let diffSpec = "";
 let tracePath = "";
+let schematicPath = "";
+let ref;
 const traceOptions = {};
 const traceFlags = { "--bus": "bus", "--addr": "deviceAddress", "--endian": "endian" };
 
@@ -48,21 +52,24 @@ for (let i = 0; i < args.length; i++) {
   else if (a === "--out" || a === "-o") outPath = args[++i] || "";
   else if (a === "--decode" || a === "-d") decodeSpec = args[++i] || "";
   else if (a === "--diff") diffSpec = args[++i] || "";
-  else if (a === "--trace" || Object.hasOwn(traceFlags, a)) {
+  else if (a === "--trace" || a === "--audit-sch" || a === "--ref" || Object.hasOwn(traceFlags, a)) {
     if (!args[i + 1] || args[i + 1].startsWith("-")) usage();
     const value = args[++i];
     if (a === "--trace") tracePath = value;
+    else if (a === "--audit-sch") schematicPath = value;
+    else if (a === "--ref") ref = value;
     else traceOptions[traceFlags[a]] = value;
   }
   else if (!a.startsWith("-") && !pdfPath) pdfPath = a;
 }
 
-format ??= tracePath ? "md" : "summary";
-if ((tracePath && (decodeSpec || diffSpec || !["md", "json"].includes(format))) ||
+format ??= tracePath || schematicPath ? "md" : "summary";
+if (((tracePath || schematicPath) && (decodeSpec || diffSpec || !["md", "json"].includes(format))) ||
+    (tracePath && schematicPath) || (!schematicPath && ref) ||
     (!tracePath && Object.keys(traceOptions).length)) usage();
 const isNetworkPath = file => /^[\\/]{2}|^[a-z][a-z\d+.-]*:\/\//i.test(file);
-if (isNetworkPath(pdfPath) || isNetworkPath(tracePath) || isNetworkPath(outPath)) {
-  console.error("PDF, trace and output paths must be local file paths");
+if ([pdfPath, tracePath, schematicPath, outPath].some(isNetworkPath)) {
+  console.error("PDF, trace, schematic and output paths must be local file paths");
   process.exit(1);
 }
 
@@ -111,7 +118,15 @@ if (diffSpec) {
 }
 
 let output = "";
-if (tracePath) {
+if (schematicPath) {
+  try {
+    const result = auditSchematicAgainstDatasheet(index, fs.readFileSync(schematicPath, "utf8"), { ref });
+    output = format === "json" ? JSON.stringify(result, null, 2) : formatSchematicAuditMarkdown(result).trimEnd();
+  } catch (error) {
+    console.error("Schematic audit error: " + error.message);
+    process.exit(2);
+  }
+} else if (tracePath) {
   try {
     const result = disassembleBusTrace(index, fs.readFileSync(tracePath, "utf8"), traceOptions);
     output = format === "json" ? JSON.stringify(result, null, 2) : formatDisassemblyMarkdown(result).trimEnd();

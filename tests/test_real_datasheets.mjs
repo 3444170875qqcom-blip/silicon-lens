@@ -494,6 +494,66 @@ assert.equal(parseBusTrace("SPI W 0x74 0x57")[0].regOffsetHex, "0x74");
 assert.equal(parseBusTrace("W 0x40: 0x00 0x41 0x27 NACK")[0].ack, false);
 assert.throws(() => parseBusTrace("W 0x40: 0x00 0xGG"), /line 1/i);
 
+const { parseKicadSchematic, auditSchematicAgainstDatasheet, formatSchematicAuditMarkdown } = await import("../extension/lib/schematic_auditor.js");
+const smokePath = "samples/schematics/bme280_smoke_board.kicad_sch";
+const cleanPath = "samples/schematics/ina226_clean_board.kicad_sch";
+const smokeText = fs.readFileSync(smokePath, "utf8");
+const cleanText = fs.readFileSync(cleanPath, "utf8");
+const smokeAudit = auditSchematicAgainstDatasheet(bosch, smokeText);
+assert.equal(smokeAudit.summary.status, "FAIL");
+assert.deepEqual(smokeAudit.findings.filter(f => f.code === "OVER_VOLTAGE_SUPPLY").map(f => [f.pin, f.net, f.datasheetPage]).sort(), [["6", "+5V", 8], ["8", "+5V", 8]]);
+assert.deepEqual(smokeAudit.findings.filter(f => f.code === "MISSING_I2C_PULLUP").map(f => f.pin).sort(), ["3", "4"]);
+assert.equal(smokeAudit.findings.filter(f => f.code === "MISSING_DECOUPLING_CAP").length, 1);
+assert.match(formatSchematicAuditMarkdown(smokeAudit), /OVER_VOLTAGE_SUPPLY.*p\. 8/);
+const cleanAudit = auditSchematicAgainstDatasheet(ti, cleanText);
+assert.deepEqual([cleanAudit.summary.status, cleanAudit.summary.errors, cleanAudit.summary.warnings, cleanAudit.summary.checkedPins], ["PASS", 0, 0, 10]);
+assert.deepEqual(cleanAudit.pinAudit.filter(p => ["A0", "A1", "VS"].includes(p.name)).map(p => [p.name, p.net, p.voltageV]), [["A1", "GND", 0], ["A0", "GND", 0], ["VS", "+3V3", 3.3]]);
+console.log("BME280 schematic:", smokeAudit.summary.status, smokeAudit.findings.map(f => `${f.code} ${f.ref}.${f.pin} (${f.net}, p.${f.datasheetPage})`).join(", "));
+console.log("INA226 schematic:", cleanAudit.summary.status, `${cleanAudit.summary.errors} errors, ${cleanAudit.summary.warnings} warnings, ${cleanAudit.summary.checkedPins} checked pins`);
+
+const syntheticNetlist = `(export (version "E")
+  (components (comp (ref U1) (value INA226) (libsource (lib Sensor) (part INA226))))
+  (libparts (libpart (lib Sensor) (part INA226) (pins (pin (num 6) (name VS) (type power_in)))))
+  (nets (net (code 1) (name /BUS) (node (ref U1) (pin 4) (pinfunction SDA) (pintype bidirectional))
+      (node (ref U1) (pin 5) (pinfunction SCL) (pintype input)))
+    (net (code 2) (name "unconnected-(U1-VS-Pad6)") (node (ref U1) (pin 6) (pintype power_in)))
+    (net (code 3) (name "unconnected-(U1-GND-Pad7)") (node (ref U1) (pin 7) (pinfunction GND) (pintype power_in+no_connect)))))`;
+const shortAudit = auditSchematicAgainstDatasheet(ti, syntheticNetlist, { ref: "u1" });
+assert.deepEqual(shortAudit.findings.filter(f => f.code === "PIN_CONFLICT_OR_SHORT").map(f => [f.pin, f.net]), [["4", "/BUS"]]);
+assert.deepEqual(shortAudit.findings.filter(f => f.code === "FLOATING_CRITICAL_PIN").map(f => f.pin), ["6"]);
+
+const driverNetlist = `(export (components (comp (ref U1) (value TEST1234)) (comp (ref U2) (value DRIVER)))
+  (nets (net (code 1) (name /+5V)
+    (node (ref U1) (pin 1) (pinfunction GPIO1) (pintype output))
+    (node (ref U2) (pin 3) (pinfunction OUT) (pintype output)))
+    (net (code 2) (name "unconnected-(U1-SDI/SDA-Pad2)")
+      (node (ref U1) (pin 2) (pinfunction "SDI/SDA") (pintype bidirectional+no_connect)))))`;
+const driverAudit = auditSchematicAgainstDatasheet({
+  meta: { title: "TEST1234" },
+  pins: [{ pinNo: 1, name: "GPIO1", type: "Digital output", page: 2 }],
+  specs: [{ parameter: "Digital I/O voltage", value: "Maximum | 3.6 V", page: 9 }],
+}, driverNetlist);
+assert.deepEqual(driverAudit.findings.map(f => [f.code, f.pin, f.datasheetPage]), [
+  ["PIN_CONFLICT_OR_SHORT", "1", 2], ["OVER_VOLTAGE_SUPPLY", "1", 9],
+]);
+assert.deepEqual(driverAudit.pinAudit.map(p => [p.net, p.noConnect]), [["/+5V", false], [null, true]]);
+
+const topology = `(kicad_sch (lib_symbols (symbol "Test:IC"
+  (symbol "IC_1_1" (pin input line (at 2 3 0) (name "SIGNAL") (number "1")))))
+  (symbol (lib_id "Test:IC") (at 10 10 90) (mirror x) (unit 1) (property "Reference" "U1"))
+  (wire (pts (xy 4 12) (xy 10 12))) (wire (pts (xy 6 10) (xy 6 14)))
+  (label "Main" (at 4 12 0)) (global_label "Crossing" (at 6 14 0))
+  (hierarchical_label "Main" (at 1 1 0)) (label "3.3V" (at 1 1 0)))`;
+const parsedTopology = parseKicadSchematic(topology);
+assert.deepEqual(parsedTopology.components[0].pins[0], { number: "1", name: "SIGNAL", electricalType: "input", x: 7, y: 12, net: "Main" });
+assert.deepEqual(parsedTopology.nets.map(n => [n.name, n.voltageV]).sort(), [["Crossing", null], ["Main", 3.3]]);
+assert.equal(parseKicadSchematic(topology.replace(/\)$/, " (junction (at 6 12)))")).nets.length, 1);
+const railShort = topology.replace(/\)$/, ' (label "GND" (at 1 1 0)))');
+assert.equal(parseKicadSchematic(railShort).nets.find(net => net.name === "Main").voltageV, null);
+const railShortAudit = auditSchematicAgainstDatasheet({ pins: [], specs: [] }, railShort, { ref: "U1" });
+assert.deepEqual(railShortAudit.findings.map(f => [f.code, f.net]), [["PIN_CONFLICT_OR_SHORT", "Main"]]);
+assert.throws(() => parseKicadSchematic("(kicad_sch"), /S-expression/);
+
 function runCli(pdf, ...args) {
   const result = spawnSync(process.execPath, ["bin/siliconlens.mjs", pdf, ...args], { encoding: "utf8" });
   assert.ifError(result.error);
@@ -504,6 +564,8 @@ const cli = (...args) => runCli("samples/ti_ina219.pdf", ...args);
 const cliTraceArgs = ["samples/ti_ina226.pdf", "--trace", "samples/traces/ina226_saleae_i2c.csv", "--bus", "i2c", "--addr", "0x40", "--endian", "be"];
 assert.deepEqual(JSON.parse(runCli(...cliTraceArgs, "--format", "json")), inaReport);
 assert.match(runCli(...cliTraceArgs), /## Timeline[\s\S]*MANUFACTURER\\_ID/);
+assert.deepEqual(JSON.parse(runCli("samples/bosch_bme280.pdf", "--audit-sch", smokePath, "--ref", "U1", "--format", "json")), smokeAudit);
+assert.match(runCli("samples/ti_ina226.pdf", "--audit-sch", cleanPath), /PASS[\s\S]*Pin-by-pin/);
 const cliSummary = JSON.parse(cli("--format", "summary"));
 assert.equal(cliSummary.meta.pinCount, 8);
 assert.equal(cliSummary.samplePins[1].name, "IN-");
@@ -517,8 +579,11 @@ try {
   fs.rmSync(temp, { recursive: true, force: true });
 }
 
-for (const file of ["parser.js", "exporter.js", "bus_disassembler.js"]) {
+for (const file of ["parser.js", "exporter.js", "bus_disassembler.js", "schematic_auditor.js"]) {
   assert.deepEqual(fs.readFileSync(`landing/engine/${file}`), fs.readFileSync(`extension/lib/${file}`));
+}
+for (const file of [smokePath, cleanPath]) {
+  assert.deepEqual(fs.readFileSync(`landing/${file}`), fs.readFileSync(file));
 }
 for (const file of ["ina226_saleae_i2c.csv", "bme280_spi_init.csv", "mpu6050_i2c_bringup.txt"]) {
   assert.deepEqual(fs.readFileSync("samples/traces/" + file), fs.readFileSync("landing/samples/traces/" + file));
@@ -540,6 +605,9 @@ const mcpProcess = spawnSync(process.execPath, ["bin/siliconlens-mcp.mjs"], {
     toolCall("disassemble_bus_trace", { tracePath: "samples/traces/ina226_saleae_i2c.csv", bus: "i2c", deviceAddress: "0x40", endian: "be" }, 6),
     toolCall("disassemble_bus_trace", { traceText: "R 0x40: 0xFE -> 54 49" }, 7),
     toolCall("disassemble_bus_trace", { traceText: "W 0x40: 0x00", tracePath: "unused.csv" }, 8),
+    toolCall("audit_schematic", { schematicPath: cleanPath, ref: "U1" }, 9),
+    toolCall("audit_schematic", { pdfPath: "samples/bosch_bme280.pdf", schematicText: smokeText }, 10),
+    toolCall("audit_schematic", { schematicPath: cleanPath, schematicText: cleanText }, 11),
     `Content-Length: ${Buffer.byteLength(exportRequest)}\r\n\r\n${exportRequest}`,
   ].join("\n"),
   timeout: 15_000,
@@ -549,19 +617,23 @@ assert.equal(mcpProcess.status, 0, mcpProcess.stderr.toString());
 const frameStart = mcpProcess.stdout.indexOf("Content-Length:");
 assert.ok(frameStart > 0, "Expected a Content-Length response after the JSON lines");
 const jsonLines = mcpProcess.stdout.subarray(0, frameStart).toString().trimEnd().split("\n");
-const [initialized, listed, decoded, summary, pins, busTrace, inlineTrace, invalidTrace] = jsonLines.map(line => JSON.parse(line));
+const [initialized, listed, decoded, summary, pins, busTrace, inlineTrace, invalidTrace, auditPath, auditText, invalidAudit] = jsonLines.map(line => JSON.parse(line));
 const headerEnd = mcpProcess.stdout.indexOf("\r\n\r\n", frameStart);
 assert.ok(headerEnd > frameStart);
 const payload = mcpProcess.stdout.subarray(headerEnd + 4);
 assert.equal(mcpProcess.stdout.subarray(frameStart, headerEnd).toString(), `Content-Length: ${payload.length}`);
 const exported = JSON.parse(payload.toString());
-const replies = [initialized, listed, decoded, summary, pins, busTrace, inlineTrace, invalidTrace, exported];
-assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 4, 5, 6, 7, 8, "KiCad µ"]);
+const replies = [initialized, listed, decoded, summary, pins, busTrace, inlineTrace, invalidTrace, auditPath, auditText, invalidAudit, exported];
+assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, "KiCad µ"]);
 for (const reply of replies) assert.equal(reply.jsonrpc, "2.0");
-assert.equal(jsonLines.length, 8);
+assert.equal(jsonLines.length, 11);
 assert.equal(initialized.result.protocolVersion, "2025-11-25");
 assert.deepEqual(initialized.result.capabilities, { tools: {} });
-assert.deepEqual(listed.result.tools.map(tool => tool.name), ["parse_datasheet", "decode_hex", "export_artifact", "list_pins", "disassemble_bus_trace"]);
+assert.deepEqual(listed.result.tools.map(tool => tool.name), ["parse_datasheet", "decode_hex", "export_artifact", "list_pins", "disassemble_bus_trace", "audit_schematic"]);
+assert.deepEqual(auditPath.result.structuredContent, cleanAudit);
+assert.deepEqual(auditText.result.structuredContent, smokeAudit);
+assert.equal(invalidAudit.result.isError, true);
+assert.match(invalidAudit.result.content[0].text, /exactly one of schematicText or schematicPath/);
 assert.deepEqual(busTrace.result.structuredContent, inaReport);
 assert.equal(inlineTrace.result.structuredContent.transactions[0].valueHex, "0x5449");
 assert.equal(invalidTrace.result.isError, true);
@@ -578,6 +650,6 @@ assert.deepEqual(summary.result.structuredContent.topRegisters.find(reg => reg.n
 });
 assert.deepEqual(pins.result.structuredContent.pins.filter(pin => pin.name === "SDA").map(pin => [pin.pinNo, pin.electricalType, pin.page]), [[4, "bidirectional", 3]]);
 assert.deepEqual(exported.result.content, [{ type: "text", text: tiSym }]);
-console.log("MCP stdio smoke: five tools, bus trace path/text, INA226 decode and KiCad export (JSON lines + Content-Length).");
+console.log("MCP stdio smoke: six tools, bus trace and schematic path/text, INA226 decode and KiCad export (JSON lines + Content-Length).");
 
-console.log("\nPASS: 12 real PDFs, KiCad/ERC/grid, CMSIS-SVD/XML/enums, C/Rust identifiers, bus disassembly, CLI, MCP stdio and engine parity.");
+console.log("\nPASS: 12 real PDFs, KiCad/ERC/grid, CMSIS-SVD/XML/enums, C/Rust identifiers, bus disassembly, schematic audit, CLI, MCP stdio and engine parity.");
