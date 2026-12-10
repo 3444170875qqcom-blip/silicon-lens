@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.000
+A 41-page datasheet, no SVD file, so you type the register map by hand.
+
+00:00:05.000 --> 00:00:12.000
+SiliconLens reads the vendor PDF in your browser. TI INA226: ten registers in seven milliseconds. RP2040: 615 pages.
+
+00:00:12.000 --> 00:00:20.000
+Read 0x4127 off the logic analyzer, paste it, and every field comes back named: averaging, conversion times, mode.
+
+00:00:20.000 --> 00:00:27.000
+Export a C header, CMSIS-SVD, Rust no_std, or a KiCad 7 or 8 symbol. Twelve official PDFs, ten vendors.
+
+00:00:27.000 --> 00:00:35.000
+Nothing leaves the machine, so NDA manuals stay put. Free to try on Edge and Firefox. Pro is $19, once.

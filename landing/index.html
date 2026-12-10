@@ -101,6 +101,75 @@
     .chip-card-title { font-family: var(--mono); font-weight: 700; font-size: 15px; margin-bottom: 4px; }
     .chip-card-meta { font-size: 12.5px; color: var(--ink-dim); }
     footer { padding: 26px 0 40px; font-size: 13px; color: var(--ink-dim); }
+
+/* ---------- SiliconSuite Video Dock (0 bytes before load) ---------- */
+.vd{
+  --vd-paper: var(--card, #fffdf9);
+  --vd-rule:  var(--rule, var(--line, #dbd5c9));
+  --vd-ink:   var(--ink, #0f141a);
+  --vd-dim:   var(--ink-3, var(--ink-dim, #5c636d));
+  --vd-brass: var(--brass, var(--gold, #84550f));
+  --vd-brass-hi: var(--brass-3, var(--gold-bright, #e4b664));
+  --vd-vault: var(--vault, var(--dark, #0b0f14));
+  --vd-mono:  var(--mono, ui-monospace, "Cascadia Mono", Consolas, monospace);
+  --vd-ease:  var(--ease, cubic-bezier(.22,1,.36,1));
+  margin: 34px 0 0; padding: 10px; background: var(--vd-paper);
+  border: 1px solid var(--vd-rule); border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(40,30,10,.05), 0 18px 44px rgba(40,30,10,.10);
+}
+.vd-frame{
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 7px;
+  background: linear-gradient(135deg, rgba(200,144,47,.10), transparent 42%), var(--vd-vault);
+  outline: 1px solid rgba(255,255,255,.04); outline-offset: -1px;
+}
+.vd-loop{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  opacity:0; transition: opacity .5s var(--vd-ease); }
+.vd.is-ready .vd-loop{ opacity:1; }
+.vd-play{
+  position:absolute; left:18px; bottom:18px; display:inline-flex; align-items:center; gap:10px;
+  padding:10px 16px 10px 12px; border:1px solid rgba(228,182,100,.55); border-radius:999px;
+  background: rgba(11,15,20,.72); color:#f3eee4; font: 600 14px/1.1 var(--sans, system-ui, sans-serif);
+  cursor:pointer; backdrop-filter: blur(6px);
+  transition: transform .18s var(--vd-ease), background .18s var(--vd-ease), border-color .18s;
+}
+.vd-play small{ display:block; font: 500 11px var(--vd-mono); color:#c9c2b4; letter-spacing:.3px; }
+.vd-play:hover{ background: rgba(11,15,20,.86); border-color: var(--vd-brass-hi); }
+.vd-play:active{ transform: scale(.97); }
+.vd-play:focus-visible{ outline: 2px solid var(--vd-brass-hi); outline-offset: 3px; }
+.vd-play-ico{ width:30px; height:30px; border-radius:50%; background: var(--vd-brass-hi); position:relative; flex:none; }
+.vd-play-ico::after{ content:""; position:absolute; left:11px; top:9px;
+  border-style:solid; border-width:6px 0 6px 10px; border-color: transparent transparent transparent #14100a; }
+.vd-chip{ position:absolute; right:14px; top:14px; padding:4px 9px; border-radius:4px;
+  font: 600 11px var(--vd-mono); letter-spacing:.4px; color:#a9e6c6;
+  background: rgba(70,187,134,.14); border:1px solid rgba(70,187,134,.35); }
+.vd-cap{ display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; padding:12px 6px 4px;
+  font-size:14px; color: var(--vd-dim); }
+.vd-cap-k{ font: 700 11px var(--vd-mono); text-transform:uppercase; letter-spacing:1px; color: var(--vd-brass); }
+.vd-noscript{ display:inline-block; margin:10px 6px 0; color: var(--vd-brass); font: 600 13px var(--vd-mono); }
+.vd-modal{ width:min(1120px, 94vw); padding:0; border:1px solid #25303b; border-radius:12px;
+  background: var(--vault, var(--dark, #0b0f14)); color:#e6ebf1;
+  box-shadow: 0 34px 80px rgba(5,8,12,.45); margin:auto; }
+.vd-modal::backdrop{ background: rgba(15,20,26,.62); backdrop-filter: blur(3px); }
+.vd-modal[open]{ animation: vd-in .28s var(--ease, cubic-bezier(.22,1,.36,1)); }
+@keyframes vd-in{ from{ opacity:0; transform: translateY(10px) scale(.985); } to{ opacity:1; transform:none; } }
+.vd-modal-bar{ display:flex; justify-content:space-between; align-items:center; gap:12px;
+  margin:0; padding:10px 14px; border-bottom:1px solid #25303b;
+  font: 600 12.5px var(--mono, ui-monospace, Consolas, monospace); color:#cfd8e2; }
+.vd-close{ background:transparent; color:#c8d0da; border:1px solid #34414f; border-radius:4px;
+  padding:5px 10px; font:inherit; cursor:pointer; }
+.vd-close:hover{ border-color:#c8902f; color:#e4b664; }
+.vd-close kbd{ font:inherit; opacity:.6; margin-left:4px; }
+.vd-full{ display:block; width:100%; height:auto; aspect-ratio:16/9; background:#000; }
+@media (prefers-reduced-motion: reduce){
+  .vd-loop, .vd-play{ transition:none; }
+  .vd-play:active{ transform:none; }
+  .vd-modal[open]{ animation:none; }
+}
+@media (max-width: 640px){
+  .vd-play{ left:12px; bottom:12px; padding:8px 12px 8px 8px; }
+  .vd-chip{ display:none; }
+}
+
   </style>
 </head>
 <body>
@@ -150,6 +219,30 @@
             <div class="bench-lbl">78 pages · 48 pins · 16 electrical limits</div>
           </div>
         </div>
+      
+        <figure class="vd" data-vd
+                data-poster="./media/silicon-lens-poster.webp"
+                data-loop-webm="./media/silicon-lens-loop.webm"
+                data-loop-mp4="./media/silicon-lens-loop.mp4"
+                data-full="./media/silicon-lens-demo-35s.mp4"
+                data-vtt="./media/silicon-lens-captions.en.vtt">
+          <div class="vd-frame">
+            <video class="vd-loop" muted loop playsinline preload="none"
+                   width="1280" height="720" disablepictureinpicture
+                   aria-hidden="true" tabindex="-1"></video>
+            <button class="vd-play" type="button" aria-haspopup="dialog"
+                    aria-label="Play the 35-second SiliconLens demo with sound">
+              <span class="vd-play-ico" aria-hidden="true"></span>
+              <span class="vd-play-txt">Watch 35 s demo <small>with sound</small></span>
+            </button>
+            <span class="vd-chip" aria-hidden="true">Recorded on this page · 0 B uploaded</span>
+          </div>
+          <figcaption class="vd-cap">
+            <span class="vd-cap-k">§ 00 · Demo</span>
+            Unmodified TI INA226 PDF &rarr; local bitfield decoder &rarr; C .h / CMSIS-SVD / KiCad .kicad_sym export.
+          </figcaption>
+          <noscript><a class="vd-noscript" href="./media/silicon-lens-demo-35s.mp4">Download the 35 s demo (MP4)</a></noscript>
+        </figure>
       </div>
     </section>
 
@@ -505,5 +598,14 @@ Answer strictly using the datasheet facts above and cite exact page numbers (p.X
     document.querySelectorAll(".dtab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.key)));
     setTab("rust");
   </script>
+
+  <dialog class="vd-modal" aria-label="SiliconLens demo video">
+    <form method="dialog" class="vd-modal-bar">
+      <span class="vd-modal-title">SiliconLens · 35 s demo</span>
+      <button class="vd-close" value="close" aria-label="Close video">Close <kbd>Esc</kbd></button>
+    </form>
+    <video class="vd-full" controls playsinline preload="none" width="1280" height="720"></video>
+  </dialog>
+  <script src="./assets/video-dock.js" defer></script>
 </body>
 </html>
