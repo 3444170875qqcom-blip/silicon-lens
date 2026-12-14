@@ -1,0 +1,19 @@
+# SiliconLens (llms.txt)
+
+> Zero-upload local semiconductor PDF datasheet parser, exact bitfield hex decoder & differ, C/Rust/CMSIS-SVD/KiCad symbol exporter, Saleae/Sigrok I2C/SPI bus trace disassembler, KiCad .kicad_sch anti-smoke auditor, browser side panel, CLI, and 7-tool stdio MCP server.
+
+## Links
+- Live Zero-Upload PDF Playground: https://3444170875qqcom-blip.github.io/silicon-lens/playground.html
+- Online Chip Calculators (12 chips, 10 vendors): https://3444170875qqcom-blip.github.io/silicon-lens/
+- Privacy Policy: https://3444170875qqcom-blip.github.io/silicon-lens/privacy.html
+- GitHub Repository (MIT): https://github.com/3444170875qqcom-blip/silicon-lens
+- Agent Skill Instructions: https://raw.githubusercontent.com/3444170875qqcom-blip/silicon-lens/main/SKILL.md
+
+## MCP Server (`bin/siliconlens-mcp.mjs`, stdio JSON-RPC 2.0)
+- `parse_datasheet(pdfPath)`
+- `decode_hex(pdfPath, registerName, hexValue)`
+- `diff_register_hex(pdfPath, registerName, oldHex, newHex)`
+- `export_artifact(pdfPath, format)` (`c-header` | `rust` | `svd` | `kicad` | `kicad-csv`)
+- `list_pins(pdfPath)`
+- `disassemble_bus_trace(pdfPath, tracePath | traceText, bus?, deviceAddress?, endian?)`
+- `audit_schematic(pdfPath, schematicPath | schematicText, ref?)`

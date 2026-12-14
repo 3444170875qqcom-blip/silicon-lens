@@ -182,7 +182,7 @@
         <a href="./index.html">Overview</a>
         <a class="active" href="./playground.html">Live PDF Playground</a>
         <a href="./index.html#chips">12 Chip Calculators</a>
-        <a href="https://github.com/3444170875qqcom-blip/silicon-lens" target="_blank" rel="noopener">GitHub (v0.6.0)</a>
+        <a href="https://github.com/3444170875qqcom-blip/silicon-lens" target="_blank" rel="noopener">GitHub (v0.6.1)</a>
       </nav>
     </div>
   </header>
@@ -192,7 +192,7 @@
       <div class="kicker">Zero-Install Browser Sandbox · Mozilla PDF.js Local Engine · 0 Bytes Uploaded</div>
       <h1>Drop any semiconductor PDF datasheet — parse &amp; export right in this tab.</h1>
       <p class="lead">
-        Runs the exact deterministic <code>(x, y)</code> coordinate parser from SiliconLens v0.6.0 directly in your browser.
+        Runs the exact deterministic <code>(x, y)</code> coordinate parser from SiliconLens v0.6.1 directly in your browser.
         Click any official unmodified vendor PDF below or drop your own NDA datasheet to decode bitfields, diff register hex dumps, and download C, Rust <code>#![no_std]</code>, CMSIS-SVD, and KiCad 7/8 files.
       </p>
 
@@ -339,7 +339,7 @@
             <div class="tabs" id="exportTabs">
               <button class="tab active" data-fmt="rust" type="button">Rust no_std (.rs)</button>
               <button class="tab" data-fmt="header" type="button">C Header (.h)</button>
-              <button class="tab" data-fmt="svd" type="button">CMSIS-SVD (.svd)</button>
+              <button class="tab" data-fmt="svd" type="button">CMSIS-SVD draft (.svd)</button>
               <button class="tab" data-fmt="kicad" type="button">KiCad 7/8 (.kicad_sym)</button>
               <button class="tab" data-fmt="csv" type="button">Pinout CSV (.csv)</button>
               <button class="tab" data-fmt="ctx" type="button">AI Context (.md)</button>
@@ -357,7 +357,7 @@
 
   <footer>
     <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-      <span>SiliconLens v0.6.0 Live Playground · Same open-source JS parser used in Chrome/Edge/Firefox extensions &amp; Node CLI.</span>
+      <span>SiliconLens v0.6.1 Live Playground · Same open-source JS parser used in Chrome/Edge/Firefox extensions &amp; Node CLI.</span>
       <span><a href="./privacy.html" style="color:inherit;">Privacy Policy</a> · Zero telemetry · Zero server upload</span>
     </div>
   </footer>
@@ -387,6 +387,7 @@
       view: "registers",
       selectedReg: null,
       bfValues: {},
+      baseValue: 0,
       exportFmt: "rust",
       exportCache: {},
       pdfUrl: null,
@@ -686,12 +687,13 @@
         diffHost.innerHTML = "";
         return;
       }
-      calcTitle.textContent = `${reg.name} (${reg.offset || "0x00"} · ${reg.bitWidth || 32}-bit)`;
+      calcTitle.textContent = `${reg.name} (${reg.offset || "unknown offset"} · ${reg.bitWidth || 32}-bit)`;
       calcPage.textContent = `Datasheet p.${reg.page} · reset=${reg.reset || "0x0"}`;
 
       const startHex = defaultAfter || (reg.reset && /^0x[0-9a-f]+$/i.test(reg.reset) ? reg.reset : "0x00");
       calcHexIn.value = startHex;
       const decoded = decodeRegisterHex(reg, startHex) || {};
+      state.baseValue = startHex;
       state.bfValues = { ...decoded };
       renderCalc();
 
@@ -718,7 +720,7 @@
       }
       bfGrid.innerHTML = "";
       for (const f of reg.fields) {
-        const maxVal = Number((1n << BigInt(Math.min(f.width || 1, 30))) - 1n);
+        const maxVal = 2 ** f.width - 1;
         const cur = state.bfValues[f.name] ?? 0;
         const cell = document.createElement("div");
         cell.className = "bf-cell";
@@ -741,7 +743,7 @@
     function updateCalcOutput() {
       const reg = state.selectedReg;
       if (!reg) return;
-      const enc = encodeBitfields(reg, state.bfValues);
+      const enc = encodeBitfields(reg, state.bfValues, state.baseValue);
       calcHexIn.value = enc.hex;
       calcHexOut.textContent = `${enc.hex}  (${enc.width}-bit)`;
       calcBinOut.textContent = `BIN: ${enc.bin}`;
@@ -781,7 +783,7 @@
         const idx = state.index;
         if (fmt === "rust") state.exportCache[fmt] = { text: exportRustModule(idx), ext: "rs" };
         else if (fmt === "header") state.exportCache[fmt] = { text: exportCHeader(idx), ext: "h" };
-        else if (fmt === "svd") state.exportCache[fmt] = { text: exportCMSIS_SVD(idx), ext: "svd" };
+        else if (fmt === "svd") state.exportCache[fmt] = { text: exportCMSIS_SVD(idx), ext: "draft.svd" };
         else if (fmt === "kicad") state.exportCache[fmt] = { text: exportKiCadSymbol(idx), ext: "kicad_sym" };
         else if (fmt === "csv") state.exportCache[fmt] = { text: exportKiCadPinCSV(idx), ext: "csv" };
         else state.exportCache[fmt] = { text: exportLLMContext(idx, state.selectedReg?.name || "", []), ext: "md" };
@@ -790,8 +792,15 @@
     }
 
     function renderExport() {
-      const payload = getExportPayload(state.exportFmt);
-      exportPreview.textContent = payload.text || "(Empty export)";
+      const actions = document.querySelectorAll("#btnCopyExport, #btnDownloadExport");
+      try {
+        const payload = getExportPayload(state.exportFmt);
+        exportPreview.textContent = payload.text || "(Empty export)";
+        actions.forEach(button => button.disabled = !payload.text);
+      } catch (error) {
+        exportPreview.textContent = "Export failed: " + error.message;
+        actions.forEach(button => button.disabled = true);
+      }
     }
 
     const pinColors = new Map([
@@ -1092,6 +1101,7 @@
       if (!state.selectedReg) return;
       const dec = decodeRegisterHex(state.selectedReg, calcHexIn.value);
       if (!dec) return;
+      state.baseValue = calcHexIn.value;
       state.bfValues = { ...dec };
       renderCalc();
     });
@@ -1100,6 +1110,7 @@
       const rst = state.selectedReg.reset && /^0x[0-9a-f]+$/i.test(state.selectedReg.reset) ? state.selectedReg.reset : "0x00";
       calcHexIn.value = rst;
       const dec = decodeRegisterHex(state.selectedReg, rst) || {};
+      state.baseValue = calcHexIn.value;
       state.bfValues = { ...dec };
       renderCalc();
     });

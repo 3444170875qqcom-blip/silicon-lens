@@ -1,6 +1,6 @@
 {
   "name": "silicon-lens",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Zero-upload local semiconductor datasheet parser, Chrome side panel, and CLI -> C headers, CMSIS-SVD, KiCad symbols",
   "main": "extension/lib/parser.js",
   "bin": {
@@ -12,6 +12,7 @@
     "extension/lib/",
     "landing/engine/kicad-pins.js",
     "README.md",
+    "SKILL.md",
     "LICENSE"
   ],
   "homepage": "https://3444170875qqcom-blip.github.io/silicon-lens/",
@@ -21,6 +22,7 @@
   },
   "scripts": {
     "test": "node tests/test_real_datasheets.mjs",
+    "build:chrome": "python -X utf8 scripts/build_extension_zips.py",
     "build:seo": "node scripts/build_seo_pages.mjs",
     "cli": "node bin/siliconlens.mjs"
   },

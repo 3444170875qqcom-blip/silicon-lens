@@ -46,6 +46,11 @@ const tools = [
     registerName: { type: "string", minLength: 1, description: "Register name, optionally prefixed with its peripheral and a dot." },
     hexValue: { type: "string", minLength: 1, description: "Unsigned hexadecimal register value, for example 0x4127." },
   }, decodeHex),
+  defineTool("diff_register_hex", "Deterministically compare two hex readings (e.g. working vs failing board) against datasheet bitfields and unmapped/reserved bits with PDF page citation.", {
+    registerName: { type: "string", minLength: 1, description: "Register name, optionally prefixed with its peripheral and a dot." },
+    oldHex: { type: "string", minLength: 1, description: "Baseline/working unsigned hex value, for example 0x4127." },
+    newHex: { type: "string", minLength: 1, description: "New/failing unsigned hex value, for example 0x4927." },
+  }, diffRegisterHexTool),
   defineTool("export_artifact", "Generate a deterministic artifact from a local datasheet.", {
     format: { type: "string", enum: [...exporters.keys()] },
   }, (index, { format }) => exporters.get(format)(index)),
@@ -122,6 +127,61 @@ function decodeHex(index, { registerName, hexValue }) {
   return { register: reg.name, offset: reg.offset, bitWidth: reg.bitWidth, page: reg.page, hexValue: hex, fields, cMacro };
 }
 
+function diffRegisterHexTool(index, { registerName, oldHex, newHex }) {
+  const query = registerName.trim().toUpperCase();
+  const matches = index.registers.filter(reg => reg.name.toUpperCase() === query
+    || (reg.peripheral && `${reg.peripheral}.${reg.name}`.toUpperCase() === query));
+  if (matches.length === 0) throw new Error(`Register not found: ${registerName}`);
+  if (matches.length > 1) throw new Error(`Register name is ambiguous: ${registerName}. Use peripheral.register.`);
+  const [reg] = matches;
+  if (!reg.fields.length) throw new Error(`No bitfields found for register ${reg.name}`);
+
+  const parseUnsigned = (rawStr, label) => {
+    const digits = /^(?:0x)?([\da-f]+(?:_[\da-f]+)*)$/i.exec(rawStr.trim());
+    if (!digits) throw new Error(`${label} must be an unsigned hexadecimal string`);
+    const v = BigInt(`0x${digits[1].replaceAll("_", "")}`);
+    if (v >= 1n << BigInt(reg.bitWidth)) throw new Error(`${label} exceeds the ${reg.bitWidth}-bit register width`);
+    const hex = `0x${v.toString(16).toUpperCase().padStart(Math.ceil(reg.bitWidth / 4), "0")}`;
+    return { value: v, hex };
+  };
+
+  const oldP = parseUnsigned(oldHex, "oldHex");
+  const newP = parseUnsigned(newHex, "newHex");
+  const oldVals = decodeRegisterHex(reg, oldP.hex);
+  const newVals = decodeRegisterHex(reg, newP.hex);
+
+  let mappedMask = 0n;
+  const changedFields = [];
+  for (const f of reg.fields) {
+    const width = BigInt(f.msb - f.lsb + 1);
+    mappedMask |= ((1n << width) - 1n) << BigInt(f.lsb);
+    if (oldVals[f.name] !== newVals[f.name]) {
+      changedFields.push({ name: f.name, bits: f.bits, msb: f.msb, lsb: f.lsb, oldValue: oldVals[f.name], newValue: newVals[f.name] });
+    }
+  }
+  const fullMask = (1n << BigInt(reg.bitWidth)) - 1n;
+  const unmappedMask = fullMask & ~mappedMask;
+  const unmappedOld = oldP.value & unmappedMask;
+  const unmappedNew = newP.value & unmappedMask;
+  const unmappedChanged = unmappedOld ^ unmappedNew;
+  const fmt = (v) => `0x${v.toString(16).toUpperCase().padStart(Math.ceil(reg.bitWidth / 4), "0")}`;
+
+  return {
+    register: reg.name,
+    offset: reg.offset,
+    bitWidth: reg.bitWidth,
+    page: reg.page,
+    oldHex: oldP.hex,
+    newHex: newP.hex,
+    xorMask: fmt(oldP.value ^ newP.value),
+    changedFieldCount: changedFields.length,
+    changedFields,
+    unmappedChanged: unmappedChanged !== 0n,
+    unmappedOldHex: fmt(unmappedOld),
+    unmappedNewHex: fmt(unmappedNew),
+  };
+}
+
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const textContent = text => [{ type: "text", text }];
 
@@ -172,7 +232,7 @@ async function handleMessage(message) {
       result = {
         protocolVersion: protocolVersions.includes(params?.protocolVersion) ? params.protocolVersion : protocolVersions[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "siliconlens-mcp", version: "0.6.0" },
+        serverInfo: { name: "siliconlens-mcp", version: "0.6.1" },
       };
       break;
     case "ping":

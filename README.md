@@ -1,4 +1,4 @@
-# SiliconLens (v0.6.0)
+# SiliconLens (v0.6.1)
 
 [![CI — Multi-Vendor Datasheet Regression Suite](https://github.com/3444170875qqcom-blip/silicon-lens/actions/workflows/ci.yml/badge.svg)](https://github.com/3444170875qqcom-blip/silicon-lens/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -17,7 +17,8 @@ Turn peripheral IC and MCU PDFs directly into width-aware **C register headers (
 
 - **Built for peripheral ICs without SVD**: Mainstream MCUs often ship official CMSIS-SVD files, while thousands of I2C/SPI sensors, PMICs, ADCs, and motor drivers (e.g., TI INA226, Bosch BME280) ship only as unstructured PDFs.
 - **NDA-safe & deterministic**: Runs entirely offline on bundled Mozilla `pdfjs-dist` `(x, y)` glyph coordinate reconstruction — zero bytes leave your machine, and zero LLM bit-shift hallucinations.
-- **Browser-native hardware workflow**: Auto-detects open PDF tabs, sniffs datasheet PDFs from DigiKey/TI/Mouser/ST product pages (`Parse / Sniff`), right-clicks any hex register value on GitHub or web logs to decode bitfields, and jumps directly to cited datasheet page numbers (`p.X`).
+- **Chrome side panel**: invoke the extension on the source tab, then use Parse / Sniff to request access to the selected PDF origin only. Open PDF and local drops work offline. Right-click hex values and choose the target register when ambiguous. Copy Clean AI Context uses the clipboard only.
+- **Engineering exports**: C, Rust and SVD omit unknown offsets and report counts. Missing SVD base addresses are flagged, not set to zero. Supply them before importing the draft. Review all extracted values against the original PDF.
 
 ## Real Vendor Benchmarks (`npm test` — 10 Vendors, 12 Official PDFs)
 
@@ -121,6 +122,8 @@ across multiple sheet files. Local inputs stay on your device.
 4. Select the [`extension/`](extension/) folder.
 5. Open any vendor datasheet PDF tab (or a DigiKey/TI/Mouser part page) and click the **SiliconLens** icon to open the Side Panel.
 
+Build the Chrome ZIP with `npm run build:chrome` (Python 3.9+). For browser smoke tests, install Playwright and its Chromium browser in your test environment, extract the ZIP, then run `node tests/smoke_extension.cjs <extracted-folder>`. Set `SL_SCREENSHOTS=1` to refresh store captures.
+
 ## Run Automated Tests & Static Chip Calculator Pages
 
 ```bash
@@ -132,7 +135,7 @@ npm run build:seo # Generates standalone interactive HTML calculators & sitemap.
 ## Architecture
 
 - [`extension/lib/parser.js`](extension/lib/parser.js) — Coordinate-aware PDF.js line reconstruction, multi-vendor register/bitfield/pinout/spec extractors.
-- [`extension/lib/exporter.js`](extension/lib/exporter.js) — Bidirectional bitfield encoder/decoder, width-aware C headers, ARM CMSIS-SVD XML, KiCad 7/8 `.kicad_sym` (2.54 mm grid), Pinout CSV, and optional BYOK LLM context trimmer.
+- [`extension/lib/exporter.js`](extension/lib/exporter.js) — Bidirectional bitfield encoder/decoder, width-aware C headers, ARM CMSIS-SVD XML, KiCad 7/8 `.kicad_sym` (2.54 mm grid), Pinout CSV, and local clipboard context formatter.
 - [`extension/sidepanel.js`](extension/sidepanel.js) & [`extension/background.js`](extension/background.js) — MV3 Side Panel UI, 5-manual LRU cache, tab PDF auto-detection, webpage PDF sniffer, and right-click context menu hex decoder.
 - [`scripts/build_seo_pages.mjs`](scripts/build_seo_pages.mjs) — Static generator turning any PDF in `samples/` into an interactive online chip calculator + KiCad/SVD preview page under [`landing/chips/`](landing/chips/).
 - [`tests/test_real_datasheets.mjs`](tests/test_real_datasheets.mjs) — Automated end-to-end verification suite.

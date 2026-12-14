@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Texas Instruments ADS1115 Register Bitfield Calculator, Pinout &amp; KiCad Symbol — SiliconLens</title>
-  <meta name="description" content="Free offline-deterministic Texas Instruments ADS1115 datasheet tool: 4 registers (3 bitfield tables), 2 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 57-page official PDF." />
+  <meta name="description" content="Free offline-deterministic Texas Instruments ADS1115 datasheet tool: 4 registers (3 bitfield tables), 10 pins, C header, CMSIS-SVD, and KiCad 7/8 .kicad_sym extracted directly from the 57-page official PDF." />
   <meta name="keywords" content="ADS1115 config register calculator, ADS1115 0x8583 decoder, ADS1115 MUX PGA bitfields, ADS1115 C header" />
   <style>
     :root {
@@ -104,7 +104,7 @@
         <a href="#calculator">Bitfield Calculator</a>
         <a href="#exports">C / SVD / KiCad Exports</a>
         <a href="#pinout">Pinout Table</a>
-        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+        <a href="../index.html#pricing">Chrome Side Panel</a>
       </nav>
     </div>
   </header>
@@ -114,12 +114,12 @@
       <div class="wrap">
         <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / ADS1115</div>
         <h1>Texas Instruments ADS1115 — Register Bitfield Calculator &amp; KiCad / SVD Preview</h1>
-        <p class="lead">16-Bit 860-SPS 4-Channel I2C ADC with PGA &amp; Comparator (16-bit Registers). Parsed locally from the official 57-page datasheet PDF (ti_ads1115.pdf) in 436 ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <p class="lead">16-Bit 860-SPS 4-Channel I2C ADC with PGA &amp; Comparator (16-bit Registers). Parsed locally from the official 57-page datasheet PDF (ti_ads1115.pdf) using local page extraction and indexing.</p>
         <div class="stats">
           <div class="stat"><div class="stat-v">57 pages</div><div class="stat-k">Official PDF parsed locally</div></div>
           <div class="stat"><div class="stat-v">4</div><div class="stat-k">Registers (3 bitfield tables)</div></div>
-          <div class="stat"><div class="stat-v">2</div><div class="stat-k">Pins with KiCad electrical types</div></div>
-          <div class="stat"><div class="stat-v">36</div><div class="stat-k">Electrical limits indexed</div></div>
+          <div class="stat"><div class="stat-v">10</div><div class="stat-k">Pins with KiCad electrical types</div></div>
+          <div class="stat"><div class="stat-v">43</div><div class="stat-k">Electrical limits indexed</div></div>
         </div>
       </div>
     </section>
@@ -169,26 +169,90 @@
 
     <section id="pinout" class="band">
       <div class="wrap">
-        <h2>ADS1115 Pinout &amp; Inferred KiCad Types (2 pins)</h2>
+        <h2>ADS1115 Pinout &amp; Inferred KiCad Types (10 pins)</h2>
         <p class="sec-sub">Filter by pin number, signal name, or peripheral function. Every row links back to its exact datasheet page.</p>
         <input id="pinFilter" class="filter-input" type="search" placeholder="Filter pins (e.g. SDA, VDD, GPIO, SPI)..." />
         <div class="tbl-wrap">
           <table id="pinTable">
             <thead><tr><th>Pin</th><th>Name</th><th>Vendor Type</th><th>KiCad Type</th><th>Function / Notes</th><th>Page</th></tr></thead>
             <tbody><tr>
+      <td class="mono">1</td>
+      <td class="mono strong">ADDR</td>
+      <td>Digital input</td>
+      <td class="mono">input</td>
+      <td>I2C target address select</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">2</td>
+      <td class="mono strong">ALERT/RDY</td>
+      <td>Digital output</td>
+      <td class="mono">output</td>
+      <td>Comparator output or conversion ready (ADS1114 and ADS1115 only). Open-drain output. Connect to VDD using a pullup resis</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">3</td>
+      <td class="mono strong">GND</td>
+      <td>Analog</td>
+      <td class="mono">power_in</td>
+      <td>Ground</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
       <td class="mono">4</td>
       <td class="mono strong">AIN0</td>
-      <td>I/O</td>
-      <td class="mono">bidirectional</td>
-      <td>AIN3</td>
+      <td>Analog input</td>
+      <td class="mono">input</td>
+      <td>Analog input 0</td>
       <td class="mono">p.3</td>
     </tr>
 <tr>
       <td class="mono">5</td>
       <td class="mono strong">AIN1</td>
-      <td>I/O</td>
+      <td>Analog input</td>
+      <td class="mono">input</td>
+      <td>Analog input 1</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">6</td>
+      <td class="mono strong">AIN2</td>
+      <td>Analog input</td>
+      <td class="mono">input</td>
+      <td>Analog input 2 (ADS1115 only)</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">7</td>
+      <td class="mono strong">AIN3</td>
+      <td>Analog input</td>
+      <td class="mono">input</td>
+      <td>Analog input 3 (ADS1115 only)</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">8</td>
+      <td class="mono strong">VDD</td>
+      <td>Analog</td>
+      <td class="mono">power_in</td>
+      <td>Power supply. Connect a 0.1μF, power-supply decoupling capacitor to GND.</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">9</td>
+      <td class="mono strong">SDA</td>
+      <td>Digital I/O</td>
       <td class="mono">bidirectional</td>
-      <td>AIN2</td>
+      <td>Serial data input and output. Connect to VDD using a pullup resistor.</td>
+      <td class="mono">p.3</td>
+    </tr>
+<tr>
+      <td class="mono">10</td>
+      <td class="mono strong">SCL</td>
+      <td>Digital input</td>
+      <td class="mono">input</td>
+      <td>Serial clock input. Connect to VDD using a pullup resistor.</td>
       <td class="mono">p.3</td>
     </tr></tbody>
           </table>
@@ -245,9 +309,9 @@
         <div class="cta-box">
           <div>
             <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
-            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Use Parse / Sniff on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
           </div>
-          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens</a>
         </div>
       </div>
     </section>
@@ -257,7 +321,7 @@
         <h2>More Free Online Chip Calculators &amp; KiCad Previews</h2>
         <div class="chip-grid"><a class="chip-link" href="./adi-adxl345.html">
       <div class="chip-link-title">Analog Devices ADXL345</div>
-      <div class="chip-link-meta">30 regs · 1 pins · 36p PDF</div>
+      <div class="chip-link-meta">30 regs · 14 pins · 36p PDF</div>
     </a>
 <a class="chip-link" href="./bosch-bme280.html">
       <div class="chip-link-title">Bosch Sensortec BME280</div>
@@ -269,11 +333,11 @@
     </a>
 <a class="chip-link" href="./invensense-mpu6050.html">
       <div class="chip-link-title">TDK / InvenSense MPU-6050</div>
-      <div class="chip-link-meta">78 regs · 0 pins · 47p PDF</div>
+      <div class="chip-link-meta">78 regs · 5 pins · 47p PDF</div>
     </a>
 <a class="chip-link" href="./maxim-ds3231.html">
       <div class="chip-link-title">Maxim Integrated DS3231</div>
-      <div class="chip-link-meta">13 regs · 0 pins · 20p PDF</div>
+      <div class="chip-link-meta">13 regs · 16 pins · 20p PDF</div>
     </a>
 <a class="chip-link" href="./microchip-mcp23017.html">
       <div class="chip-link-title">Microchip MCP23017</div>
@@ -293,7 +357,7 @@
     </a>
 <a class="chip-link" href="./ti-ina219.html">
       <div class="chip-link-title">Texas Instruments INA219</div>
-      <div class="chip-link-meta">6 regs · 7 pins · 38p PDF</div>
+      <div class="chip-link-meta">6 regs · 8 pins · 38p PDF</div>
     </a>
 <a class="chip-link" href="./ti-ina226.html">
       <div class="chip-link-title">Texas Instruments INA226</div>
@@ -313,7 +377,7 @@
   <script>
     const CALC_REGS = [{"name":"CONFIG","peripheral":"","offset":"0x01","bitWidth":16,"reset":"0x8583","page":25,"description":"Config Register","fields":[{"name":"OS","bits":"15","lsb":15,"width":1,"reset":"1b","access":"R/W","description":"1b 0b : No effect"},{"name":"MUX","bits":"14:12","lsb":12,"width":3,"reset":"000b","access":"R/W","description":"000b"},{"name":"PGA","bits":"11:9","lsb":9,"width":3,"reset":"010b","access":"R/W","description":"010b"},{"name":"MODE","bits":"8","lsb":8,"width":1,"reset":"1b","access":"R/W","description":"1b"},{"name":"DR","bits":"7:5","lsb":5,"width":3,"reset":"100b","access":"R/W","description":"100b"},{"name":"COMP_MODE","bits":"4","lsb":4,"width":1,"reset":"0b","access":"R/W","description":"0b This bit serves no function on the ADS1113."},{"name":"COMP_POL","bits":"3","lsb":3,"width":1,"reset":"0b","access":"R/W","description":"0b This bit serves no function on the ADS1113."},{"name":"COMP_LAT","bits":"2","lsb":2,"width":1,"reset":"0b","access":"R/W","description":"0b 0b : Nonlatching comparator. The ALERT/RDY pin does not latch when asserted"},{"name":"COMP_QUE","bits":"1:0","lsb":0,"width":2,"reset":"11b","access":"","description":"COMP_QUE[1:0] R/W"}]},{"name":"HI_THRESH","peripheral":"","offset":"0x03","bitWidth":16,"reset":"0x7fff","page":27,"description":"Hi_thresh Register","fields":[{"name":"LO_THRESH","bits":"15:0","lsb":0,"width":16,"reset":"","access":"R/W","description":"8000h Low threshold value"},{"name":"HI_THRESH","bits":"15:0","lsb":0,"width":16,"reset":"","access":"R/W","description":"7FFFh High threshold value"}]}];
     const DEFAULT_HEX = "0x8583";
-    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"ti-ads1115_regs.h","meta":"Texas Instruments ADS1115 · 4 of 4 registers shown","code":"/* Auto-generated by SiliconLens v0.2 (100% local, zero-upload) */\n/* Source: ADS1113, ADS1114, ADS1115 (57 pages) */\n#ifndef ADS1113_ADS1114_ADS1115_REGS_H\n#define ADS1113_ADS1114_ADS1115_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* CONFIG (16-bit reset=0x8583) - Config Register [Datasheet p.25] */\n#define CONFIG_OFFSET    (0x01u)\n#define CONFIG_RESET     (0x8583u)\n#define CONFIG_OS_POS   (15u)\n#define CONFIG_OS_MASK  (0x1u)\n#define CONFIG_OS_BITS  ((0x1u) << 15u) /* [15] R/W 1b */\n#define CONFIG_OS(v)    SL_FIELD_PREP(CONFIG_OS_MASK, CONFIG_OS_POS, (v))\n#define CONFIG_MUX_POS   (12u)\n#define CONFIG_MUX_MASK  (0x7u)\n#define CONFIG_MUX_BITS  ((0x7u) << 12u) /* [14:12] R/W 000b */\n#define CONFIG_MUX(v)    SL_FIELD_PREP(CONFIG_MUX_MASK, CONFIG_MUX_POS, (v))\n#define CONFIG_PGA_POS   (9u)\n#define CONFIG_PGA_MASK  (0x7u)\n#define CONFIG_PGA_BITS  ((0x7u) << 9u) /* [11:9] R/W 010b */\n#define CONFIG_PGA(v)    SL_FIELD_PREP(CONFIG_PGA_MASK, CONFIG_PGA_POS, (v))\n#define CONFIG_MODE_POS   (8u)\n#define CONFIG_MODE_MASK  (0x1u)\n#define CONFIG_MODE_BITS  ((0x1u) << 8u) /* [8] R/W 1b */\n#define CONFIG_MODE(v)    SL_FIELD_PREP(CONFIG_MODE_MASK, CONFIG_MODE_POS, (v))\n#define CONFIG_DR_POS   (5u)\n#define CONFIG_DR_MASK  (0x7u)\n#define CONFIG_DR_BITS  ((0x7u) << 5u) /* [7:5] R/W 100b */\n#define CONFIG_DR(v)    SL_FIELD_PREP(CONFIG_DR_MASK, CONFIG_DR_POS, (v))\n#define CONFIG_COMP_MODE_POS   (4u)\n#define CONFIG_COMP_MODE_MASK  (0x1u)\n#define CONFIG_COMP_MODE_BITS  ((0x1u) << 4u) /* [4] R/W 0b */\n#define CONFIG_COMP_MODE(v)    SL_FIELD_PREP(CONFIG_COMP_MODE_MASK, CONFIG_COMP_MODE_POS, (v))\n#define CONFIG_COMP_POL_POS   (3u)\n#define CONFIG_COMP_POL_MASK  (0x1u)\n#define CONFIG_COMP_POL_BITS  ((0x1u) << 3u) /* [3] R/W 0b */\n#define CONFIG_COMP_POL(v)    SL_FIELD_PREP(CONFIG_COMP_POL_MASK, CONFIG_COMP_POL_POS, (v))\n#define CONFIG_COMP_LAT_POS   (2u)\n#define CONFIG_COMP_LAT_MASK  (0x1u)\n#define CONFIG_COMP_LAT_BITS  ((0x1u) << 2u) /* [2] R/W 0b */\n#define CONFIG_COMP_LAT(v)    SL_FIELD_PREP(CONFIG_COMP_LAT_MASK, CONFIG_COMP_LAT_POS, (v))\n#define CONFIG_COMP_QUE_POS   (0u)\n#define CONFIG_COMP_QUE_MASK  (0x3u)\n#define CONFIG_COMP_QUE_BITS  ((0x3u) << 0u) /* [1:0]  11b */\n#define CONFIG_COMP_QUE(v)    SL_FIELD_PREP(CONFIG_COMP_QUE_MASK, CONFIG_COMP_QUE_POS, (v))\n\n/* HI_THRESH (16-bit reset=0x7fff) - Hi_thresh Register [Datasheet p.27] */\n#define HI_THRESH_OFFSET    (0x03u)\n#define HI_THRESH_RESET     (0x7fffu)\n#define HI_THRESH_LO_THRESH_POS   (0u)\n#define HI_THRESH_LO_THRESH_MASK  (0xFFFFu)\n#define HI_THRESH_LO_THRESH_BITS  ((0xFFFFu) << 0u) /* [15:0] R/W  */\n#define HI_THRESH_LO_THRESH(v)    SL_FIELD_PREP(HI_THRESH_LO_THRESH_MASK, HI_THRESH_LO_THRESH_POS, (v))\n#define HI_THRESH_HI_THRESH_POS   (0u)\n#define HI_THRESH_HI_THRESH_MASK  (0xFFFFu)\n#define HI_THRESH_HI_THRESH_BITS  ((0xFFFFu) << 0u) /* [15:0] R/W  */\n#define HI_THRESH_HI_THRESH(v)    SL_FIELD_PREP(HI_THRESH_HI_THRESH_MASK, HI_THRESH_HI_THRESH_POS, (v))\n\n/* CONVERSION (16-bit reset=0x0000) - Conversion Register [Datasheet p.24] */\n#define CONVERSION_OFFSET    (0x00u)\n#define CONVERSION_RESET     (0x0000u)\n#define CONVERSION_D_POS   (0u)\n#define CONVERSION_D_MASK  (0xFFFFu)\n#define CONVERSION_D_BITS  ((0xFFFFu) << 0u) /* [15:0] R  */\n#define CONVERSION_D(v)    SL_FIELD_PREP(CONVERSION_D_MASK, CONVERSION_D_POS, (v))\n\n/* LO_THRESH (16-bit reset=0x8000) - Lo_thresh Register [Datasheet p.27] */\n#define LO_THRESH_OFFSET    (0x02u)\n#define LO_THRESH_RESET     (0x8000u)\n\n#endif /* ADS1113_ADS1114_ADS1115_REGS_H */"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"ti-ads1115.svd","meta":"Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<device schemaVersion=\"1.3\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>ADS1113_ADS1114_ADS1115<\/name>\n  <version>0.4<\/version>\n  <description>Locally extracted from ADS1113, ADS1114, ADS1115 (57 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>16<\/width>\n  <size>16<\/size>\n  <resetValue>0x00000000<\/resetValue>\n  <resetMask>0xFFFFFFFF<\/resetMask>\n  <peripherals>\n    <peripheral>\n      <name>ADS1113_ADS1114_ADS1115<\/name>\n      <description>ADS1113_ADS1114_ADS1115 register block<\/description>\n      <baseAddress>0x00000000<\/baseAddress>\n      <registers>\n        <register>\n          <name>CONFIG<\/name>\n          <description>Config Register (Datasheet p.25)<\/description>\n          <addressOffset>0x01<\/addressOffset>\n          <size>16<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x8583<\/resetValue>\n          <fields>\n            <field>\n              <name>OS<\/name>\n              <description>1b 0b : No effect<\/description>\n              <bitOffset>15<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MUX<\/name>\n              <description>000b<\/description>\n              <bitOffset>12<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PGA<\/name>\n              <description>010b<\/description>\n              <bitOffset>9<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MODE<\/name>\n              <description>1b<\/description>\n              <bitOffset>8<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DR<\/name>\n              <description>100b<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>COMP_MODE<\/name>\n              <description>0b This bit serves no function on the ADS1113.<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>COMP_POL<\/name>\n              <description>0b This bit serves no function on the ADS1113.<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>COMP_LAT<\/name>\n              <description>0b 0b : Nonlatching comparator. The ALERT/RDY pin does not latch when asserted<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>COMP_QUE<\/name>\n              <description>COMP_QUE[1:0] R/W<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>HI_THRESH<\/name>\n          <description>Hi_thresh Register (Datasheet p.27)<\/description>\n          <addressOffset>0x03<\/addressOffset>\n          <size>16<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x7fff<\/resetValue>\n          <fields>\n            <field>\n              <name>LO_THRESH<\/name>\n              <description>8000h Low threshold value<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>16<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>HI_THRESH<\/name>\n              <description>7FFFh High threshold value<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>16<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>CONVERSION<\/name>\n          <description>Conversion Register (Datasheet p.24)<\/description>\n          <addressOffset>0x00<\/addressOffset>\n          <size>16<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0000<\/resetValue>\n          <fields>\n            <field>\n              <name>D<\/name>\n              <description>0000h 16-bit conversion result<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>16<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>LO_THRESH<\/name>\n          <description>Lo_thresh Register (Datasheet p.27)<\/description>\n          <addressOffset>0x02<\/addressOffset>\n          <size>16<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x8000<\/resetValue>\n        <\/register>\n      <\/registers>\n    <\/peripheral>\n  <\/peripherals>\n<\/device>\n"},"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"ti-ads1115.kicad_sym","meta":"2 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20231120) (generator \"siliconlens\")\n  (symbol \"ADS1113_ADS1114_ADS1115\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -12.7 7.62 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"ADS1113_ADS1114_ADS1115\" (at 12.7 7.62 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -7.62 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"ti_ads1115.pdf\" (at 0 -10.16 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (2 pins)\" (at 0 -12.7 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"ADS1113_ADS1114_ADS1115_0_1\"\n      (rectangle (start -12.7 5.08) (end 12.7 -5.08)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"ADS1113_ADS1114_ADS1115_1_1\"\n      (pin bidirectional line (at -15.24 2.54 0) (length 2.54)\n        (name \"AIN0\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 15.24 2.54 180) (length 2.54)\n        (name \"AIN1\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"ti-ads1115_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n4,AIN0,I/O,bidirectional,ADC,AIN3,p.3\n5,AIN1,I/O,bidirectional,ADC,AIN2,p.3"}};
+    const EXPORTS = {"cheader":{"label":"C Header (.h)","filename":"ti-ads1115_regs.h","meta":"Texas Instruments ADS1115 · Verified offsets: 4 / 4 (omitted 0 registers with unknown offset)","code":"/* Auto-generated by SiliconLens v0.6.1 (100% local, zero-upload) */\n/* Verified offsets: 4 / 4 (omitted 0 registers with unknown offset) */\n/* Source: ADS1113, ADS1114, ADS1115 (57 pages) */\n#ifndef ADS1113_ADS1114_ADS1115_REGS_H\n#define ADS1113_ADS1114_ADS1115_REGS_H\n\n#include <stdint.h>\n\n#define SL_FIELD_PREP(mask, pos, val)  (((uint32_t)(val) & (uint32_t)(mask)) << (pos))\n#define SL_FIELD_GET(mask, pos, reg)   (((uint32_t)(reg) >> (pos)) & (uint32_t)(mask))\n\n/* CONFIG (16-bit reset=0x8583) - Config Register [Datasheet p.25] */\n#define CONFIG_OFFSET    (0x01u)\n#define CONFIG_RESET     (0x8583u)\n#define CONFIG_OS_POS   (15u)\n#define CONFIG_OS_MASK  (0x1u)\n#define CONFIG_OS_BITS  ((0x1u) << 15u) /* [15] R/W 1b */\n#define CONFIG_OS(v)    SL_FIELD_PREP(CONFIG_OS_MASK, CONFIG_OS_POS, (v))\n#define CONFIG_MUX_POS   (12u)\n#define CONFIG_MUX_MASK  (0x7u)\n#define CONFIG_MUX_BITS  ((0x7u) << 12u) /* [14:12] R/W 000b */\n#define CONFIG_MUX(v)    SL_FIELD_PREP(CONFIG_MUX_MASK, CONFIG_MUX_POS, (v))\n#define CONFIG_PGA_POS   (9u)\n#define CONFIG_PGA_MASK  (0x7u)\n#define CONFIG_PGA_BITS  ((0x7u) << 9u) /* [11:9] R/W 010b */\n#define CONFIG_PGA(v)    SL_FIELD_PREP(CONFIG_PGA_MASK, CONFIG_PGA_POS, (v))\n#define CONFIG_MODE_POS   (8u)\n#define CONFIG_MODE_MASK  (0x1u)\n#define CONFIG_MODE_BITS  ((0x1u) << 8u) /* [8] R/W 1b */\n#define CONFIG_MODE(v)    SL_FIELD_PREP(CONFIG_MODE_MASK, CONFIG_MODE_POS, (v))\n#define CONFIG_DR_POS   (5u)\n#define CONFIG_DR_MASK  (0x7u)\n#define CONFIG_DR_BITS  ((0x7u) << 5u) /* [7:5] R/W 100b */\n#define CONFIG_DR(v)    SL_FIELD_PREP(CONFIG_DR_MASK, CONFIG_DR_POS, (v))\n#define CONFIG_COMP_MODE_POS   (4u)\n#define CONFIG_COMP_MODE_MASK  (0x1u)\n#define CONFIG_COMP_MODE_BITS  ((0x1u) << 4u) /* [4] R/W 0b */\n#define CONFIG_COMP_MODE(v)    SL_FIELD_PREP(CONFIG_COMP_MODE_MASK, CONFIG_COMP_MODE_POS, (v))\n#define CONFIG_COMP_POL_POS   (3u)\n#define CONFIG_COMP_POL_MASK  (0x1u)\n#define CONFIG_COMP_POL_BITS  ((0x1u) << 3u) /* [3] R/W 0b */\n#define CONFIG_COMP_POL(v)    SL_FIELD_PREP(CONFIG_COMP_POL_MASK, CONFIG_COMP_POL_POS, (v))\n#define CONFIG_COMP_LAT_POS   (2u)\n#define CONFIG_COMP_LAT_MASK  (0x1u)\n#define CONFIG_COMP_LAT_BITS  ((0x1u) << 2u) /* [2] R/W 0b */\n#define CONFIG_COMP_LAT(v)    SL_FIELD_PREP(CONFIG_COMP_LAT_MASK, CONFIG_COMP_LAT_POS, (v))\n#define CONFIG_COMP_QUE_POS   (0u)\n#define CONFIG_COMP_QUE_MASK  (0x3u)\n#define CONFIG_COMP_QUE_BITS  ((0x3u) << 0u) /* [1:0]  11b */\n#define CONFIG_COMP_QUE(v)    SL_FIELD_PREP(CONFIG_COMP_QUE_MASK, CONFIG_COMP_QUE_POS, (v))\n\n/* HI_THRESH (16-bit reset=0x7fff) - Hi_thresh Register [Datasheet p.27] */\n#define HI_THRESH_OFFSET    (0x03u)\n#define HI_THRESH_RESET     (0x7fffu)\n#define HI_THRESH_LO_THRESH_POS   (0u)\n#define HI_THRESH_LO_THRESH_MASK  (0xFFFFu)\n#define HI_THRESH_LO_THRESH_BITS  ((0xFFFFu) << 0u) /* [15:0] R/W  */\n#define HI_THRESH_LO_THRESH(v)    SL_FIELD_PREP(HI_THRESH_LO_THRESH_MASK, HI_THRESH_LO_THRESH_POS, (v))\n#define HI_THRESH_HI_THRESH_POS   (0u)\n#define HI_THRESH_HI_THRESH_MASK  (0xFFFFu)\n#define HI_THRESH_HI_THRESH_BITS  ((0xFFFFu) << 0u) /* [15:0] R/W  */\n#define HI_THRESH_HI_THRESH(v)    SL_FIELD_PREP(HI_THRESH_HI_THRESH_MASK, HI_THRESH_HI_THRESH_POS, (v))\n\n/* CONVERSION (16-bit reset=0x0000) - Conversion Register [Datasheet p.24] */\n#define CONVERSION_OFFSET    (0x00u)\n#define CONVERSION_RESET     (0x0000u)\n#define CONVERSION_D_POS   (0u)\n#define CONVERSION_D_MASK  (0xFFFFu)\n#define CONVERSION_D_BITS  ((0xFFFFu) << 0u) /* [15:0] R  */\n#define CONVERSION_D(v)    SL_FIELD_PREP(CONVERSION_D_MASK, CONVERSION_D_POS, (v))\n\n/* LO_THRESH (16-bit reset=0x8000) - Lo_thresh Register [Datasheet p.27] */\n#define LO_THRESH_OFFSET    (0x02u)\n#define LO_THRESH_RESET     (0x8000u)\n\n#endif /* ADS1113_ADS1114_ADS1115_REGS_H */"},"svd":{"label":"CMSIS-SVD (.svd)","filename":"ti-ads1115.draft.svd","meta":"Draft: supply missing peripheral bases before import. Verified offsets: 4 / 4 (omitted 0 registers with unknown offset)","code":"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Verified offsets: 4 / 4 (omitted 0 registers with unknown offset) -->\n<device schemaVersion=\"1.3\">\n  <vendor>SiliconLens-Extracted<\/vendor>\n  <name>ADS1113_ADS1114_ADS1115<\/name>\n  <version>0.6.1<\/version>\n  <description>Locally extracted from ADS1113, ADS1114, ADS1115 (57 pages)<\/description>\n  <addressUnitBits>8<\/addressUnitBits>\n  <width>16<\/width>\n  <size>16<\/size>\n  <peripherals>\n    <peripheral>\n      <name>ADS1113_ADS1114_ADS1115<\/name>\n      <description>ADS1113_ADS1114_ADS1115 register block<\/description>\n      <!-- Draft: unknown baseAddress; supply before import. -->\n      <registers>\n        <register>\n          <name>CONFIG<\/name>\n          <description>Config Register (Datasheet p.25)<\/description>\n          <addressOffset>0x01<\/addressOffset>\n          <size>16<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x8583<\/resetValue>\n          <resetMask>0xffff<\/resetMask>\n          <fields>\n            <field>\n              <name>OS<\/name>\n              <description>1b 0b : No effect<\/description>\n              <bitOffset>15<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MUX<\/name>\n              <description>000b<\/description>\n              <bitOffset>12<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>PGA<\/name>\n              <description>010b<\/description>\n              <bitOffset>9<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>MODE<\/name>\n              <description>1b<\/description>\n              <bitOffset>8<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>DR<\/name>\n              <description>100b<\/description>\n              <bitOffset>5<\/bitOffset>\n              <bitWidth>3<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>COMP_MODE<\/name>\n              <description>0b This bit serves no function on the ADS1113.<\/description>\n              <bitOffset>4<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>COMP_POL<\/name>\n              <description>0b This bit serves no function on the ADS1113.<\/description>\n              <bitOffset>3<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>COMP_LAT<\/name>\n              <description>0b 0b : Nonlatching comparator. The ALERT/RDY pin does not latch when asserted<\/description>\n              <bitOffset>2<\/bitOffset>\n              <bitWidth>1<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>COMP_QUE<\/name>\n              <description>COMP_QUE[1:0] R/W<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>2<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>HI_THRESH<\/name>\n          <description>Hi_thresh Register (Datasheet p.27)<\/description>\n          <addressOffset>0x03<\/addressOffset>\n          <size>16<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x7fff<\/resetValue>\n          <resetMask>0xffff<\/resetMask>\n          <fields>\n            <field>\n              <name>LO_THRESH<\/name>\n              <description>8000h Low threshold value<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>16<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n            <field>\n              <name>HI_THRESH<\/name>\n              <description>7FFFh High threshold value<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>16<\/bitWidth>\n              <access>read-write<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>CONVERSION<\/name>\n          <description>Conversion Register (Datasheet p.24)<\/description>\n          <addressOffset>0x00<\/addressOffset>\n          <size>16<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x0000<\/resetValue>\n          <resetMask>0xffff<\/resetMask>\n          <fields>\n            <field>\n              <name>D<\/name>\n              <description>0000h 16-bit conversion result<\/description>\n              <bitOffset>0<\/bitOffset>\n              <bitWidth>16<\/bitWidth>\n              <access>read-only<\/access>\n            <\/field>\n          <\/fields>\n        <\/register>\n        <register>\n          <name>LO_THRESH<\/name>\n          <description>Lo_thresh Register (Datasheet p.27)<\/description>\n          <addressOffset>0x02<\/addressOffset>\n          <size>16<\/size>\n          <access>read-write<\/access>\n          <resetValue>0x8000<\/resetValue>\n          <resetMask>0xffff<\/resetMask>\n        <\/register>\n      <\/registers>\n    <\/peripheral>\n  <\/peripherals>\n<\/device>\n"},"kicad":{"label":"KiCad 7/8 (.kicad_sym)","filename":"ti-ads1115.kicad_sym","meta":"10 pins placed on 2.54 mm schematic grid","code":"(kicad_symbol_lib (version 20220914) (generator siliconlens)\n  (symbol \"ADS1113_ADS1114_ADS1115\" (in_bom yes) (on_board yes)\n    (property \"Reference\" \"U\" (at -15.24 15.24 0) (effects (font (size 1.27 1.27)) (justify left)))\n    (property \"Value\" \"ADS1113_ADS1114_ADS1115\" (at 15.24 15.24 0) (effects (font (size 1.27 1.27)) (justify right)))\n    (property \"Footprint\" \"\" (at 0 -15.24 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Datasheet\" \"ti_ads1115.pdf\" (at 0 -17.78 0) (effects (font (size 1.27 1.27)) hide))\n    (property \"Description\" \"Generated locally by SiliconLens (10 pins)\" (at 0 -20.32 0) (effects (font (size 1.27 1.27)) hide))\n    (symbol \"ADS1113_ADS1114_ADS1115_0_1\"\n      (rectangle (start -15.24 12.7) (end 15.24 -12.7)\n        (stroke (width 0.254) (type default))\n        (fill (type background))\n      )\n    )\n    (symbol \"ADS1113_ADS1114_ADS1115_1_1\"\n      (pin power_in line (at -17.78 10.16 0) (length 2.54)\n        (name \"VDD\" (effects (font (size 1.27 1.27))))\n        (number \"8\" (effects (font (size 1.27 1.27))))\n      )\n      (pin input line (at -17.78 7.62 0) (length 2.54)\n        (name \"ADDR\" (effects (font (size 1.27 1.27))))\n        (number \"1\" (effects (font (size 1.27 1.27))))\n      )\n      (pin input line (at -17.78 5.08 0) (length 2.54)\n        (name \"AIN0\" (effects (font (size 1.27 1.27))))\n        (number \"4\" (effects (font (size 1.27 1.27))))\n      )\n      (pin input line (at -17.78 2.54 0) (length 2.54)\n        (name \"AIN1\" (effects (font (size 1.27 1.27))))\n        (number \"5\" (effects (font (size 1.27 1.27))))\n      )\n      (pin input line (at -17.78 0 0) (length 2.54)\n        (name \"AIN2\" (effects (font (size 1.27 1.27))))\n        (number \"6\" (effects (font (size 1.27 1.27))))\n      )\n      (pin input line (at -17.78 -2.54 0) (length 2.54)\n        (name \"AIN3\" (effects (font (size 1.27 1.27))))\n        (number \"7\" (effects (font (size 1.27 1.27))))\n      )\n      (pin input line (at -17.78 -5.08 0) (length 2.54)\n        (name \"SCL\" (effects (font (size 1.27 1.27))))\n        (number \"10\" (effects (font (size 1.27 1.27))))\n      )\n      (pin power_in line (at -17.78 -7.62 0) (length 2.54)\n        (name \"GND\" (effects (font (size 1.27 1.27))))\n        (number \"3\" (effects (font (size 1.27 1.27))))\n      )\n      (pin open_collector line (at 17.78 10.16 180) (length 2.54)\n        (name \"ALERT/RDY\" (effects (font (size 1.27 1.27))))\n        (number \"2\" (effects (font (size 1.27 1.27))))\n      )\n      (pin bidirectional line (at 17.78 7.62 180) (length 2.54)\n        (name \"SDA\" (effects (font (size 1.27 1.27))))\n        (number \"9\" (effects (font (size 1.27 1.27))))\n      )\n    )\n  )\n)\n"},"csv":{"label":"Pinout CSV (.csv)","filename":"ti-ads1115_pinout.csv","meta":"KiCad / Altium / Excel table with inferred electrical types","code":"Pin,Name,Vendor_Type,KiCad_Electrical_Type,Peripherals,Notes,Datasheet_Page\n1,ADDR,Digital input,input,I2C,I2C target address select,p.3\n2,ALERT/RDY,Digital output,open_collector,ALERT/INT;POWER,Comparator output or conversion ready (ADS1114 and ADS1115 only). Open-drain output. Connect to VDD using a pullup resistor.,p.3\n3,GND,Analog,power_in,POWER,Ground,p.3\n4,AIN0,Analog input,input,ADC,Analog input 0,p.3\n5,AIN1,Analog input,input,ADC,Analog input 1,p.3\n6,AIN2,Analog input,input,ADC,Analog input 2 (ADS1115 only),p.3\n7,AIN3,Analog input,input,ADC,Analog input 3 (ADS1115 only),p.3\n8,VDD,Analog,power_in,POWER,\"Power supply. Connect a 0.1μF, power-supply decoupling capacitor to GND.\",p.3\n9,SDA,Digital I/O,bidirectional,I2C;POWER,Serial data input and output. Connect to VDD using a pullup resistor.,p.3\n10,SCL,Digital input,input,I2C;CLK;POWER,Serial clock input. Connect to VDD using a pullup resistor.,p.3"}};
 
     function cIdent(s) {
       return String(s || "REG").replace(/[^A-Za-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "_$1").toUpperCase();
@@ -325,6 +389,7 @@
       const hexIn = document.getElementById("hexInput");
       const regDesc = document.getElementById("regDesc");
       let activeReg = CALC_REGS[0];
+      let baseValue = 0n;
       let state = {};
       let inputMap = {};
 
@@ -339,12 +404,13 @@
       function renderCalcOutput() {
         const width = activeReg.bitWidth || 32;
         const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let preserved = baseValue;
         let acc = 0n;
         const parts = [];
         for (const f of activeReg.fields) {
           const maxV = (1n << BigInt(f.width)) - 1n;
-          let v = 0n;
-          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          preserved &= ~(maxV << BigInt(f.lsb));
+          let v = BigInt(Math.trunc(state[f.name]));
           if (v < 0n) v = 0n;
           if (v > maxV) v = maxV;
           state[f.name] = Number(v);
@@ -354,6 +420,8 @@
             parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
           }
         }
+        acc |= preserved;
+        if (preserved) parts.unshift("0x" + preserved.toString(16).toUpperCase() + "u");
         const hexDigits = Math.ceil(width / 4);
         const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
         const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
@@ -372,6 +440,8 @@
         try {
           num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
         } catch { return; }
+        if (num < 0n || num >= 1n << BigInt(activeReg.bitWidth)) return;
+        baseValue = num;
         for (const f of activeReg.fields) {
           const mask = (1n << BigInt(f.width)) - 1n;
           state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
@@ -381,6 +451,7 @@
 
       function mountReg(idx, initialHex) {
         activeReg = CALC_REGS[idx];
+        baseValue = 0n;
         state = {};
         inputMap = {};
         fieldsHost.innerHTML = "";
@@ -429,7 +500,7 @@
           await navigator.clipboard.writeText(EXPORTS[curKey].code);
           e.target.textContent = "Copied";
           setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
-        } catch {}
+        } catch (error) { metaEl.textContent = "Clipboard write failed: " + error.message; }
       });
       document.getElementById("btnDlExp").addEventListener("click", () => {
         const item = EXPORTS[curKey];

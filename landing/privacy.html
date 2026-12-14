@@ -34,7 +34,7 @@
   <div class="wrap">
     <div class="top"><a href="./index.html">&larr; Back to SiliconLens</a></div>
     <h1>Privacy Policy</h1>
-    <div class="meta">Effective Date: December 5, 2026 &middot; Product: SiliconLens Chrome Extension (v0.5.0)</div>
+    <div class="meta">Effective Date: December 14, 2026 &middot; Product: SiliconLens Chrome Extension (v0.6.1)</div>
 
     <h2>1. Core Principle: 100% Local, Zero Cloud Upload</h2>
     <p>
@@ -50,32 +50,26 @@
       <li>We do <strong>not</strong> sell, share, or transfer any user data to third parties.</li>
     </ul>
 
-    <h2>3. Local Browser Storage</h2>
-    <p>
-      SiliconLens uses <code>chrome.storage.local</code> solely on your local machine to store:
-    </p>
+    <h2>3. Session memory cache</h2>
+    <p>The panel keeps the five most recently used parsed documents and their source references in memory. Closing the panel ends this cache. A right-click selection is passed through <code>chrome.storage.session</code> so the panel can receive it as it opens. No PDF archive or API keys are saved. Copy Clean AI Context writes only to your system clipboard; you decide whether to paste it elsewhere.</p>
+
+    <h2>4. User-initiated downloads</h2>
+    <p>Open PDF and drag-and-drop work offline. Parse / Sniff inspects the invoked tab or lists potential PDF links locally. Only when you choose a remote PDF does the extension request optional access to its HTTP or HTTPS origin. The chosen host receives a download request, including the requested URL and your IP address. Chrome may remember the grant until you revoke it under extension site access. Declining stops the download. No PDF content, search query, selection or extracted text is uploaded.</p>
+
+    <h2>5. Chrome permissions</h2>
     <ul>
-      <li>Your recently parsed datasheet cache (up to 5 manuals for instant switching), which stays strictly on your device and can be cleared at any time.</li>
-      <li>Optional user-supplied BYOK (Bring Your Own Key) API endpoint and key, if you explicitly choose to enable the optional AI Q&amp;A tab.</li>
+      <li><code>sidePanel</code>: displays the datasheet tools.</li>
+      <li><code>activeTab</code>: accesses the tab you invoke for Parse / Sniff. There is no background monitoring of browsing history.</li>
+      <li><code>scripting</code>: scans the invoked page for datasheet links on demand.</li>
+      <li><code>contextMenus</code>: provides right-click selection lookup and hex decoding.</li>
+      <li><code>storage</code>: hands off selected text within the browser session.</li>
+      <li><code>optional_host_permissions</code>: requests one selected PDF origin at a time for download and source-tab verification. No website access is mandatory.</li>
     </ul>
 
-    <h2>4. Optional User-Initiated Network Requests</h2>
-    <p>SiliconLens makes network requests <strong>only</strong> when you explicitly trigger one of these two user-initiated features:</p>
-    <ul>
-      <li><strong>Parse / Sniff Datasheet PDF</strong>: When you click "Parse Current PDF" or "Sniff PDF", the extension fetches the PDF document from the webpage you are currently viewing directly into local browser memory so PDF.js can parse it offline.</li>
-      <li><strong>Optional BYOK AI Assistant</strong>: Only if you manually enter your own API endpoint (such as local Ollama, OpenAI, or DeepSeek) and click "Ask", SiliconLens sends only the trimmed text snippet of your question directly from your browser to the endpoint you configured.</li>
-    </ul>
+    <h2>6. Limited Use</h2>
+    <p>SiliconLens complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome Web Store User Data Policy, including the Limited Use requirements</a>, for all information received from Google APIs. We use this information only for the disclosed datasheet features, never for advertising, sale, profiling or credit decisions.</p>
 
-    <h2>5. Chrome Permissions Used</h2>
-    <ul>
-      <li><code>sidePanel</code>: Renders the SiliconLens engineering side panel alongside your active datasheet tab.</li>
-      <li><code>activeTab</code> &amp; <code>tabs</code>: Detects when the active tab is a PDF datasheet or vendor part page, and navigates to cited page numbers (<code>#page=N</code>) when you click a page badge.</li>
-      <li><code>scripting</code>: Runs on demand only when you click "Parse / Sniff" to locate datasheet PDF links on the current vendor product page.</li>
-      <li><code>contextMenus</code>: Provides the right-click "Decode hex in SiliconLens" menu item for selected hex strings (e.g., <code>0x4127</code>).</li>
-      <li><code>storage</code>: Saves your local 5-manual cache and optional BYOK configuration in <code>chrome.storage.local</code>.</li>
-    </ul>
-
-    <h2>6. Contact</h2>
+    <h2>7. Contact</h2>
     <p>
       If you have questions about this Privacy Policy or want to audit the open-source code, visit
       <a href="https://github.com/3444170875qqcom-blip/silicon-lens">github.com/3444170875qqcom-blip/silicon-lens</a>

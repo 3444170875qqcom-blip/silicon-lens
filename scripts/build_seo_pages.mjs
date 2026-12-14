@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import * as pdfjs from "../node_modules/pdfjs-dist/legacy/build/pdf.mjs";
 import { reconstructPageLines, buildHardwareIndex } from "../extension/lib/parser.js";
 import {
+  registerExportPlan,
   exportCHeader,
   exportCMSIS_SVD,
   exportKiCadPinCSV,
@@ -22,7 +23,7 @@ const ROOT = path.resolve(__dirname, "..");
 const SAMPLES_DIR = path.join(ROOT, "samples");
 const LANDING_DIR = path.join(ROOT, "landing");
 const CHIPS_DIR = path.join(LANDING_DIR, "chips");
-const SITE_ORIGIN = (process.env.SITE_ORIGIN || "https://siliconlens.pages.dev").replace(/\/+$/, "");
+const SITE_ORIGIN = (process.env.SITE_ORIGIN || "https://3444170875qqcom-blip.github.io/silicon-lens").replace(/\/+$/, "");
 
 const CHIP_METADATA = {
   "ti_ina226.pdf": {
@@ -186,12 +187,17 @@ function inferKiCadElectricalType(pin) {
 async function parsePdfFile(pdfPath) {
   const t0 = performance.now();
   const raw = new Uint8Array(fs.readFileSync(pdfPath));
-  const doc = await pdfjs.getDocument({ data: raw, verbosity: 0 }).promise;
+  const task = pdfjs.getDocument({ data: raw, verbosity: 0, isEvalSupported: false });
   const pages = [];
-  for (let p = 1; p <= doc.numPages; p++) {
-    const page = await doc.getPage(p);
-    const tc = await page.getTextContent();
-    pages.push({ page: p, rows: reconstructPageLines(tc.items) });
+  try {
+    const doc = await task.promise;
+    for (let pageNo = 1; pageNo <= doc.numPages; pageNo++) {
+      const page = await doc.getPage(pageNo);
+      const tc = await page.getTextContent();
+      pages.push({ page: pageNo, rows: reconstructPageLines(tc.items) });
+    }
+  } finally {
+    await task.destroy();
   }
   const index = buildHardwareIndex(pages, { fileName: path.basename(pdfPath) });
   const parseMs = Math.max(1, Math.round(performance.now() - t0));
@@ -212,12 +218,12 @@ function pickCalculatorRegisters(index, defaultRegName) {
   return sorted.slice(0, 40).map((r) => ({
     name: r.name,
     peripheral: r.peripheral || "",
-    offset: r.offset || "0x00",
+    offset: r.offset || "unknown offset",
     bitWidth: r.bitWidth || 32,
     reset: r.reset || "",
     page: r.page,
     description: cleanControlChars(r.description || "").slice(0, 140),
-    fields: r.fields.slice(0, 24).map((f) => ({
+    fields: r.fields.map((f) => ({
       name: f.name,
       bits: f.bits,
       lsb: f.lsb,
@@ -236,9 +242,9 @@ function buildChipHtml(entry, allEntries) {
   const hasRegs = (index.registers || []).length > 0;
   const hasPins = (index.pins || []).length > 0;
 
-  const sampleRegs = (index.registers || []).slice(0, 30);
-  const cHeaderText = hasRegs ? cleanControlChars(exportCHeader(index, sampleRegs)) : "";
-  const svdText = hasRegs ? cleanControlChars(exportCMSIS_SVD(index)) : "";
+  const { regs, report } = registerExportPlan(index);
+  const cHeaderText = regs.length ? cleanControlChars(exportCHeader(index)) : "";
+  const svdText = regs.length ? cleanControlChars(exportCMSIS_SVD(index)) : "";
   const kicadSymText = hasPins ? cleanControlChars(exportKiCadSymbol(index)) : "";
   const kicadCsvText = hasPins ? cleanControlChars(exportKiCadPinCSV(index)) : "";
 
@@ -247,16 +253,16 @@ function buildChipHtml(entry, allEntries) {
     exportSnippets.cheader = {
       label: "C Header (.h)",
       filename: `${meta.slug}_regs.h`,
-      meta: `${meta.vendor} ${meta.part} · ${Math.min(index.registers.length, 30)} of ${index.registers.length} registers shown`,
-      code: cHeaderText.slice(0, 14000),
+      meta: `${meta.vendor} ${meta.part} · ${report}`,
+      code: cHeaderText,
     };
   }
   if (svdText) {
     exportSnippets.svd = {
       label: "CMSIS-SVD (.svd)",
-      filename: `${meta.slug}.svd`,
-      meta: `Standard ARM CMSIS-SVD XML for svd2rust & Cortex-Debug`,
-      code: svdText.slice(0, 14000),
+      filename: `${meta.slug}.draft.svd`,
+      meta: `Draft: supply missing peripheral bases before import. ${report}`,
+      code: svdText,
     };
   }
   if (kicadSymText) {
@@ -264,7 +270,7 @@ function buildChipHtml(entry, allEntries) {
       label: "KiCad 7/8 (.kicad_sym)",
       filename: `${meta.slug}.kicad_sym`,
       meta: `${index.pins.length} pins placed on 2.54 mm schematic grid`,
-      code: kicadSymText.slice(0, 14000),
+      code: kicadSymText,
     };
   }
   if (kicadCsvText) {
@@ -272,7 +278,7 @@ function buildChipHtml(entry, allEntries) {
       label: "Pinout CSV (.csv)",
       filename: `${meta.slug}_pinout.csv`,
       meta: `KiCad / Altium / Excel table with inferred electrical types`,
-      code: kicadCsvText.slice(0, 14000),
+      code: kicadCsvText,
     };
   }
   const exportKeys = Object.keys(exportSnippets);
@@ -421,7 +427,7 @@ function buildChipHtml(entry, allEntries) {
         ${hasCalc ? '<a href="#calculator">Bitfield Calculator</a>' : ""}
         ${exportKeys.length ? '<a href="#exports">C / SVD / KiCad Exports</a>' : ""}
         ${hasPins ? '<a href="#pinout">Pinout Table</a>' : ""}
-        <a href="../index.html#pricing">Chrome Side Panel ($19 once)</a>
+        <a href="../index.html#pricing">Chrome Side Panel</a>
       </nav>
     </div>
   </header>
@@ -431,7 +437,7 @@ function buildChipHtml(entry, allEntries) {
       <div class="wrap">
         <div class="crumb"><a href="../index.html">SiliconLens</a> / Chips / ${escapeHtml(meta.part)}</div>
         <h1>${escapeHtml(meta.vendor)} ${escapeHtml(meta.part)} — ${hasCalc ? "Register Bitfield Calculator &amp; KiCad / SVD Preview" : "Pinout CSV &amp; KiCad Symbol Preview"}</h1>
-        <p class="lead">${escapeHtml(meta.subtitle)}. Parsed locally from the official ${index.meta.totalPages}-page datasheet PDF (${escapeHtml(index.meta.fileName)}) in ${parseMs} ms with deterministic PDF coordinate extraction — zero cloud LLM hallucination.</p>
+        <p class="lead">${escapeHtml(meta.subtitle)}. Parsed locally from the official ${index.meta.totalPages}-page datasheet PDF (${escapeHtml(index.meta.fileName)}) using local page extraction and indexing.</p>
         <div class="stats">
           <div class="stat"><div class="stat-v">${index.meta.totalPages} pages</div><div class="stat-k">Official PDF parsed locally</div></div>
           <div class="stat"><div class="stat-v">${index.meta.registerCount}</div><div class="stat-k">Registers (${index.meta.bitfieldRegisterCount} bitfield tables)</div></div>
@@ -516,9 +522,9 @@ function buildChipHtml(entry, allEntries) {
         <div class="cta-box">
           <div>
             <h3>Need this for any datasheet — including confidential NDA PDFs?</h3>
-            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Auto-sniff PDFs on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
+            <p>SiliconLens runs 100% locally inside Chrome Side Panel. Use Parse / Sniff on DigiKey/TI/Mouser, right-click any hex value on GitHub to decode bitfields, and export C headers, CMSIS-SVD, and KiCad 7/8 symbols offline.</p>
           </div>
-          <a class="btn" href="../index.html#pricing">Get SiliconLens ($19 Once)</a>
+          <a class="btn" href="../index.html#pricing">Get SiliconLens</a>
         </div>
       </div>
     </section>
@@ -553,6 +559,7 @@ function buildChipHtml(entry, allEntries) {
       const hexIn = document.getElementById("hexInput");
       const regDesc = document.getElementById("regDesc");
       let activeReg = CALC_REGS[0];
+      let baseValue = 0n;
       let state = {};
       let inputMap = {};
 
@@ -567,12 +574,13 @@ function buildChipHtml(entry, allEntries) {
       function renderCalcOutput() {
         const width = activeReg.bitWidth || 32;
         const prefix = activeReg.peripheral ? cIdent(activeReg.peripheral) + "_" + cIdent(activeReg.name) : cIdent(activeReg.name);
+        let preserved = baseValue;
         let acc = 0n;
         const parts = [];
         for (const f of activeReg.fields) {
           const maxV = (1n << BigInt(f.width)) - 1n;
-          let v = 0n;
-          try { v = BigInt(state[f.name] || 0); } catch { v = 0n; }
+          preserved &= ~(maxV << BigInt(f.lsb));
+          let v = BigInt(Math.trunc(state[f.name]));
           if (v < 0n) v = 0n;
           if (v > maxV) v = maxV;
           state[f.name] = Number(v);
@@ -582,6 +590,8 @@ function buildChipHtml(entry, allEntries) {
             parts.push(prefix + "_" + cIdent(f.name) + "(" + (v <= 9n ? v.toString() : "0x" + v.toString(16).toUpperCase() + "u") + ")");
           }
         }
+        acc |= preserved;
+        if (preserved) parts.unshift("0x" + preserved.toString(16).toUpperCase() + "u");
         const hexDigits = Math.ceil(width / 4);
         const hex = "0x" + acc.toString(16).toUpperCase().padStart(hexDigits, "0");
         const bin = acc.toString(2).padStart(width, "0").replace(/(.{4})(?=.)/g, "$1 ");
@@ -600,6 +610,8 @@ function buildChipHtml(entry, allEntries) {
         try {
           num = (/^0x/i.test(s) || /[a-f]/i.test(s)) ? BigInt(s.startsWith("0x") || s.startsWith("0X") ? s : "0x" + s) : BigInt(s);
         } catch { return; }
+        if (num < 0n || num >= 1n << BigInt(activeReg.bitWidth)) return;
+        baseValue = num;
         for (const f of activeReg.fields) {
           const mask = (1n << BigInt(f.width)) - 1n;
           state[f.name] = Number((num >> BigInt(f.lsb)) & mask);
@@ -609,6 +621,7 @@ function buildChipHtml(entry, allEntries) {
 
       function mountReg(idx, initialHex) {
         activeReg = CALC_REGS[idx];
+        baseValue = 0n;
         state = {};
         inputMap = {};
         fieldsHost.innerHTML = "";
@@ -657,7 +670,7 @@ function buildChipHtml(entry, allEntries) {
           await navigator.clipboard.writeText(EXPORTS[curKey].code);
           e.target.textContent = "Copied";
           setTimeout(() => { e.target.textContent = "Copy"; }, 1200);
-        } catch {}
+        } catch (error) { metaEl.textContent = "Clipboard write failed: " + error.message; }
       });
       document.getElementById("btnDlExp").addEventListener("click", () => {
         const item = EXPORTS[curKey];
@@ -690,6 +703,7 @@ function buildSitemapXml(entries) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     `  <url>\n    <loc>${SITE_ORIGIN}/</loc>\n    <lastmod>${today}</lastmod>\n    <priority>1.0</priority>\n  </url>`,
+    `  <url>\n    <loc>${SITE_ORIGIN}/playground.html</loc>\n    <lastmod>${today}</lastmod>\n    <priority>0.95</priority>\n  </url>`,
     ...entries.map((e) =>
       `  <url>\n    <loc>${SITE_ORIGIN}/chips/${e.meta.slug}.html</loc>\n    <lastmod>${today}</lastmod>\n    <priority>0.8</priority>\n  </url>`
     ),
@@ -707,7 +721,7 @@ function injectDirectoryIntoLanding(entries) {
     return `          <a class="chip-card" href="./chips/${escapeHtml(e.meta.slug)}.html">
             <div class="chip-card-tag">${escapeHtml(tag)}</div>
             <div class="chip-card-title">${escapeHtml(e.meta.vendor)} ${escapeHtml(e.meta.part)}</div>
-            <div class="chip-card-meta">${e.index.meta.registerCount} regs · ${e.index.meta.pinCount} pins · ${e.index.meta.totalPages}p PDF (${e.parseMs} ms)</div>
+            <div class="chip-card-meta">${e.index.meta.registerCount} regs · ${e.index.meta.pinCount} pins · ${e.index.meta.totalPages}p PDF</div>
           </a>`;
   }).join("\n");
 
@@ -746,7 +760,7 @@ async function main() {
 
   const sitemapPath = path.join(LANDING_DIR, "sitemap.xml");
   fs.writeFileSync(sitemapPath, buildSitemapXml(entries), "utf8");
-  console.log(`[SEO] wrote landing/sitemap.xml (${entries.length + 1} URLs)`);
+  console.log(`[SEO] wrote landing/sitemap.xml (${entries.length + 2} URLs)`);
 
   const updatedLanding = injectDirectoryIntoLanding(entries);
   console.log(`[SEO] landing/index.html chip directory injected=${updatedLanding}`);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SiliconLens v0.6 — Zero-Upload Datasheet Parser, Rust/C/SVD/KiCad Exporter &amp; Live PDF Playground</title>
+  <title>SiliconLens v0.6.1 — Zero-Upload Datasheet Parser, Rust/C/SVD/KiCad Exporter &amp; Live PDF Playground</title>
   <meta name="description" content="Parse semiconductor PDF datasheets from 10 vendors locally in Chrome, Edge, Firefox, CLI, or the Live Web Playground. Interactive bitfield calculator, hex dump diff, Rust no_std, C headers, CMSIS-SVD, and KiCad 7/8 symbols." />
   <style>
     :root {
@@ -181,7 +181,7 @@
         <a href="#calc">Bitfield Calc</a>
         <a href="#demo">Exports</a>
         <a href="#chips">12 Chip Tools</a>
-        <a href="#pricing">$19 Lifetime</a>
+        <a href="#pricing">$5 Lifetime</a>
       </nav>
     </div>
   </header>
@@ -197,26 +197,26 @@
         </p>
         <div class="cta-row">
           <a class="btn btn-dark" href="./playground.html">Launch Live PDF Playground (Drop Any PDF)</a>
-          <a class="btn btn-outline" href="https://github.com/3444170875qqcom-blip/silicon-lens/releases/tag/v0.6.0" target="_blank" rel="noopener">Download v0.6.0 Free</a>
-          <span class="cta-note">Public v0.6.0 · Verified on 10 vendors / 12 official PDFs · Works offline</span>
+          <a class="btn btn-outline" href="https://github.com/3444170875qqcom-blip/silicon-lens/releases" target="_blank" rel="noopener">View releases</a>
+          <span class="cta-note">Chrome side panel v0.6.1 · Verified on 10 vendors / 12 official PDFs · Works offline</span>
         </div>
 
         <div class="bench">
           <div class="bench-cell">
-            <div class="bench-val">TI INA226 (7 ms)</div>
+            <div class="bench-val">TI INA226</div>
             <div class="bench-lbl">10/10 16-bit regs · 18 bitfields · 10 KiCad pins</div>
           </div>
           <div class="bench-cell">
-            <div class="bench-val">Bosch BME280 (2 ms)</div>
+            <div class="bench-val">Bosch BME280</div>
             <div class="bench-lbl">13 8-bit regs · ctrl_meas bitfields · 8 LGA pins</div>
           </div>
           <div class="bench-cell">
-            <div class="bench-val">RP2040 (73 ms)</div>
-            <div class="bench-lbl">615 pages · 1,400 regs · 477 full bitfield tables</div>
+            <div class="bench-val">RP2040</div>
+            <div class="bench-lbl">615 pages · 1,399 regs · 476 full bitfield tables</div>
           </div>
           <div class="bench-cell">
-            <div class="bench-val">ESP32-C3 (10 ms)</div>
-            <div class="bench-lbl">78 pages · 48 pins · 16 electrical limits</div>
+            <div class="bench-val">ESP32-C3</div>
+            <div class="bench-lbl">78 pages · 46 pins · 16 electrical limits</div>
           </div>
         </div>
       
@@ -274,7 +274,7 @@
     <section id="demo" class="band">
       <div class="wrap">
         <h2>Untouched exports from 10 real semiconductor vendors</h2>
-        <p class="sec-sub">Every line below was extracted locally in milliseconds by SiliconLens v0.6.0 directly from official TI, Bosch, NXP, TDK, ADI, Microchip, Nordic, Maxim, Espressif, and Raspberry Pi PDFs.</p>
+        <p class="sec-sub">Examples from official TI, Bosch, NXP, TDK, ADI, Microchip, Nordic, Maxim, Espressif, and Raspberry Pi PDFs.</p>
 
         <div class="demo-box">
           <div class="demo-bar">
@@ -294,7 +294,7 @@
 
     <section class="band">
       <div class="wrap">
-        <h2>Why hardware engineers pay $19 once instead of fighting PDFs</h2>
+        <h2>Work from the original datasheet</h2>
         <div class="cols-3">
           <div class="feat">
             <h3>Built for peripheral ICs without SVD</h3>
@@ -315,68 +315,68 @@
     <section id="chips" class="band">
       <div class="wrap">
         <h2>Free Online Chip Calculators &amp; KiCad Previews</h2>
-        <p class="sec-sub">Generated directly from unmodified vendor PDFs by our local parser. Open any chip below to decode hex bitfields or download ready-to-use C headers, CMSIS-SVD, and KiCad 7/8 symbols.</p>
+        <p class="sec-sub">Generated directly from unmodified vendor PDFs by our local parser. Open any chip below to decode hex bitfields or review sample C headers, CMSIS-SVD drafts and KiCad 7/8 symbols.</p>
         <!-- SEO_CHIPS_START -->
         <div class="chip-dir">
           <a class="chip-card" href="./chips/adi-adxl345.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">Analog Devices ADXL345</div>
-            <div class="chip-card-meta">30 regs · 1 pins · 36p PDF (340 ms)</div>
+            <div class="chip-card-meta">30 regs · 14 pins · 36p PDF</div>
           </a>
           <a class="chip-card" href="./chips/bosch-bme280.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">Bosch Sensortec BME280</div>
-            <div class="chip-card-meta">13 regs · 8 pins · 60p PDF (345 ms)</div>
+            <div class="chip-card-meta">13 regs · 8 pins · 60p PDF</div>
           </a>
           <a class="chip-card" href="./chips/esp32-c3.html">
             <div class="chip-card-tag">Pinout CSV + KiCad Symbol</div>
             <div class="chip-card-title">Espressif ESP32-C3</div>
-            <div class="chip-card-meta">0 regs · 46 pins · 78p PDF (298 ms)</div>
+            <div class="chip-card-meta">0 regs · 46 pins · 78p PDF</div>
           </a>
           <a class="chip-card" href="./chips/invensense-mpu6050.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">TDK / InvenSense MPU-6050</div>
-            <div class="chip-card-meta">78 regs · 0 pins · 47p PDF (183 ms)</div>
+            <div class="chip-card-meta">78 regs · 5 pins · 47p PDF</div>
           </a>
           <a class="chip-card" href="./chips/maxim-ds3231.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">Maxim Integrated DS3231</div>
-            <div class="chip-card-meta">13 regs · 0 pins · 20p PDF (144 ms)</div>
+            <div class="chip-card-meta">13 regs · 16 pins · 20p PDF</div>
           </a>
           <a class="chip-card" href="./chips/microchip-mcp23017.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">Microchip MCP23017</div>
-            <div class="chip-card-meta">21 regs · 28 pins · 42p PDF (207 ms)</div>
+            <div class="chip-card-meta">21 regs · 28 pins · 42p PDF</div>
           </a>
           <a class="chip-card" href="./chips/nordic-nrf24l01p.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">Nordic Semiconductor nRF24L01+</div>
-            <div class="chip-card-meta">14 regs · 10 pins · 78p PDF (185 ms)</div>
+            <div class="chip-card-meta">14 regs · 10 pins · 78p PDF</div>
           </a>
           <a class="chip-card" href="./chips/nxp-pca9685.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">NXP PCA9685</div>
-            <div class="chip-card-meta">75 regs · 27 pins · 52p PDF (142 ms)</div>
+            <div class="chip-card-meta">75 regs · 27 pins · 52p PDF</div>
           </a>
           <a class="chip-card" href="./chips/rp2040.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">Raspberry Pi RP2040</div>
-            <div class="chip-card-meta">1399 regs · 48 pins · 615p PDF (2978 ms)</div>
+            <div class="chip-card-meta">1399 regs · 48 pins · 615p PDF</div>
           </a>
           <a class="chip-card" href="./chips/ti-ads1115.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">Texas Instruments ADS1115</div>
-            <div class="chip-card-meta">4 regs · 2 pins · 57p PDF (436 ms)</div>
+            <div class="chip-card-meta">4 regs · 10 pins · 57p PDF</div>
           </a>
           <a class="chip-card" href="./chips/ti-ina219.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">Texas Instruments INA219</div>
-            <div class="chip-card-meta">6 regs · 7 pins · 38p PDF (222 ms)</div>
+            <div class="chip-card-meta">6 regs · 8 pins · 38p PDF</div>
           </a>
           <a class="chip-card" href="./chips/ti-ina226.html">
             <div class="chip-card-tag">Bitfield Calc + KiCad + SVD</div>
             <div class="chip-card-title">Texas Instruments INA226</div>
-            <div class="chip-card-meta">10 regs · 10 pins · 41p PDF (274 ms)</div>
+            <div class="chip-card-meta">10 regs · 10 pins · 41p PDF</div>
           </a>
         </div>
         <!-- SEO_CHIPS_END -->
@@ -386,7 +386,7 @@
     <section id="pricing" class="band">
       <div class="wrap">
         <h2>One-time pricing. Zero subscription fatigue.</h2>
-        <p class="sec-sub">Free to browse and search datasheets locally. Unlock all engineering exports and bidirectional bitfield tools forever for one payment.</p>
+        <p class="sec-sub">The Chrome side panel includes local parsing, decoding and exports without a license key. Pro purchases are optional and not required for these features.</p>
 
         <div class="pricing-grid">
           <div class="plan">
@@ -397,16 +397,16 @@
                 <li>Live browser PDF Playground &amp; 12 interactive chip calculators</li>
                 <li>Local PDF parsing (TI, Bosch, RP2040, ESP32, STM32 &amp; more)</li>
                 <li>Register, pinout &amp; electrical limit browser with page jumps</li>
-                <li>Open-source Node CLI &amp; browser extension package (v0.6.0)</li>
+                <li>Open-source Node CLI &amp; browser extension package (v0.6.1)</li>
               </ul>
             </div>
-            <a class="btn btn-outline" href="https://github.com/3444170875qqcom-blip/silicon-lens/releases/tag/v0.6.0" target="_blank" rel="noopener">Download v0.6.0 Free</a>
+            <a class="btn btn-outline" href="https://github.com/3444170875qqcom-blip/silicon-lens/releases" target="_blank" rel="noopener">View releases</a>
           </div>
 
           <div class="plan featured" id="pro-license">
             <div>
               <div class="plan-tag">SiliconLens Pro · Lifetime License</div>
-              <div class="plan-price">$19 <span>one-time · instant license key</span></div>
+              <div class="plan-price">$5 <span>one-time · instant license key</span></div>
               <ul>
                 <li>Unlimited interactive bitfield calculator &amp; right-click GitHub hex decoder</li>
                 <li>Unlimited C <code>.h</code>, Rust <code>no_std</code> &amp; ARM CMSIS-SVD exports</li>
@@ -415,8 +415,8 @@
               </ul>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
-              <a class="btn btn-dark" id="dodoBuyBtn" href="https://checkout.dodopayments.com/buy/pdt_0NtZpZsJhARzaj9Op1uh1?quantity=1" target="_blank" rel="noopener">Buy Pro License ($19)</a>
-              <a class="btn btn-outline" href="https://checkout.dodopayments.com/buy/pdt_0NtZr8Dj6ZmlkQDWCvmgj?quantity=1" target="_blank" rel="noopener">All-in-One Suite ($39 · 3 Tools)</a>
+              <a class="btn btn-dark" id="dodoBuyBtn" href="https://checkout.dodopayments.com/buy/pdt_0NtZpZsJhARzaj9Op1uh1?quantity=1" target="_blank" rel="noopener">Buy Pro License ($5)</a>
+              <a class="btn btn-outline" href="https://checkout.dodopayments.com/buy/pdt_0NtZr8Dj6ZmlkQDWCvmgj?quantity=1" target="_blank" rel="noopener">All-in-One Suite ($12 · 3 Tools)</a>
             </div>
             <div class="msg-ok" style="color:var(--ink-dim);font-size:12.5px;margin-top:10px;">Instant digital license key delivery · Up to 3 personal workstations · <a href="./terms.html" style="color:var(--gold);">Terms &amp; 14-Day Refund</a></div>
           </div>
@@ -425,9 +425,15 @@
     </section>
   </main>
 
+  <section class="wrap" aria-label="Chrome extension privacy">
+    <h2>Chrome side panel privacy and Limited Use</h2>
+    <p>SiliconLens — Local Datasheet Side Panel processes documents locally. No document uploads. Parse / Sniff requests optional site access only for the chosen PDF origin before download. Local files need no site access. End-to-end parse time includes PDF page extraction and indexing, not download time.</p>
+    <p>SiliconLens uses information received from Google APIs in compliance with the Chrome Web Store User Data Policy, including the Limited Use requirements. <a href="./privacy.html">Privacy and permissions</a></p>
+  </section>
+
   <footer>
     <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-      <span>SiliconLens v0.6.0 · Built by Zhiqiang Li for embedded &amp; hardware engineers.</span>
+      <span>SiliconLens v0.6.1 · Built by Zhiqiang Li for embedded &amp; hardware engineers.</span>
       <span><a href="./privacy.html" style="color:inherit;">Privacy Policy</a> · <a href="./terms.html" style="color:inherit;">Terms &amp; Refunds</a> · Contact: 3444170875@qq.com</span>
     </div>
   </footer>
@@ -441,13 +447,14 @@
       { name: "VSHCT", bits: "5:3", lsb: 3, width: 3, hint: "0..7 (140us..8.2ms)" },
       { name: "MODE", bits: "2:0", lsb: 0, width: 3, hint: "7=Shunt+Bus Cont." },
     ];
+    let inaReserved = 0x4000;
     const inaState = { RST: 0, AVG: 0, VBUSCT: 4, VSHCT: 4, MODE: 7 };
     const fieldsHost = document.getElementById("liveFields");
     const inputs = {};
 
     function renderInaCalc() {
-      let val = 0;
-      const parts = [];
+      let val = inaReserved;
+      const parts = inaReserved ? [`0x${inaReserved.toString(16).toUpperCase()}u`] : [];
       for (const f of INA_FIELDS) {
         const mask = (1 << f.width) - 1;
         const v = Math.max(0, Math.min(mask, Number(inaState[f.name]) || 0));
@@ -480,7 +487,8 @@
     document.getElementById("btnLiveDec").addEventListener("click", () => {
       const s = document.getElementById("liveHexIn").value.trim();
       const num = parseInt(s, /^0x/i.test(s) ? 16 : (/[a-f]/i.test(s) ? 16 : 10));
-      if (Number.isNaN(num)) return;
+      if (!Number.isInteger(num) || num < 0 || num > 0xffff) return;
+      inaReserved = num & 0x7000;
       for (const f of INA_FIELDS) {
         const mask = (1 << f.width) - 1;
         inaState[f.name] = (num >> f.lsb) & mask;
@@ -491,7 +499,7 @@
 
     const SNIPPETS = {
       rust: {
-        meta: "TI INA226 (41p, 7ms) · Zero-dependency #![no_std] Rust typed bitfield module",
+        meta: "TI INA226 (41p) · Zero-dependency #![no_std] Rust typed bitfield module",
         code: `#![no_std]
 pub mod ti_ina226 {
     /// CONFIGURATION (16-bit, offset \`0x00\`, reset \`0x4127\`) [Datasheet p.22]
@@ -512,7 +520,7 @@ pub mod ti_ina226 {
 }`
       },
       kicad: {
-        meta: "TI INA226 (41p, 7ms) · Ready to import directly into KiCad 7/8 Symbol Editor",
+        meta: "TI INA226 (41p) · Ready to import directly into KiCad 7/8 Symbol Editor",
         code: `(kicad_symbol_lib (version 20231120) (generator "siliconlens")
   (symbol "INA226" (in_bom yes) (on_board yes)
     (property "Reference" "U" (at -12.7 12.7 0) (effects (font (size 1.27 1.27)) (justify left)))
@@ -527,7 +535,7 @@ pub mod ti_ina226 {
 )`
       },
       svd: {
-        meta: "TI INA226 (no official SVD!) · Standard ARM CMSIS-SVD for Cortex-Debug & svd2rust",
+        meta: "TI INA226 (no official SVD!) · CMSIS-SVD draft · supply the peripheral base before import",
         code: `<?xml version="1.0" encoding="utf-8"?>
 <device schemaVersion="1.3">
   <name>INA226</name>
@@ -552,7 +560,7 @@ pub mod ti_ina226 {
 </device>`
       },
       bosch: {
-        meta: "Bosch BME280 (60p, 2ms) · Auto-detected 8-bit register macros",
+        meta: "Bosch BME280 (60p) · Auto-detected 8-bit register macros",
         code: `/* CTRL_MEAS (8-bit reset=0x00) [Datasheet p.29] */
 #define CTRL_MEAS_OFFSET        (0xf4u)
 #define CTRL_MEAS_RESET         (0x00u)
@@ -570,7 +578,7 @@ pub mod ti_ina226 {
 uint8_t val = CTRL_MEAS_OSRS_T(2) | CTRL_MEAS_OSRS_P(5) | CTRL_MEAS_MODE(3); /* 0x57 */`
       },
       rp: {
-        meta: "Raspberry Pi RP2040 (615p, 73ms) · 1,400 registers / 477 bitfield tables",
+        meta: "Raspberry Pi RP2040 (615p) · 1,399 registers / 476 bitfield tables",
         code: `/* CLOCKS_WAKE_EN0 (32-bit) - enable clock in wake mode [Datasheet p.206] */
 #define CLOCKS_WAKE_EN0_OFFSET            (0x0a0u)
 #define CLOCKS_WAKE_EN0_CLK_SYS_SRAM3_POS  (31u)

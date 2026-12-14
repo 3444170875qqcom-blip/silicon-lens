@@ -1,4 +1,4 @@
-// SiliconLens v0.6.0 — Multi-vendor pure client-side semiconductor datasheet parser
+// SiliconLens v0.6.1 — Multi-vendor pure client-side semiconductor datasheet parser
 // Verified on real official PDFs from 10 vendors: TI, Bosch, Espressif, Raspberry Pi, Analog Devices, Microchip, NXP, InvenSense, Nordic, Maxim.
 
 const PERIPH_TAGS = [
@@ -209,7 +209,7 @@ export function parseBitRange(bitStr) {
       const msb = Math.max(...nums);
       const lsb = Math.min(...nums);
       const width = msb - lsb + 1;
-      const mask = width >= 32 ? 0xffffffff : (((1 << width) - 1) >>> 0);
+      const mask = width >= 32 ? 0xffffffff : (2 ** width - 1);
       return { bitsLabel: `${msb}:${lsb}`, msb, lsb, width, maskHex: "0x" + mask.toString(16).toUpperCase() };
     }
   }
@@ -226,7 +226,7 @@ export function parseBitRange(bitStr) {
       const msb = Math.max(a, b);
       const lsb = Math.min(a, b);
       const width = msb - lsb + 1;
-      const mask = width >= 32 ? 0xffffffff : (((1 << width) - 1) >>> 0);
+      const mask = width >= 32 ? 0xffffffff : (2 ** width - 1);
       return { bitsLabel: `${msb}:${lsb}`, msb, lsb, width, maskHex: "0x" + mask.toString(16).toUpperCase() };
     }
   }
@@ -331,6 +331,13 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
   const t0 = Date.now();
   const title = metaOverride.title || detectChipTitle(pages);
   const registersMap = new Map();
+  const byName = new Map();
+  const byOffset = new Map();
+  const insertionOrder = new Map();
+  const addCandidate = (lookup, key, reg) => {
+    if (!lookup.has(key)) lookup.set(key, []);
+    lookup.get(key).push(reg);
+  };
   const pinsMap = new Map();
   const tablePins = new Map();
   const specs = [];
@@ -354,15 +361,10 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
 
     let existing = registersMap.get(key);
     if (!existing) {
-      for (const [, v] of registersMap) {
-        if (v.name === normName && (!periph || !v.peripheral || v.peripheral === periph)) {
-          existing = v;
-          break;
-        }
-        if (normOffset && v.offset === normOffset && normName.includes(v.name.slice(0, 5))) {
-          existing = v;
-          break;
-        }
+      existing = byName.get(normName)?.find(reg => !periph || !reg.peripheral || reg.peripheral === periph);
+      for (const candidate of byOffset.get(normOffset) ?? []) {
+        if (existing && insertionOrder.get(existing) < insertionOrder.get(candidate)) continue;
+        if (normName.includes(candidate.name.slice(0, 5))) existing = candidate;
       }
     }
     if (!existing) {
@@ -379,10 +381,16 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
         explicitWidth: entry.bitWidth || 0,
         fields: [],
       };
+      insertionOrder.set(existing, registersMap.size);
       registersMap.set(key, existing);
+      addCandidate(byName, normName, existing);
+      if (normOffset) addCandidate(byOffset, normOffset, existing);
     } else {
       if (periph && !existing.peripheral) existing.peripheral = periph;
-      if (normOffset && !existing.offset) existing.offset = normOffset;
+      if (normOffset && !existing.offset) {
+        existing.offset = normOffset;
+        addCandidate(byOffset, normOffset, existing);
+      }
       if (entry.reset && !existing.reset) existing.reset = entry.reset;
       if (entry.access && !existing.access) existing.access = entry.access;
       if (entry.bitWidth && !existing.explicitWidth) existing.explicitWidth = entry.bitWidth;
@@ -603,7 +611,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
                   ? bitNums[bitNums.length - 1]
                   : msb;
                 const width = msb - lsb + 1;
-                const mask = ((1 << width) - 1) >>> 0;
+                const mask = 2 ** width - 1;
                 addFieldToReg(
                   activeDetailReg,
                   { bitsLabel: msb === lsb ? `${msb}` : `${msb}:${lsb}`, msb, lsb, width, maskHex: "0x" + mask.toString(16).toUpperCase() },
@@ -645,7 +653,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
           if (br) {
             const targetReg = activeDetailReg || tiActiveReg || upsertRegister({
               name: "CONFIGURATION",
-              offset: "0x00",
+              offset: "",
               description: "Device Configuration Register",
               page: pno,
               isDetail: true,
@@ -747,7 +755,7 @@ export function buildHardwareIndex(pages, metaOverride = {}) {
               const msb = cursor;
               const lsb = Math.max(0, cursor - spanW + 1);
               const w = msb - lsb + 1;
-              const mask = ((1 << w) - 1) >>> 0;
+              const mask = 2 ** w - 1;
               addFieldToReg(
                 reg,
                 { bitsLabel: msb === lsb ? `${msb}` : `${msb}:${lsb}`, msb, lsb, width: w, maskHex: "0x" + mask.toString(16).toUpperCase() },

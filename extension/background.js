@@ -1,5 +1,3 @@
-// SiliconLens v0.3 MV3 Service Worker — Side Panel, Auto PDF Tab Detection & Context-Menu Hex Decoder
-
 const MENU_ID = "siliconlens-lookup";
 
 if (chrome.sidePanel?.setPanelBehavior) {
@@ -22,7 +20,10 @@ function ensureContextMenu() {
   });
 }
 
-chrome.runtime.onInstalled.addListener(ensureContextMenu);
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  ensureContextMenu();
+  if (reason === "update") chrome.storage.local.remove("sl_byok").catch(console.error);
+});
 chrome.runtime.onStartup.addListener(ensureContextMenu);
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -31,65 +32,44 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (!text) return;
 
   const payload = { type: "CONTEXT_LOOKUP", text, ts: Date.now() };
-  chrome.storage.session?.set({ sl_pending_lookup: payload }).catch?.(() => {});
+  chrome.storage.session.set({ sl_pending_lookup: payload }).catch(console.error);
 
   if (tab?.windowId !== undefined && chrome.sidePanel?.open) {
-    chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+    chrome.sidePanel.open({ windowId: tab.windowId }).catch(console.error);
   } else if (globalThis.browser?.sidebarAction?.open) {
-    globalThis.browser.sidebarAction.open().catch?.(() => {});
+    globalThis.browser.sidebarAction.open().catch(console.error);
   }
-  chrome.runtime.sendMessage(payload).catch(() => {});
-});
-
-function broadcastActiveTab(tab) {
-  if (!tab?.url) return;
-  chrome.runtime.sendMessage({
-    type: "ACTIVE_TAB_CHANGED",
-    tabId: tab.id,
-    url: tab.url,
-    title: tab.title || "",
-  }).catch(() => {});
-}
-
-chrome.tabs.onActivated.addListener(({ tabId }) => {
-  chrome.tabs.get(tabId, (tab) => {
-    if (!chrome.runtime.lastError && tab) broadcastActiveTab(tab);
-  });
-});
-
-chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
-  if ((changeInfo.url || changeInfo.status === "complete") && tab?.active) {
-    broadcastActiveTab(tab);
-  }
+  chrome.runtime.sendMessage(payload).catch(err => console.debug("Lookup queued for panel:", err.message));
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg?.type === "JUMP_TO_PDF_PAGE" && Number.isInteger(msg.page)) {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      const tab = tabs?.[0];
-      if (!tab?.id || !tab.url) {
-        sendResponse({ ok: false, reason: "NO_ACTIVE_TAB" });
+  if (msg?.type === "JUMP_TO_PDF_PAGE" && Number.isInteger(msg.page) && msg.page > 0) {
+    const { sourceTabId, sourceUrl } = msg;
+    if (!Number.isInteger(sourceTabId) || !/^https?:\/\//i.test(sourceUrl)) {
+      sendResponse({ ok: false, reason: "No source PDF tab" });
+      return false;
+    }
+    chrome.tabs.get(sourceTabId, tab => {
+      const error = chrome.runtime.lastError;
+      if (error || tab?.url?.split("#")[0] !== sourceUrl || tab.pendingUrl) {
+        sendResponse({ ok: false, reason: error?.message || "Source PDF tab changed or unavailable" });
         return;
       }
-      const base = tab.url.split("#")[0];
-      const nextUrl = `${base}#page=${msg.page}`;
-      chrome.tabs.update(tab.id, { url: nextUrl }, () => {
-        sendResponse({ ok: true, url: nextUrl });
+      const url = sourceUrl + "#page=" + msg.page;
+      chrome.tabs.update(sourceTabId, { url, active: true }, updated => {
+        const failure = chrome.runtime.lastError;
+        if (failure || !updated) sendResponse({ ok: false, reason: failure?.message || "PDF navigation failed" });
+        else sendResponse({ ok: true, url });
       });
     });
     return true;
   }
 
-  if (msg?.type === "SNIFF_PAGE_DATASHEETS") {
-    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
-      const tab = tabs?.[0];
-      if (!tab?.id || !tab.url || !/^https?:\/\//i.test(tab.url)) {
-        sendResponse({ ok: false, links: [], reason: "UNSUPPORTED_TAB" });
-        return;
-      }
+  if (msg?.type === "SNIFF_PAGE_DATASHEETS" && Number.isInteger(msg.tabId)) {
+    (async () => {
       try {
         const [{ result }] = await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
+          target: { tabId: msg.tabId },
           func: () => {
             const out = [];
             const seen = new Set();
@@ -115,11 +95,11 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
             return out.slice(0, 8);
           },
         });
-        sendResponse({ ok: true, links: result || [] });
+        sendResponse({ ok: true, links: result });
       } catch (err) {
         sendResponse({ ok: false, links: [], reason: err?.message || String(err) });
       }
-    });
+    })();
     return true;
   }
   return false;

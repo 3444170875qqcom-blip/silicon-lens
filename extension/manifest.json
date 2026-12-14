@@ -1,29 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "SiliconLens — Local Datasheet Register & Pinout Side Panel",
+  "name": "SiliconLens — Local Datasheet Side Panel",
   "short_name": "SiliconLens",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Zero-upload datasheet side panel: local PDF parser for 10 vendors, hex decoder, C/Rust headers, CMSIS-SVD & KiCad symbols.",
   "permissions": [
     "sidePanel",
     "activeTab",
-    "tabs",
     "storage",
     "contextMenus",
     "scripting"
   ],
-  "host_permissions": [
-    "https://*/*.pdf*",
-    "http://*/*.pdf*",
-    "https://www.ti.com/lit/*",
-    "https://www.st.com/resource/*",
-    "https://datasheets.raspberrypi.com/*",
-    "https://www.espressif.com/sites/default/files/documentation/*",
-    "https://www.bosch-sensortec.com/media/*",
-    "https://www.analog.com/media/*",
-    "https://ww1.microchip.com/downloads/*",
-    "https://www.nxp.com/docs/*"
-  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "side_panel": {
     "default_path": "sidepanel.html"
   },

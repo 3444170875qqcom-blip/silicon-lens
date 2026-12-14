@@ -11,7 +11,7 @@ import {
   exportPinoutMarkdown,
   exportRegistersMarkdown,
   exportLLMContext,
-  askBYOK,
+  registerExportPlan,
 } from "./lib/exporter.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL("vendor/pdf.worker.mjs");
@@ -19,15 +19,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL("vendor/pdf.worke
 const state = {
   index: null,
   activeKey: "",
-  cache: new Map(), // key (url or local filename) -> HardwareIndex (up to 5)
-  detectedPdfUrl: "",
+  cache: new Map(),
+  loading: false,
   activePeriph: "ALL",
   filteredRegs: [],
   filteredPins: [],
-  lastSearchHits: [],
   lastHandledLookupTs: 0,
-  autoDecodeHex: "",
-  autoExpandFirst: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -63,18 +60,26 @@ function hideProgress() {
 }
 
 function jumpToPage(page) {
-  chrome.runtime.sendMessage({ type: "JUMP_TO_PDF_PAGE", page }, (res) => {
-    if (res?.ok) {
-      showToast(`Jumped to p.${page}`);
+  const { sourceTabId, sourceUrl } = state.index;
+  if (!sourceUrl) return showToast(`Local PDF: jump to page p.${page} in your PDF viewer`);
+  if (sourceTabId === null) return showToast(`Open the source PDF in a tab and go to p.${page}`);
+  chrome.runtime.sendMessage({ type: "JUMP_TO_PDF_PAGE", page, sourceTabId, sourceUrl }, response => {
+    const error = chrome.runtime.lastError;
+    if (error || !response?.ok) {
+      showError(`Cannot jump to p.${page}: ${error?.message || response?.reason || "No response"}`);
     } else {
-      showToast(`Reference: p.${page} (open PDF in tab to auto-jump)`);
+      showToast(`Jumped to p.${page}`);
     }
   });
 }
 
 async function copyText(txt, okLabel) {
-  await navigator.clipboard.writeText(txt);
-  showToast(okLabel);
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast(okLabel);
+  } catch (err) {
+    showError("Clipboard write failed: " + err.message);
+  }
 }
 
 function downloadFile(filename, content) {
@@ -119,87 +124,128 @@ function renderDocSwitcher() {
   sel.classList.remove("hidden");
 }
 
+function clearPendingDecode() {
+  $("pendingHex").value = "";
+  $("pendingDecode").classList.add("hidden");
+}
+
 function activateCachedIndex(key) {
   const cached = state.cache.get(key);
-  if (!cached) return false;
+  if (!cached) return;
+  state.cache.delete(key);
+  state.cache.set(key, cached);
   state.index = cached;
   state.activeKey = key;
   state.activePeriph = "ALL";
+  for (const id of ["regSearch", "pinSearch", "specSearch", "fullSearch"]) $(id).value = "";
+  $("chkBitfieldsOnly").checked = false;
+  $("searchResults").replaceChildren();
+  $("sniffList").replaceChildren();
+  $("sniffBox").classList.add("hidden");
+  $("toast").classList.add("hidden");
+  $("toast").textContent = "";
+  showError("");
+  clearPendingDecode();
   renderAll();
   renderDocSwitcher();
   $("dropZone").classList.add("hidden");
   $("workspace").classList.remove("hidden");
-  $("tabBanner").classList.add("hidden");
-  return true;
 }
 
-function updateTabBannerForUrl(rawUrl) {
-  const clean = normalizeTabUrl(rawUrl);
-  const banner = $("tabBanner");
-  if (!isPdfLikeUrl(clean) || clean === state.activeKey) {
-    state.detectedPdfUrl = "";
-    banner.classList.add("hidden");
-    return;
-  }
-  state.detectedPdfUrl = clean;
-  const fname = decodeURIComponent(clean.split("/").pop().split("?")[0] || "datasheet.pdf");
-  const isCached = state.cache.has(clean);
-  $("tabBannerText").textContent = isCached ? `Cached PDF: ${fname}` : `PDF tab: ${fname}`;
-  $("btnBannerAction").textContent = isCached ? "Switch" : "Parse Now";
-  banner.classList.remove("hidden");
-}
-
-async function parseArrayBuffer(buf, fileName, cacheKey = "") {
-  showError("");
+async function parseArrayBuffer(buf, fileName, sourceUrl = "", sourceTabId = null) {
+  const started = performance.now();
   setProgress(5, `Loading ${fileName}…`);
+  const data = new Uint8Array(buf);
+  const loadingTask = pdfjsLib.getDocument({ data, isEvalSupported: false, verbosity: 0 });
+  let pdfDoc;
+  let built;
   try {
-    const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), verbosity: 0 }).promise;
-    const total = doc.numPages;
+    pdfDoc = await loadingTask.promise;
+    const total = pdfDoc.numPages;
     const pages = [];
-    for (let p = 1; p <= total; p++) {
-      const page = await doc.getPage(p);
-      const tc = await page.getTextContent();
-      pages.push({ page: p, rows: reconstructPageLines(tc.items) });
-      if (p % 10 === 0 || p === total) {
-        setProgress(5 + (p / total) * 85, `Parsing page ${p} / ${total}…`);
+    for (let pageNo = 1; pageNo <= total; pageNo++) {
+      const page = await pdfDoc.getPage(pageNo);
+      const content = await page.getTextContent();
+      pages.push({ page: pageNo, rows: reconstructPageLines(content.items) });
+      if (pageNo % 10 === 0 || pageNo === total) {
+        setProgress(5 + (pageNo / total) * 85, `Parsing page ${pageNo} / ${total}…`);
       }
     }
     setProgress(95, "Extracting registers, pinouts & electrical limits…");
-    const built = buildHardwareIndex(pages, { fileName });
-    const key = cacheKey || `local:${fileName}`;
-    state.cache.set(key, built);
-    if (state.cache.size > 5) {
-      const oldest = state.cache.keys().next().value;
-      if (oldest && oldest !== key) state.cache.delete(oldest);
-    }
-    activateCachedIndex(key);
-    showToast(`Indexed ${total} pages in ${built.meta.parseMs}ms`);
-  } catch (err) {
-    console.error(err);
-    showError(`Failed to parse PDF: ${err.message || err}`);
+    built = buildHardwareIndex(pages, { fileName });
   } finally {
+    if (pdfDoc) await pdfDoc.destroy();
+    else await loadingTask.destroy();
+  }
+  built.meta.parseMs = Math.round(performance.now() - started);
+  built.sourceTabId = sourceTabId;
+  built.sourceUrl = sourceUrl;
+  const key = sourceUrl || `local:${crypto.randomUUID()}`;
+  state.cache.set(key, built);
+  if (state.cache.size > 5) state.cache.delete(state.cache.keys().next().value);
+  activateCachedIndex(key);
+  showToast(`Parsed ${built.meta.totalPages} pages end-to-end in ${built.meta.parseMs} ms`);
+}
+
+async function loadDocument(readBytes, fileName, sourceUrl, sourceTabId) {
+  if (state.loading) return;
+  state.loading = true;
+  showError("");
+  let stage = sourceUrl ? "PDF fetch failed" : "Local file read failed";
+  try {
+    const buf = await readBytes();
+    if (!new TextDecoder().decode(buf.slice(0, 5)).startsWith("%PDF-")) {
+      showError(sourceUrl ? "Non-PDF response. Open the direct PDF or drop a local file." : "Not a PDF file.");
+      return;
+    }
+    stage = "PDF parse failed";
+    await parseArrayBuffer(buf, fileName, sourceUrl, sourceTabId);
+  } catch (err) {
+    showError(`${stage}: ${err.message}`);
+  } finally {
+    state.loading = false;
     hideProgress();
   }
 }
 
-async function parsePdfByUrl(rawUrl) {
-  const clean = normalizeTabUrl(rawUrl);
+async function parsePdfByUrl(rawUrl, sourceTabId = null) {
+  if (state.loading) return;
+  let url;
+  let name;
+  try {
+    url = new URL(rawUrl);
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password) throw new Error("Expected an HTTP(S) PDF link without credentials");
+    url.hash = "";
+    name = decodeURIComponent(url.pathname.split("/").pop() || "datasheet.pdf");
+  } catch (err) {
+    showError(`Invalid PDF URL or filename encoding: ${err.message}`);
+    return;
+  }
+  const clean = url.href;
   if (state.cache.has(clean)) {
+    if (sourceTabId !== null) state.cache.get(clean).sourceTabId = sourceTabId;
     activateCachedIndex(clean);
     showToast("Switched to cached datasheet");
     return;
   }
-  setProgress(3, "Fetching PDF bytes locally from active tab…");
-  const resp = await fetch(clean);
-  if (!resp.ok) throw new Error(`HTTP ${resp.status} while fetching tab URL`);
-  const buf = await resp.arrayBuffer();
-  const sig = new TextDecoder().decode(buf.slice(0, 5));
-  if (!sig.startsWith("%PDF")) {
-    throw new Error("Active tab is not a direct PDF file. Open a vendor PDF link or drop a local PDF.");
+  const origin = url.origin + "/*";
+  try {
+    if (!await chrome.permissions.request({ origins: [origin] })) {
+      showError("授权已取消，请使用 Open PDF 或直接拖拽本地文件");
+      return;
+    }
+  } catch (err) {
+    showError(`PDF permission request failed: ${err.message}. Use Open PDF or drop a local file.`);
+    return;
   }
-  const name = decodeURIComponent(clean.split("/").pop().split("?")[0] || "datasheet.pdf");
-  await parseArrayBuffer(buf, name, clean);
+  await loadDocument(async () => {
+    setProgress(3, "Downloading PDF from the selected site…");
+    const response = await fetch(clean, { credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.arrayBuffer();
+  }, name, clean, sourceTabId);
 }
+
 
 function renderSniffLinks(links) {
   const box = $("sniffBox");
@@ -214,7 +260,7 @@ function renderSniffLinks(links) {
     row.className = "sniff-item";
     const lbl = document.createElement("span");
     lbl.className = "sniff-label";
-    lbl.textContent = item.label;
+    lbl.textContent = `${new URL(item.url).host} · ${item.label}`;
     lbl.title = item.url;
     const btn = document.createElement("button");
     btn.className = "btn btn-accent";
@@ -222,12 +268,7 @@ function renderSniffLinks(links) {
     btn.textContent = "Parse";
     btn.addEventListener("click", async () => {
       box.classList.add("hidden");
-      try {
-        await parsePdfByUrl(item.url);
-      } catch (err) {
-        hideProgress();
-        showError(`Could not fetch PDF directly (${err.message}). Open the link in a tab and click Parse/Sniff, or download & drop.`);
-      }
+      await parsePdfByUrl(item.url);
     });
     row.append(lbl, btn);
     list.appendChild(row);
@@ -236,12 +277,13 @@ function renderSniffLinks(links) {
 }
 
 async function parseActiveTabPdf() {
+  if (state.loading) return;
   showError("");
   $("sniffBox").classList.add("hidden");
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.url) {
-      showError("No active tab URL detected. Drag and drop a local PDF instead.");
+      showError("Tab access unavailable. Click the extension icon on this tab, or use Open PDF.");
       return;
     }
     if (tab.url.startsWith("file://")) {
@@ -249,37 +291,28 @@ async function parseActiveTabPdf() {
       return;
     }
     // Direct PDF link -> parse immediately
-    if (isPdfLikeUrl(tab.url) || /\/lit\/ds\/symlink\//i.test(tab.url)) {
-      await parsePdfByUrl(tab.url);
+    if (isPdfLikeUrl(tab.url)) {
+      await parsePdfByUrl(tab.url, tab.id);
       return;
     }
     // Otherwise sniff product page (DigiKey / Mouser / TI / ST / LCSC / GitHub) for datasheet PDF links
     setProgress(5, "Scanning current webpage for datasheet PDF links…");
-    const res = await new Promise((resolve) => {
-      chrome.runtime.sendMessage({ type: "SNIFF_PAGE_DATASHEETS" }, (r) => resolve(r || { ok: false, links: [] }));
-    });
-    hideProgress();
-    if (res.ok && res.links?.length === 1) {
-      await parsePdfByUrl(res.links[0].url);
-      return;
-    }
-    if (res.ok && res.links?.length > 1) {
-      renderSniffLinks(res.links);
-      showToast(`Found ${res.links.length} datasheet links on this page`);
-      return;
-    }
-    // Fallback: maybe URL serves a PDF without .pdf extension
-    await parsePdfByUrl(tab.url);
+    const res = await chrome.runtime.sendMessage({ type: "SNIFF_PAGE_DATASHEETS", tabId: tab.id });
+    if (!res?.ok) throw new Error(res?.reason || "No response from background");
+    if (!res.links.length) return showError("No datasheet links found. Open a PDF or drop a local file.");
+    renderSniffLinks(res.links);
+    showToast(`Found ${res.links.length} datasheet link(s). Select a PDF to parse.`);
   } catch (err) {
+    showError("Sniff failed: " + err.message);
+  } finally {
     hideProgress();
-    showError(err.message || String(err));
   }
 }
 
 function renderAll() {
   const m = state.index.meta;
   $("docTitle").textContent = m.title;
-  $("docStats").textContent = `${m.totalPages}p · ${m.registerCount} regs (${m.bitfieldRegisterCount} w/ bitfields) · ${m.pinCount} pins · ${m.specCount} specs · ${m.parseMs}ms`;
+  $("docStats").textContent = `${m.totalPages}p · ${m.registerCount} regs (${m.bitfieldRegisterCount} w/ bitfields) · ${m.pinCount} pins · ${m.specCount} specs · ${m.parseMs} ms end-to-end`;
   $("cntRegs").textContent = String(m.registerCount);
   $("cntPins").textContent = String(m.pinCount);
   $("cntSpecs").textContent = String(m.specCount);
@@ -298,7 +331,8 @@ function renderRegisters() {
     return `${r.peripheral} ${r.name} ${r.offset} ${r.description}`.toLowerCase().includes(q);
   });
   state.filteredRegs = regs;
-  $("regSelectionNote").textContent = `Showing ${Math.min(regs.length, 80)} / ${regs.length}`;
+  const report = regs.length ? registerExportPlan(state.index, regs).report : "0 matching items to export";
+  $("regSelectionNote").textContent = `Showing ${Math.min(regs.length, 80)} / ${regs.length} · ${report}`;
 
   const container = $("regList");
   container.textContent = "";
@@ -357,9 +391,13 @@ function renderRegisters() {
 
       // Per-register interactive bitfield state
       const fieldValues = {};
+      let baseValue = 0;
       if (r.reset && /^0x[0-9a-f]+$/i.test(r.reset)) {
         const initDec = decodeRegisterHex(r, r.reset);
-        if (initDec) Object.assign(fieldValues, initDec);
+        if (initDec) {
+          baseValue = r.reset;
+          Object.assign(fieldValues, initDec);
+        }
       }
 
       // Reverse hex decoder row (paste oscilloscope / logic analyzer reading like 0x4127)
@@ -410,7 +448,7 @@ function renderRegisters() {
       let lastEncoded = null;
 
       const refreshCalc = () => {
-        lastEncoded = encodeBitfields(r, fieldValues);
+        lastEncoded = encodeBitfields(r, fieldValues, baseValue);
         hexEl.textContent = `${lastEncoded.hex} (${lastEncoded.width}b)`;
         binEl.textContent = `BIN ${lastEncoded.bin}`;
         cEl.textContent = lastEncoded.cExpr;
@@ -447,7 +485,7 @@ function renderRegisters() {
           ctrlMap.set(f.name, tog);
           tdVal.appendChild(tog);
         } else {
-          const maxV = Math.min(2147483647, (1 << Math.min(f.width, 30)) - 1);
+          const maxV = 2 ** f.width - 1;
           const inp = document.createElement("input");
           inp.type = "number";
           inp.min = "0";
@@ -455,7 +493,7 @@ function renderRegisters() {
           inp.className = "bf-ctrl";
           inp.title = `0..${maxV} (${f.width} bits)`;
           inp.addEventListener("input", () => {
-            const n = Math.max(0, Math.min(maxV, Number(inp.value) || 0));
+            const n = Math.max(0, Math.min(maxV, Math.trunc(Number(inp.value)) || 0));
             fieldValues[f.name] = n;
             refreshCalc();
           });
@@ -474,9 +512,10 @@ function renderRegisters() {
       const applyDecode = () => {
         const dec = decodeRegisterHex(r, decInput.value);
         if (!dec) {
-          showToast("Invalid hex/dec value");
+          showToast(`Invalid value for ${r.bitWidth || 32}-bit register`);
           return;
         }
+        baseValue = decInput.value;
         Object.assign(fieldValues, dec);
         refreshCalc();
         showToast(`Decoded ${decInput.value.trim()} into ${r.fields.length} bitfields`);
@@ -487,6 +526,7 @@ function renderRegisters() {
       });
       rstBtn.addEventListener("click", () => {
         for (const f of r.fields) fieldValues[f.name] = 0;
+        baseValue = 0;
         decInput.value = "";
         refreshCalc();
       });
@@ -496,27 +536,19 @@ function renderRegisters() {
 
       refreshCalc();
 
-      const shouldAutoExpand = state.autoExpandFirst && container.children.length === 0;
-      if (shouldAutoExpand) {
-        calcWrap.classList.remove("hidden");
-        expBtn.textContent = `▾ ${r.fields.length} bitfields · ${r.bitWidth || 32}-bit Calculator`;
-        if (state.autoDecodeHex) {
-          decInput.value = state.autoDecodeHex;
-          const dec = decodeRegisterHex(r, state.autoDecodeHex);
-          if (dec) {
-            Object.assign(fieldValues, dec);
-            refreshCalc();
-          }
-          state.autoDecodeHex = "";
-        }
-        state.autoExpandFirst = false;
-      }
+      const decodePending = () => {
+        decInput.value = $("pendingHex").value;
+        clearPendingDecode();
+        applyDecode();
+      };
 
       expBtn.addEventListener("click", () => {
         const hidden = calcWrap.classList.toggle("hidden");
+        if (!hidden && $("pendingHex").value) decodePending();
         expBtn.textContent = `${hidden ? "▸" : "▾"} ${r.fields.length} bitfields · ${r.bitWidth || 32}-bit Calculator`;
       });
 
+      if (regs.length === 1 && $("pendingHex").value && state.index.meta.bitfieldRegisterCount === 1) expBtn.click();
       card.appendChild(expBtn);
       card.appendChild(calcWrap);
     }
@@ -557,7 +589,7 @@ function renderPins() {
     return `${p.pinNo ?? ""} ${p.name} ${p.type} ${p.functions} ${(p.tags || []).join(" ")}`.toLowerCase().includes(q);
   });
   state.filteredPins = pins;
-  $("pinMatchNote").textContent = `${pins.length} pins matched`;
+  $("pinMatchNote").textContent = `Showing ${Math.min(120, pins.length)} / ${pins.length} pins`;
 
   const container = $("pinList");
   container.textContent = "";
@@ -643,7 +675,6 @@ function renderSpecs() {
 function runFullSearch() {
   const q = $("fullSearch").value.trim();
   const hits = searchDatasheetPages(state.index, q, 25);
-  state.lastSearchHits = hits;
   const container = $("searchResults");
   container.textContent = "";
   if (!hits.length) {
@@ -678,7 +709,7 @@ function runFullSearch() {
   }
 }
 
-// ── Context Menu Right-Click Lookup & Auto Tab Detection ──
+// ── Context Menu Right-Click Lookup ──
 function handleContextLookup(rawText, ts = Date.now()) {
   if (ts && ts <= state.lastHandledLookupTs) return;
   state.lastHandledLookupTs = ts || Date.now();
@@ -691,29 +722,20 @@ function handleContextLookup(rawText, ts = Date.now()) {
   }
   showError("");
 
+  clearPendingDecode();
   // Case 1: Hex register reading (e.g. 0x4127, 0x57, 4127h)
   const mHex = sel.match(/^(?:0x[0-9a-fA-F]{1,8}|[0-9a-fA-F]{2,8}h)$/i);
   if (mHex) {
     const normHex = sel.toLowerCase().endsWith("h") ? "0x" + sel.slice(0, -1) : sel;
-    // Check if it matches a register offset first; if not (or >0xff), decode in bitfield calculator
-    const byOffset = (state.index.registers || []).filter((r) => r.offset === normHex.toLowerCase());
-    if (byOffset.length && parseInt(normHex, 16) <= 0xff && byOffset.some((r) => r.fields.length)) {
-      activateTab("registers");
-      $("regSearch").value = normHex;
-      $("chkBitfieldsOnly").checked = false;
-      state.autoExpandFirst = true;
-      state.autoDecodeHex = "";
-      renderRegisters();
-      showToast(`Matched register offset ${normHex}`);
-      return;
-    }
+    const candidates = state.index.registers.filter(reg => reg.fields.length);
+    if (!candidates.length) return showToast("No bitfield registers in current datasheet");
     activateTab("registers");
     $("regSearch").value = "";
     $("chkBitfieldsOnly").checked = true;
-    state.autoExpandFirst = true;
-    state.autoDecodeHex = normHex;
+    $("pendingHex").value = normHex;
+    $("pendingDecode").classList.remove("hidden");
     renderRegisters();
-    showToast(`Decoded ${normHex} in top bitfield calculator`);
+    if (candidates.length > 1) showToast(`Choose a register calculator to decode ${normHex}`);
     return;
   }
 
@@ -726,8 +748,6 @@ function handleContextLookup(rawText, ts = Date.now()) {
     activateTab("registers");
     $("regSearch").value = sel;
     $("chkBitfieldsOnly").checked = false;
-    state.autoExpandFirst = true;
-    state.autoDecodeHex = "";
     renderRegisters();
     showToast(`Found ${regHits.length} register(s) matching "${sel}"`);
     return;
@@ -755,38 +775,21 @@ function handleContextLookup(rawText, ts = Date.now()) {
 }
 
 chrome.runtime.onMessage.addListener((msg) => {
-  if (msg?.type === "ACTIVE_TAB_CHANGED") {
-    updateTabBannerForUrl(msg.url);
-  } else if (msg?.type === "CONTEXT_LOOKUP") {
+  if (msg?.type === "CONTEXT_LOOKUP") {
     handleContextLookup(msg.text, msg.ts);
+    chrome.storage.session.remove("sl_pending_lookup").catch(err => showError(err.message));
   }
 });
 
-// On panel open: check active tab for PDF + consume any pending right-click lookup
-chrome.tabs?.query({ active: true, currentWindow: true }, (tabs) => {
-  if (tabs?.[0]?.url) updateTabBannerForUrl(tabs[0].url);
-});
-chrome.storage?.session?.get(["sl_pending_lookup"], (res) => {
-  const pending = res?.sl_pending_lookup;
-  if (pending && Date.now() - (pending.ts || 0) < 15000) {
-    handleContextLookup(pending.text, pending.ts);
-    chrome.storage.session.remove("sl_pending_lookup");
-  }
-});
+chrome.storage.session.get("sl_pending_lookup").then(({ sl_pending_lookup: pending }) => {
+  if (!pending) return;
+  if (Date.now() - pending.ts < 15000) handleContextLookup(pending.text, pending.ts);
+  return chrome.storage.session.remove("sl_pending_lookup");
+}).catch(err => showError("Selection handoff failed: " + err.message));
 
 // ── Event Wiring ──
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => activateTab(btn.dataset.tab));
-});
-
-$("btnBannerAction").addEventListener("click", async () => {
-  if (!state.detectedPdfUrl) return;
-  try {
-    await parsePdfByUrl(state.detectedPdfUrl);
-  } catch (err) {
-    hideProgress();
-    showError(err.message || String(err));
-  }
 });
 
 $("docSwitcher").addEventListener("change", (e) => {
@@ -797,7 +800,8 @@ $("btnParseTab").addEventListener("click", parseActiveTabPdf);
 
 $("fileInput").addEventListener("change", async (e) => {
   const f = e.target.files?.[0];
-  if (f) await parseArrayBuffer(await f.arrayBuffer(), f.name);
+  e.target.value = "";
+  if (f) await loadDocument(() => f.arrayBuffer(), f.name);
 });
 
 const dz = $("dropZone");
@@ -810,9 +814,10 @@ dz.addEventListener("drop", async (e) => {
   e.preventDefault();
   dz.classList.remove("dragover");
   const f = e.dataTransfer?.files?.[0];
-  if (f) await parseArrayBuffer(await f.arrayBuffer(), f.name);
+  if (f) await loadDocument(() => f.arrayBuffer(), f.name);
 });
 
+$("cancelDecode").addEventListener("click", clearPendingDecode);
 $("regSearch").addEventListener("input", renderRegisters);
 $("chkBitfieldsOnly").addEventListener("change", renderRegisters);
 $("pinSearch").addEventListener("input", renderPins);
@@ -822,109 +827,41 @@ $("fullSearch").addEventListener("keydown", (e) => {
   if (e.key === "Enter") runFullSearch();
 });
 
-$("btnExportC").addEventListener("click", () => {
-  if (!state.index) return;
-  const content = exportCHeader(state.index, state.filteredRegs);
-  const base = (state.index.meta.title || "datasheet").replace(/[^a-zA-Z0-9_-]+/g, "_").toLowerCase().slice(0, 28);
-  downloadFile(`${base}_regs.h`, content);
-  showToast(`Exported ${Math.min(state.filteredRegs.length, 120)} registers to .h`);
-});
+function bindExport(buttonId, collection, writer, suffix) {
+  $(buttonId).addEventListener("click", () => {
+    if (!state.index) return;
+    const items = state[collection];
+    if (!items.length) return showToast("0 matching items to export");
+    showError("");
+    try {
+      const content = writer(state.index, items);
+      if (!suffix) return copyText(content, `Copied ${items.length} items as Markdown`);
+      const base = (state.index.meta.title || "datasheet").replace(/[^a-zA-Z0-9_-]+/g, "_").toLowerCase().slice(0, 28);
+      const draft = suffix === ".svd" && content.includes("unknown baseAddress");
+      downloadFile(`${base}${draft ? ".draft" : ""}${suffix}`, content);
+      if (draft) showError("SVD draft: unknown baseAddress. Supply missing peripheral bases before import.");
+      showToast(collection === "filteredRegs" ? registerExportPlan(state.index, items).report : `Exported ${suffix}`);
+    } catch (err) {
+      showError(`Export failed: ${err.message}`);
+    }
+  });
+}
 
-$("btnExportRust")?.addEventListener("click", () => {
-  if (!state.index) return;
-  const content = exportRustModule(state.index, state.filteredRegs);
-  const base = (state.index.meta.title || "datasheet").replace(/[^a-zA-Z0-9_-]+/g, "_").toLowerCase().slice(0, 28);
-  downloadFile(`${base}_regs.rs`, content);
-  showToast(`Exported ${Math.min(state.filteredRegs.length, 120)} registers to Rust no_std (.rs)`);
-});
-
-$("btnExportSVD").addEventListener("click", () => {
-  if (!state.index) return;
-  const content = exportCMSIS_SVD(state.index, state.filteredRegs);
-  const base = (state.index.meta.title || "datasheet").replace(/[^a-zA-Z0-9_-]+/g, "_").toLowerCase().slice(0, 28);
-  downloadFile(`${base}.svd`, content);
-  showToast(`Exported CMSIS-SVD (.svd) for Cortex-Debug / svd2rust`);
-});
-
-$("btnCopyRegMd").addEventListener("click", () => {
-  if (!state.index) return;
-  copyText(exportRegistersMarkdown(state.index, state.filteredRegs), "Copied Register Markdown");
-});
-
-$("btnExportKiCadSym").addEventListener("click", () => {
-  if (!state.index) return;
-  const sym = exportKiCadSymbol(state.index, state.filteredPins);
-  const base = (state.index.meta.title || "datasheet").replace(/[^a-zA-Z0-9_-]+/g, "_").toLowerCase().slice(0, 28);
-  downloadFile(`${base}.kicad_sym`, sym);
-  showToast(`Exported ${state.filteredPins.length}-pin KiCad 7/8 symbol (.kicad_sym)`);
-});
-
-$("btnExportKiCad").addEventListener("click", () => {
-  if (!state.index) return;
-  const csv = exportKiCadPinCSV(state.index, state.filteredPins);
-  const base = (state.index.meta.title || "datasheet").replace(/[^a-zA-Z0-9_-]+/g, "_").toLowerCase().slice(0, 28);
-  downloadFile(`${base}_kicad_pins.csv`, csv);
-  showToast(`Exported ${state.filteredPins.length} pins to KiCad/Excel CSV`);
-});
+bindExport("btnExportC", "filteredRegs", exportCHeader, "_regs.h");
+bindExport("btnExportRust", "filteredRegs", exportRustModule, "_regs.rs");
+bindExport("btnExportSVD", "filteredRegs", exportCMSIS_SVD, ".svd");
+bindExport("btnCopyRegMd", "filteredRegs", exportRegistersMarkdown);
+bindExport("btnExportKiCadSym", "filteredPins", exportKiCadSymbol, ".kicad_sym");
+bindExport("btnExportKiCad", "filteredPins", exportKiCadPinCSV, "_kicad_pins.csv");
+bindExport("btnCopyPinMd", "filteredPins", exportPinoutMarkdown);
 
 $("btnCloseSniff").addEventListener("click", () => {
   $("sniffBox").classList.add("hidden");
 });
 
-$("btnCopyPinMd").addEventListener("click", () => {
-  if (!state.index) return;
-  copyText(exportPinoutMarkdown(state.index, state.filteredPins), "Copied Pinout Markdown");
-});
-
 $("btnCopyContext").addEventListener("click", () => {
   if (!state.index) return;
   const q = $("fullSearch").value.trim();
-  const hits = q ? searchDatasheetPages(state.index, q, 5) : state.lastSearchHits;
+  const hits = q ? searchDatasheetPages(state.index, q, 5) : [];
   copyText(exportLLMContext(state.index, q, hits), "Copied clean AI Context for Cursor / Claude");
-});
-
-$("btnToggleByok").addEventListener("click", () => {
-  $("byokBox").classList.toggle("hidden");
-});
-
-chrome.storage?.local?.get(["sl_byok"], (res) => {
-  const cfg = res?.sl_byok || {};
-  if (cfg.baseUrl) $("byokUrl").value = cfg.baseUrl;
-  if (cfg.model) $("byokModel").value = cfg.model;
-  if (cfg.apiKey) $("byokKey").value = cfg.apiKey;
-});
-
-$("btnSaveByok").addEventListener("click", () => {
-  const cfg = {
-    baseUrl: $("byokUrl").value.trim(),
-    model: $("byokModel").value.trim(),
-    apiKey: $("byokKey").value.trim(),
-  };
-  chrome.storage?.local?.set({ sl_byok: cfg }, () => showToast("BYOK config saved locally"));
-});
-
-$("btnAskByok").addEventListener("click", async () => {
-  if (!state.index) return;
-  const q = $("fullSearch").value.trim();
-  if (!q) {
-    showToast("Enter a hardware question in the search box first");
-    return;
-  }
-  const ans = $("byokAnswer");
-  ans.classList.remove("hidden");
-  ans.textContent = "Querying your BYOK endpoint with local datasheet context…";
-  try {
-    const hits = searchDatasheetPages(state.index, q, 6);
-    const contextText = exportLLMContext(state.index, q, hits);
-    const reply = await askBYOK({
-      baseUrl: $("byokUrl").value.trim(),
-      apiKey: $("byokKey").value.trim(),
-      model: $("byokModel").value.trim(),
-      contextText,
-      question: q,
-    });
-    ans.textContent = reply || "(Empty response)";
-  } catch (err) {
-    ans.textContent = `Error: ${err.message || err}`;
-  }
 });

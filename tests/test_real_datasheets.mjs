@@ -14,19 +14,25 @@ import {
   exportCMSIS_SVD,
   exportKiCadPinCSV,
   exportKiCadSymbol,
+  exportRegistersMarkdown,
+  exportPinoutMarkdown,
   exportLLMContext,
 } from "../extension/lib/exporter.js";
 
 async function parsePdfFile(pdfPath, fileName = path.basename(pdfPath)) {
   const raw = new Uint8Array(fs.readFileSync(pdfPath));
-  const doc = await pdfjs.getDocument({ data: raw, verbosity: 0 }).promise;
+  const task = pdfjs.getDocument({ data: raw, verbosity: 0, isEvalSupported: false });
   const pages = [];
-  for (let p = 1; p <= doc.numPages; p++) {
-    const page = await doc.getPage(p);
-    const tc = await page.getTextContent();
-    pages.push({ page: p, rows: reconstructPageLines(tc.items) });
+  try {
+    const doc = await task.promise;
+    for (let pageNo = 1; pageNo <= doc.numPages; pageNo++) {
+      const page = await doc.getPage(pageNo);
+      const tc = await page.getTextContent();
+      pages.push({ page: pageNo, rows: reconstructPageLines(tc.items) });
+    }
+  } finally {
+    await task.destroy();
   }
-  await doc.destroy();
   return buildHardwareIndex(pages, { fileName });
 }
 
@@ -50,6 +56,25 @@ const tiDecoded = decodeRegisterHex(tiCfg, "0x4127");
 console.log("Decoded 0x4127 on INA226 Config:", tiDecoded);
 assert.equal(tiDecoded.MODE, 7, "INA226 0x4127 MODE[2:0] must decode to 7 (continuous shunt+bus)");
 assert.equal(tiDecoded.RST, 0, "INA226 0x4127 RST[15] must decode to 0");
+const roundTrip = encodeBitfields(tiCfg, tiDecoded, "0x4127");
+assert.equal(roundTrip.hex, "0x4127");
+assert.match(roundTrip.cExpr, /0x4000u/);
+assert.equal(encodeBitfields(tiCfg, { ...tiDecoded, MODE: 0 }, "0x4127").hex, "0x4120");
+for (const width of [31, 32]) {
+  const word = { name: "WORD", bitWidth: 32, fields: [{ name: "DATA", width, lsb: 32 - width }] };
+  const decoded = decodeRegisterHex(word, "0xFFFFFFFF");
+  assert.equal(decoded.DATA, 2 ** width - 1);
+  assert.equal(encodeBitfields(word, decoded, "0xFFFFFFFF").hex, "0xFFFFFFFF");
+  assert.equal(encodeBitfields(word, { DATA: 0 }, "0xFFFFFFFF").value, BigInt(32 - width));
+}
+console.log("S06: INA226", roundTrip.hex, "31/32-bit maxima: 2147483647 / 4294967295");
+for (const writer of [exportCHeader, exportRustModule, exportCMSIS_SVD, exportKiCadSymbol, exportKiCadPinCSV, exportRegistersMarkdown, exportPinoutMarkdown]) {
+  assert.throws(() => writer(ti, []), /0 matching items to export/);
+}
+const manyPins = Array.from({ length: 160 }, (_, pos) => ({ name: `PIN${pos}`, pinNo: pos + 1 }));
+assert.throws(() => encodeBitfields(tiCfg, { MODE: "invalid" }), SyntaxError);
+assert.equal(exportKiCadSymbol(ti, manyPins).match(/\(pin /g).length, 160);
+console.log("S07: 7 empty selections rejected, 160/160 pins");
 const tiEncoded = encodeBitfields(tiCfg, { AVG: 4, MODE: 7 });
 console.log("Encoded AVG=4, MODE=7:", tiEncoded.hex, "|", tiEncoded.cExpr);
 assert.equal(tiEncoded.hex, "0x0807", "AVG=4 (bits 11:9 -> 0x0800) | MODE=7 (bits 2:0 -> 0x0007) must be 0x0807");
@@ -124,7 +149,21 @@ console.log("RP2040 meta:", rp.meta);
 assert.ok(rp.meta.parseMs < 150, `RP2040 indexing took ${rp.meta.parseMs} ms`);
 assert.ok(rp.meta.registerCount >= 1000, `Expected >=1000 RP2040 regs, got ${rp.meta.registerCount}`);
 assert.ok(rp.meta.bitfieldRegisterCount >= 400, `Expected >=400 RP2040 bitfield regs, got ${rp.meta.bitfieldRegisterCount}`);
-const header = exportCHeader(rp, rp.registers.slice(0, 10));
+const header = exportCHeader(rp);
+const rpOffsets = rp.registers.filter(reg => /^0x[0-9a-f]{1,8}$/i.test(reg.offset)).map(reg => reg.offset);
+assert.equal(rpOffsets.length, 946);
+const rpRust = exportRustModule(rp);
+const rpSvd = exportCMSIS_SVD(rp);
+const offsetSummary = `Verified offsets: ${rpOffsets.length} / ${rp.registers.length} (omitted ${rp.registers.length - rpOffsets.length} registers with unknown offset)`;
+for (const output of [header, rpRust, rpSvd]) assert.ok(output.includes(offsetSummary));
+assert.deepEqual([...header.matchAll(/^#define \w+_OFFSET\s+\((0x\w+)u\)/gm)].map(match => match[1]), rpOffsets);
+assert.deepEqual([...rpRust.matchAll(/pub const OFFSET: u32 = (0x\w+);/g)].map(match => match[1]), rpOffsets);
+assert.deepEqual([...rpSvd.matchAll(/<addressOffset>([^<]+)<\/addressOffset>/g)].map(match => match[1]).sort(), rpOffsets.toSorted());
+assert.doesNotMatch(rpSvd, /<baseAddress>/);
+assert.match(rpSvd, /unknown baseAddress/i);
+assert.throws(() => exportCMSIS_SVD(rp, [{ ...rp.registers[0], offset: null }]), /Verified offsets: 0 \/ 1/);
+assert.equal(exportRegistersMarkdown(rp).split("\n").filter(line => line.includes(" | p.")).length, rp.registers.length);
+console.log("S02 RP2040:", offsetSummary, "C/Rust/SVD exact; false zeros: 0");
 assert.ok(header.includes("#define SL_FIELD_PREP") && header.includes("(v)"), "C header builder macros missing");
 const hits = searchDatasheetPages(rp, "PROC1_INTE3");
 assert.ok(hits.length >= 1, "Search failed on RP2040");
@@ -298,7 +337,9 @@ function readSvd(xml) {
     const match = token.exec(input);
     assert.ok(match, "Invalid XML token");
     const [value] = match;
-    if (value.startsWith("</")) {
+    if (value.startsWith("<!--")) {
+      assert.match(value, /^<!-- (?:[^-]|-(?!-))* -->$/);
+    } else if (value.startsWith("</")) {
       assert.ok(stack.length > 1, "Unexpected XML close tag");
       assert.equal(value, `</${stack.pop().name}>`);
     } else if (value.startsWith("<")) {
@@ -407,7 +448,14 @@ for (const [i, { meta }] of indices.entries()) {
 for (const index of indices) {
   const numbers = new Set(index.pins.filter(p => p.pinNo !== null).map(p => String(p.pinNo)));
   assertKiCadSymbol(exportKiCadSymbol(index), numbers);
-  assertSvd(exportCMSIS_SVD(index));
+  const valid = index.registers.filter(reg => /^0x[0-9a-f]{1,8}$/i.test(reg.offset));
+  if (valid.length) {
+    const xml = exportCMSIS_SVD(index);
+    assertSvd(xml);
+    assert.equal(xml.match(/<register>/g).length, valid.length);
+  } else {
+    assert.throws(() => exportCMSIS_SVD(index), /Verified offsets: 0/);
+  }
   assertCHeader(exportCHeader(index));
   assertRustModule(exportRustModule(index));
 }
@@ -422,6 +470,16 @@ const edge = {
   registers: [edgeReg, { ...edgeReg, name: "Self", fields: [{ ...edgeField, name: "try" }, { ...edgeField, name: "gen" }] }, { ...edgeReg, name: "!?" }],
 };
 const escapedSvd = exportCMSIS_SVD(edge);
+const mixed = [null, undefined, "?", "42h", "0x00"].map((offset, pos) => ({ ...edgeReg, name: "REG" + pos, offset }));
+for (const writer of [exportCHeader, exportRustModule, exportCMSIS_SVD]) {
+  const output = writer(edge, mixed);
+  assert.match(output, /Verified offsets: 1 \/ 5 \(omitted 4 registers with unknown offset\)/);
+  assert.doesNotMatch(output, /REG[0-3]/i);
+  assert.match(output, /REG4/i);
+}
+assert.doesNotMatch(escapedSvd, /<(?:baseAddress|resetValue)>/);
+assert.doesNotMatch(exportRustModule(edge), /pub const RESET:/);
+assert.match(exportCMSIS_SVD(edge, [{ ...edgeReg, baseAddress: "0x40001000" }]), /<baseAddress>0x40001000<\/baseAddress>/);
 assert.match(escapedSvd, /A &amp; B &lt; C &gt; D &quot;quoted&quot; 💡/);
 const edgeValues = [...assertSvd(escapedSvd).values()];
 assert.deepEqual([...edgeValues[0]], [["0", "Off &amp; &lt;idle&gt;"], ["1", "On &gt; &quot;run&quot;"]]);
@@ -600,6 +658,7 @@ const mcpProcess = spawnSync(process.execPath, ["bin/siliconlens-mcp.mjs"], {
     rpc("notifications/initialized"),
     rpc("tools/list", {}, 2),
     toolCall("decode_hex", { registerName: "CONFIGURATION", hexValue: "0x4127" }, 3),
+    toolCall("diff_register_hex", { registerName: "CONFIGURATION", oldHex: "0x4127", newHex: "0x4927" }, 12),
     toolCall("parse_datasheet", {}, 4),
     toolCall("list_pins", {}, 5),
     toolCall("disassemble_bus_trace", { tracePath: "samples/traces/ina226_saleae_i2c.csv", bus: "i2c", deviceAddress: "0x40", endian: "be" }, 6),
@@ -617,19 +676,22 @@ assert.equal(mcpProcess.status, 0, mcpProcess.stderr.toString());
 const frameStart = mcpProcess.stdout.indexOf("Content-Length:");
 assert.ok(frameStart > 0, "Expected a Content-Length response after the JSON lines");
 const jsonLines = mcpProcess.stdout.subarray(0, frameStart).toString().trimEnd().split("\n");
-const [initialized, listed, decoded, summary, pins, busTrace, inlineTrace, invalidTrace, auditPath, auditText, invalidAudit] = jsonLines.map(line => JSON.parse(line));
+const [initialized, listed, decoded, diffed, summary, pins, busTrace, inlineTrace, invalidTrace, auditPath, auditText, invalidAudit] = jsonLines.map(line => JSON.parse(line));
 const headerEnd = mcpProcess.stdout.indexOf("\r\n\r\n", frameStart);
 assert.ok(headerEnd > frameStart);
 const payload = mcpProcess.stdout.subarray(headerEnd + 4);
 assert.equal(mcpProcess.stdout.subarray(frameStart, headerEnd).toString(), `Content-Length: ${payload.length}`);
 const exported = JSON.parse(payload.toString());
-const replies = [initialized, listed, decoded, summary, pins, busTrace, inlineTrace, invalidTrace, auditPath, auditText, invalidAudit, exported];
-assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, "KiCad µ"]);
+const replies = [initialized, listed, decoded, diffed, summary, pins, busTrace, inlineTrace, invalidTrace, auditPath, auditText, invalidAudit, exported];
+assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 12, 4, 5, 6, 7, 8, 9, 10, 11, "KiCad µ"]);
 for (const reply of replies) assert.equal(reply.jsonrpc, "2.0");
-assert.equal(jsonLines.length, 11);
+assert.equal(jsonLines.length, 12);
 assert.equal(initialized.result.protocolVersion, "2025-11-25");
 assert.deepEqual(initialized.result.capabilities, { tools: {} });
-assert.deepEqual(listed.result.tools.map(tool => tool.name), ["parse_datasheet", "decode_hex", "export_artifact", "list_pins", "disassemble_bus_trace", "audit_schematic"]);
+assert.deepEqual(listed.result.tools.map(tool => tool.name), ["parse_datasheet", "decode_hex", "diff_register_hex", "export_artifact", "list_pins", "disassemble_bus_trace", "audit_schematic"]);
+assert.equal(diffed.result.structuredContent.changedFieldCount, 1);
+assert.deepEqual(diffed.result.structuredContent.changedFields[0], { name: "AVG", bits: "11:9", msb: 11, lsb: 9, oldValue: 0, newValue: 4 });
+assert.equal(diffed.result.structuredContent.unmappedChanged, false);
 assert.deepEqual(auditPath.result.structuredContent, cleanAudit);
 assert.deepEqual(auditText.result.structuredContent, smokeAudit);
 assert.equal(invalidAudit.result.isError, true);

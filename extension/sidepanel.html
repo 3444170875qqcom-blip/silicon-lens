@@ -24,14 +24,6 @@
     </div>
   </header>
 
-  <section id="tabBanner" class="tab-banner hidden">
-    <div class="tab-banner-info">
-      <span class="tab-dot"></span>
-      <span id="tabBannerText" class="mono"></span>
-    </div>
-    <button id="btnBannerAction" class="btn btn-primary" type="button">Parse Now</button>
-  </section>
-
   <section id="sniffBox" class="sniff-box hidden">
     <div class="sniff-head">
       <span class="mono">Datasheets found on this page</span>
@@ -42,7 +34,7 @@
 
   <section id="dropZone" class="drop-zone">
     <div class="drop-title">Drop a semiconductor datasheet PDF here</div>
-    <div class="drop-hint">Or open any vendor PDF tab (TI, Bosch, ST, Espressif, Raspberry Pi, NXP) and click <strong>Parse Tab PDF</strong>. Files never leave your browser.</div>
+    <div class="drop-hint">For a remote PDF, click the extension icon on its tab, then <strong>Parse / Sniff</strong>. Allow access only to the PDF site. No document uploads.</div>
     <div class="empty-grid">
       <div class="empty-item"><span class="empty-k">01 · BITFIELD CALC</span><span class="empty-v">Decode hex readings (e.g. 0x4127) &amp; emit exact C macros</span></div>
       <div class="empty-item"><span class="empty-k">02 · KICAD CSV</span><span class="empty-v">Extract pinout tables with electrical types for schematic libs</span></div>
@@ -64,8 +56,9 @@
     <section class="doc-meta">
       <div class="doc-meta-top">
         <div class="doc-title" id="docTitle">—</div>
-        <select id="docSwitcher" class="doc-switcher mono hidden" title="Switch cached datasheet"></select>
+        <select id="docSwitcher" class="doc-switcher mono hidden" title="Session memory cache · 5 most recently used PDFs"></select>
       </div>
+      <div class="muted">Session memory cache · up to 5 PDFs</div>
       <div class="doc-stats mono" id="docStats"></div>
     </section>
 
@@ -73,7 +66,7 @@
       <button class="tab active" data-tab="registers" type="button">Registers <span id="cntRegs" class="badge">0</span></button>
       <button class="tab" data-tab="pins" type="button">Pinout <span id="cntPins" class="badge">0</span></button>
       <button class="tab" data-tab="specs" type="button">Limits <span id="cntSpecs" class="badge">0</span></button>
-      <button class="tab" data-tab="search" type="button">Search / AI</button>
+      <button class="tab" data-tab="search" type="button">Search / Copy</button>
     </nav>
 
     <!-- REGISTERS TAB -->
@@ -91,6 +84,11 @@
         <button id="btnExportSVD" class="btn btn-accent" type="button">SVD (.svd)</button>
         <button id="btnCopyRegMd" class="btn btn-ghost" type="button">Copy MD</button>
         <span id="regSelectionNote" class="muted mono"></span>
+      </div>
+      <div id="pendingDecode" class="toolbar hidden">
+        <input id="pendingHex" class="input mono" aria-label="Pending hex value" readonly />
+        <span>Choose a register calculator to decode.</span>
+        <button id="cancelDecode" type="button" class="btn btn-ghost">Cancel</button>
       </div>
       <div id="regList" class="list"></div>
     </section>
@@ -118,7 +116,6 @@
       <div id="specList" class="list"></div>
     </section>
 
-    <!-- SEARCH & BYOK AI TAB -->
     <section id="panel-search" class="panel">
       <div class="toolbar">
         <input id="fullSearch" class="input mono" type="search" placeholder="Search full datasheet text (e.g. PROC1_INTE3, strapping)…" />
@@ -126,23 +123,8 @@
       </div>
       <div class="action-strip">
         <button id="btnCopyContext" class="btn btn-accent" type="button">Copy Clean AI Context</button>
-        <button id="btnToggleByok" class="btn btn-ghost" type="button">BYOK Settings</button>
       </div>
-
-      <div id="byokBox" class="byok-box hidden">
-        <div class="byok-note">Optional Bring-Your-Own-Key (stored locally in chrome.storage.local, sent directly to your endpoint). Works with OpenAI, DeepSeek, or local Ollama.</div>
-        <div class="byok-grid">
-          <input id="byokUrl" class="input mono" type="url" placeholder="Base URL (e.g. https://api.openai.com/v1 or http://127.0.0.1:11434/v1)" />
-          <input id="byokModel" class="input mono" type="text" placeholder="Model (e.g. gpt-4o-mini / deepseek-chat / qwen2.5)" />
-          <input id="byokKey" class="input mono" type="password" placeholder="API Key (leave blank for local Ollama)" />
-        </div>
-        <div class="action-strip">
-          <button id="btnSaveByok" class="btn btn-primary" type="button">Save Local Config</button>
-          <button id="btnAskByok" class="btn btn-accent" type="button">Ask BYOK Model</button>
-        </div>
-        <pre id="byokAnswer" class="answer-box hidden"></pre>
-      </div>
-
+      <p class="muted">Clipboard only. Nothing is sent to an AI service.</p>
       <div id="searchResults" class="list"></div>
     </section>
   </main>

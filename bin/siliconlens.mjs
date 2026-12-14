@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SiliconLens CLI (v0.6.0) — 100% local, offline semiconductor datasheet parser.
+ * SiliconLens CLI (v0.6.1) — 100% local, offline semiconductor datasheet parser.
  * Usage:
  *   siliconlens <datasheet.pdf> [--format summary|header|rust|svd|kicad|csv|json] [--out <file>] [--decode REG=HEX] [--diff REG=OLD:NEW]
  */
@@ -79,12 +79,17 @@ if (!pdfPath || !fs.existsSync(pdfPath)) {
 }
 
 const raw = new Uint8Array(fs.readFileSync(pdfPath));
-const doc = await pdfjs.getDocument({ data: raw, verbosity: 0 }).promise;
+const task = pdfjs.getDocument({ data: raw, verbosity: 0, isEvalSupported: false });
 const pages = [];
-for (let p = 1; p <= doc.numPages; p++) {
-  const page = await doc.getPage(p);
-  const tc = await page.getTextContent();
-  pages.push({ page: p, rows: reconstructPageLines(tc.items) });
+try {
+  const doc = await task.promise;
+  for (let pageNo = 1; pageNo <= doc.numPages; pageNo++) {
+    const page = await doc.getPage(pageNo);
+    const tc = await page.getTextContent();
+    pages.push({ page: pageNo, rows: reconstructPageLines(tc.items) });
+  }
+} finally {
+  await task.destroy();
 }
 const index = buildHardwareIndex(pages, { fileName: path.basename(pdfPath) });
 
