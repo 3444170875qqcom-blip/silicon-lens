@@ -7,6 +7,18 @@
     "siliconlens": "./bin/siliconlens.mjs",
     "siliconlens-mcp": "./bin/siliconlens-mcp.mjs"
   },
+  "files": [
+    "bin/",
+    "extension/lib/",
+    "landing/engine/kicad-pins.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "homepage": "https://3444170875qqcom-blip.github.io/silicon-lens/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/3444170875qqcom-blip/silicon-lens.git"
+  },
   "scripts": {
     "test": "node tests/test_real_datasheets.mjs",
     "build:seo": "node scripts/build_seo_pages.mjs",

@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import * as pdfjs from "../node_modules/pdfjs-dist/legacy/build/pdf.mjs";
+import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { reconstructPageLines, buildHardwareIndex } from "../extension/lib/parser.js";
 import { disassembleBusTrace, formatDisassemblyMarkdown } from "../extension/lib/bus_disassembler.js";
 import { auditSchematicAgainstDatasheet, formatSchematicAuditMarkdown } from "../extension/lib/schematic_auditor.js";
