@@ -11,6 +11,7 @@
     "bin/",
     "extension/lib/",
     "landing/engine/kicad-pins.js",
+    "landing/engine/exporter.js",
     "README.md",
     "SKILL.md",
     "LICENSE"
